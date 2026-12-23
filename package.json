@@ -17,8 +17,7 @@
     },
     "type": "module",
     "exports": {
-        "./*": "./dist/*.js",
-        "./*.css": "./dist/*.css"
+        "./dist/*": "./dist/*"
     },
     "sideEffects": [
         "./dist/*/*.js",
