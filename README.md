@@ -4,7 +4,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: design stage.** Nothing is published on npm yet. This page describes the first view, a single elimination read from left to right; its HTML may still change until 1.0.
+> **Status: design stage.** The contract is agreed, the code is not written yet and nothing is on npm. First to come: a single elimination read from left to right.
 
 ## The idea
 
@@ -21,16 +21,16 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
     <li data-round="1">
       <h3>Semi-finals</h3>
       <ol>
-        <li data-match="1"><p>Ana</p><p>Bob</p></li>
-        <li data-match="2"><p>Chloe</p><p>David</p></li>
+        <li data-match="1"><p>Goku</p><p>Batman</p></li>
+        <li data-match="2"><p>Pikachu</p><p>Frieren</p></li>
       </ol>
     </li>
     <li data-round="2">
       <h3>Final</h3>
       <ol>
         <li data-match="3">
-          <p data-winner-of="1">Ana</p>
-          <p data-winner-of="2">David</p>
+          <p data-winner-of="1">Goku</p>
+          <p data-winner-of="2">Frieren</p>
         </li>
       </ol>
     </li>
@@ -38,24 +38,19 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 </klados-single-classic>
 ```
 
-| Attribute | On | Meaning |
-|---|---|---|
-| `data-round` | a round | its rank, from 1 |
-| `data-match` | a match | its number, unique in the bracket |
-| `data-winner-of`, `data-loser-of` | a side of a match | the match this player comes from |
+What each attribute means, the double elimination, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
 
-A side that names a match absent from the page is placed without its line, so a bracket can be cut at any round.
+## Styling
 
-A tag is named `klados-<format>-<view>`: the format says who meets whom, the view says how it looks.
+Your matches are your elements: style them with your own CSS. The view has a few settings of its own, as custom properties:
 
-## The settings
-
-| Custom property | Sets |
-|---|---|
-| `--klados-line-color` | the colour of the lines |
-| `--klados-line-width` | their thickness |
-| `--klados-column-gap` | the space between two rounds |
-| `--klados-match-gap` | the space between two matches |
+```css
+klados-single-classic {
+  --klados-line-color: teal;
+  --klados-line-radius: 0.5rem;
+  --klados-match-width: 14rem;
+}
+```
 
 ## Development
 
@@ -69,6 +64,8 @@ npm test
 ```
 
 The tests compare screenshots: run them in the Playwright image named in [the workflow](.github/workflows/ci.yml), fonts differ elsewhere.
+
+[AGENTS.md](AGENTS.md) explains how the code is built and how to add a view, [DECISIONS.md](DECISIONS.md) why it is so.
 
 ## Licence
 
