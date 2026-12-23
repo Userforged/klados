@@ -1,0 +1,22 @@
+{
+    "compilerOptions": {
+        "rootDir": "src",
+        "outDir": "dist",
+        "target": "es2024",
+        "lib": ["es2024", "dom", "dom.iterable"],
+        "module": "nodenext",
+        "types": [],
+        "strict": true,
+        "noUncheckedIndexedAccess": true,
+        "exactOptionalPropertyTypes": true,
+        "noImplicitOverride": true,
+        "noUnusedLocals": true,
+        "noUnusedParameters": true,
+        "erasableSyntaxOnly": true,
+        "verbatimModuleSyntax": true,
+        "isolatedDeclarations": true,
+        "rewriteRelativeImportExtensions": true,
+        "declaration": true
+    },
+    "include": ["src"]
+}

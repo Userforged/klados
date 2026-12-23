@@ -1,0 +1,45 @@
+{
+    "name": "@userforged/klados",
+    "version": "0.0.0",
+    "description": "Tournament brackets as web components: your HTML, placed and linked.",
+    "keywords": [
+        "tournament",
+        "bracket",
+        "single elimination",
+        "web component",
+        "custom element"
+    ],
+    "author": "Nayte",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Userforged/klados.git"
+    },
+    "type": "module",
+    "exports": {
+        "./*": "./dist/*.js",
+        "./*.css": "./dist/*.css"
+    },
+    "sideEffects": [
+        "./dist/*/*.js",
+        "*.css"
+    ],
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
+    "scripts": {
+        "build": "rm -rf dist && tsc && esbuild 'dist/**/*.js' --minify --outdir=dist --outbase=dist --allow-overwrite && esbuild 'src/**/*.css' --bundle --minify --outdir=dist --outbase=src",
+        "lint": "biome ci",
+        "test": "node --test 'test/*.test.ts' && playwright test && publint"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.12",
+        "@playwright/test": "1.66.1",
+        "esbuild": "0.28.2",
+        "publint": "0.3.25",
+        "typescript": "7.1.2"
+    }
+}
