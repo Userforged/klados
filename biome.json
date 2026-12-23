@@ -1,0 +1,5 @@
+{
+    "files": { "includes": ["src/**", "test/**", "*.json"] },
+    "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 180 },
+    "javascript": { "formatter": { "quoteStyle": "single" } }
+}
