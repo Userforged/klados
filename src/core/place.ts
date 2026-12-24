@@ -19,11 +19,13 @@ export function reveal(element: HTMLElement, place: Place): void {
     setPlace(element, place);
 }
 
+/** Where a match off screen stands: it takes no room. */
+export const OFF: Place = { position: 'absolute', 'grid-area': '1 / 1' };
+
 /** A match off screen stays within reach of links and of the browser's own search, which call it back. */
 export function hide(element: HTMLElement): void {
     element.setAttribute('hidden', 'until-found');
-    const place = { position: 'absolute', 'grid-area': '1 / 1' };
-    setPlace(element, 'onbeforematch' in document ? place : { ...place, display: 'none' });
+    setPlace(element, 'onbeforematch' in document ? OFF : { ...OFF, display: 'none' });
 }
 
 /** Out of the drawing, an element gets back what the page wrote. */

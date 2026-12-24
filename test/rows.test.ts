@@ -46,6 +46,13 @@ function faults(matches: Match[], first: number, count: number): string[] {
         if (forPlaces(one) && remaining.some((other) => !forPlaces(other) && other.column === one.column && top(other) + 2 > row))
             found.push('match for places not under the bracket');
     }
+    if (count === 1) {
+        const column = remaining.filter((one) => one.column === first);
+        const group = (one: Match): number => Math.floor(top(one) / pitch);
+        if (new Set(column.map(group)).size !== column.length) found.push('match alone on screen shares its group');
+        if (column.some((one) => forPlaces(one) && column.some((other) => !forPlaces(other) && group(other) >= group(one)))) found.push('match for places not after the others');
+        if (column.some((one) => Math.abs(top(one) + 1 - (group(one) + 0.5) * pitch) > 1e-9)) found.push('match alone on screen off the middle of its group');
+    }
     // A round without any match may be alone on screen.
     if (held.size) for (let group = 0; group < groups; group++) if (!held.has(group)) found.push('group without a match');
     // A line may cross a match of a column not yet on screen, but no two matches may ever overlap.

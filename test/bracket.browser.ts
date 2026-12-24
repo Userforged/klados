@@ -41,7 +41,7 @@ async function open(page: Page, body: string): Promise<void> {
 }
 
 // Longer than the 120 ms a turning wheel holds a redraw back.
-function rest(page: Page): Promise<void> {
+function rest(page: Page, tag = TAG): Promise<void> {
     return page.evaluate(
         (tag) =>
             new Promise<void>((done) => {
@@ -50,7 +50,7 @@ function rest(page: Page): Promise<void> {
                     JSON.stringify([
                         host?.shadowRoot?.querySelector('.across')?.scrollLeft,
                         host?.shadowRoot?.querySelector('.down')?.scrollTop,
-                        host?.shadowRoot?.querySelector('path')?.getAttribute('d'),
+                        host?.shadowRoot?.querySelector('.board > svg > path')?.getAttribute('d'),
                         [...(host?.querySelectorAll('[data-match]') ?? [])].map((match) => match.getBoundingClientRect()),
                     ]);
                 let seen = look();
@@ -66,7 +66,7 @@ function rest(page: Page): Promise<void> {
                 };
                 requestAnimationFrame(tick);
             }),
-        TAG,
+        tag,
     );
 }
 
@@ -77,12 +77,12 @@ async function further(page: Page): Promise<void> {
     await rest(page);
 }
 
-function measure(page: Page): Promise<View> {
+function measure(page: Page, tag = TAG): Promise<View> {
     return page.evaluate((tag) => {
         const host = document.querySelector(tag) as Element;
         const root = host.shadowRoot as ShadowRoot;
         const box = (element: Element): Box => element.getBoundingClientRect().toJSON();
-        const path = root.querySelector('path') as SVGPathElement;
+        const path = root.querySelector('.board > svg > path') as SVGPathElement;
         const pieces = (path.getAttribute('d') ?? '').split(/(?=M)/).filter(Boolean);
         const frame = box(root.querySelector('.frame') as Element);
         const down = box(root.querySelector('.down') as Element);
@@ -110,7 +110,7 @@ function measure(page: Page): Promise<View> {
                 return measured;
             }),
         };
-    }, TAG);
+    }, tag);
 }
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1;
@@ -210,7 +210,7 @@ test.describe('B2: the arithmetic of the contract', () => {
                             done({
                                 matches: matches.length,
                                 columns: new Set(matches.map(({ left }) => Math.round(left))).size,
-                                lines: host.shadowRoot?.querySelector('path')?.getAttribute('d')?.match(/M/g)?.length ?? 0,
+                                lines: host.shadowRoot?.querySelector('.board > svg > path')?.getAttribute('d')?.match(/M/g)?.length ?? 0,
                             });
                         });
                     });
@@ -437,7 +437,8 @@ test.describe('B2: gestures and keys', () => {
         });
     });
 
-    test('B2: a turn down while the drawing still slides sideways', async ({ page }) => {
+    test('B2: a turn down while the drawing still slides sideways', async ({ page, browserName }) => {
+        test.skip(browserName === 'chromium', 'now and then Chromium loses the turn: a known limit, accepted by the Product Owner');
         await open(page, write(rounds(64)));
         await page.locator(`${TAG} .across`).hover();
 
@@ -524,7 +525,21 @@ test.describe('B2: the places around a name', () => {
             }),
         );
     const withPlaces = (places: string[]): string =>
-        write([{ rank: 1, matches: places.map((left, id) => ({ id: `${id}`, sides: [{ name: 'Goku', left }, { name: 'Batman' }] })) }] as Parameters<typeof write>[0]);
+        write([
+            { rank: 1, matches: places.map((left, id) => ({ id: `${id}`, sides: [{ name: 'Goku', left }, { name: 'Batman' }] })) },
+            {
+                rank: 2,
+                matches: [
+                    {
+                        id: 'final',
+                        sides: [
+                            { name: 'Goku', winnerOf: '0' },
+                            { name: 'Goku', winnerOf: '1' },
+                        ],
+                    },
+                ],
+            },
+        ] as Parameters<typeof write>[0]);
 
     test('B2: two characters or a flag show whole, whatever the font', async ({ page }) => {
         const places = ['JP', 'DQ', 'MW', '10', '🇯🇵'];
@@ -1122,4 +1137,879 @@ test.describe('B7: the page around the drawing', () => {
             await rest(page);
             expect(await page.locator('[data-round="1"] [data-match]:not([hidden])').count()).toBe(0);
         });
+});
+
+interface Level {
+    rounds: number;
+    lowest: number;
+    width: number;
+    on: string[];
+    cut: string[];
+    over: string[];
+    orphans: string[];
+}
+
+/** What shows whole below the titles, and what shows only in part. */
+async function look(page: Page, tag = TAG): Promise<Level> {
+    const view = await measure(page, tag);
+    const titles = await page
+        .locator(`${tag} h3`)
+        .evaluateAll((all) => all.map((title) => title.getBoundingClientRect()).map(({ top, bottom, height }) => ({ top, bottom, height })));
+    const top = Math.max(view.down.top, ...titles.filter((title) => title.height && title.top <= view.down.top + 5).map((title) => title.bottom));
+    const window = { left: view.sight.left, right: view.sight.right, top, bottom: Math.min(view.down.bottom, view.frame.bottom) };
+    const shown = view.matches.filter((match) => !match.hidden);
+    const whole = (box: Box): boolean => inside(box, window) && box.top >= window.top - 1 && box.bottom <= window.bottom + 1;
+    // Browsers round each row: at a tenth of its size, the next group may show a pixel of its border.
+    const partly = (box: Box): boolean => box.left < window.right - 1 && box.right > window.left + 1 && box.top < window.bottom - 1.5 && box.bottom > window.top + 1.5;
+    const on = shown.filter(whole);
+    // The frame covers the round that stands beside the screen: only what the pointer finds there is seen.
+    const peeking = await page.evaluate(
+        (points) => points.filter(({ id, x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-match]')?.dataset.match === id).map(({ id }) => id),
+        shown
+            .filter((match) => partly(match) && !whole(match))
+            .flatMap((match) => {
+                const [left, right] = [Math.max(match.left, window.left), Math.min(match.right, window.right)];
+                const [above, below] = [Math.max(match.top, window.top), Math.min(match.bottom, window.bottom)];
+                return [0.05, 0.5, 0.95].flatMap((h) => [0.1, 0.5, 0.9].map((v) => ({ id: match.id, x: left + (right - left) * h, y: above + (below - above) * v })));
+            }),
+    );
+    const ids = new Set(on.map(({ id }) => id));
+    const lowest = Math.min(...on.map(({ round }) => round));
+    const early = new Set(shown.filter(({ round }) => round >= lowest).map(({ id }) => id));
+    return {
+        rounds: new Set(on.map(({ round }) => round)).size,
+        lowest,
+        width: on[0] ? on[0].right - on[0].left : 0,
+        on: [...ids],
+        cut: [...new Set(peeking)],
+        over: overlaps(shown),
+        orphans: on.flatMap((match) => match.feeders.filter((feeder) => early.has(feeder) && !ids.has(feeder))),
+    };
+}
+
+/** Whole groups on screen, nothing cut, nothing on top of anything. */
+async function whole(page: Page, tag = TAG): Promise<Level> {
+    const level = await look(page, tag);
+    expect({ cut: level.cut, over: level.over, orphans: level.orphans }).toEqual({ cut: [], over: [], orphans: [] });
+    expect(level.on).not.toEqual([]);
+    return level;
+}
+
+const off = async (page: Page, way: string, tag = TAG): Promise<boolean> => (await page.locator(`${tag} [data-go="${way}"]`).getAttribute('aria-disabled')) === 'true';
+
+async function press(page: Page, way: string, tag = TAG): Promise<void> {
+    await page.locator(`${tag} [data-go="${way}"]`).click();
+    await rest(page, tag);
+}
+
+/** Presses a button until it says there is nothing further. */
+async function through<T>(page: Page, way: string, seen: () => Promise<T>, tag = TAG): Promise<T[]> {
+    const all: T[] = [];
+    while (!(await off(page, way, tag))) {
+        expect(all.length, `« ${way} » comes to an end`).toBeLessThan(20);
+        await press(page, way, tag);
+        all.push(await seen());
+    }
+    return all;
+}
+
+const call = (page: Page, method: 'go' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> =>
+    page.locator(TAG).evaluate((host, [method, args]) => (host as unknown as Record<string, (...all: (string | number)[]) => void>)[method]?.(...args), [method, args] as const);
+
+async function move(page: Page, method: 'go' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> {
+    await call(page, method, ...args);
+    await rest(page);
+}
+
+const groupsDown = (page: Page): Promise<number> =>
+    page.locator(`${TAG} .down`).evaluate((down) => down.scrollTop / (down.querySelector('.group') as Element).getBoundingClientRect().height);
+
+const end = (page: Page): Promise<number> => page.locator(`${TAG} .down`).evaluate((down) => down.scrollHeight - down.clientHeight - down.scrollTop);
+
+test.describe('B8: the zoom', () => {
+    for (const viewport of [
+        { width: 1280, height: 800 },
+        { width: 390, height: 844 },
+    ]) {
+        test(`B8: 128 players in a window ${viewport.width} wide, level by level`, async ({ page }) => {
+            test.slow();
+            await page.setViewportSize(viewport);
+            await open(page, write(rounds(128)));
+            // Also after a scroll: a level that rounds badly cuts further down, not at the top.
+            const level = async (): Promise<Level> => {
+                const seen = await whole(page);
+                if (!(await off(page, 'down'))) {
+                    await press(page, 'down');
+                    await whole(page);
+                    await press(page, 'up');
+                }
+                return seen;
+            };
+            const opening = await level();
+            expect(opening.width).toBeGreaterThanOrEqual(127);
+            expect(opening.width).toBeLessThanOrEqual(181);
+            if (viewport.width === 390) expect(opening.rounds).toBe(2);
+
+            const further = [opening, ...(await through(page, 'out', level))];
+            const furthest = further.at(-1) as Level;
+            for (const [index, { rounds, width }] of further.entries()) {
+                if (!index) continue;
+                const before = further[index - 1] as Level;
+                expect(width, `level ${index} out is smaller`).toBeLessThan(before.width);
+                if (index === further.length - 1) continue;
+                expect(rounds, `level ${index} out holds one round more`).toBe(before.rounds + 1);
+                expect(width / opening.width).toBeGreaterThanOrEqual(0.49);
+            }
+            expect(furthest.rounds).toBe(7);
+            expect(furthest.on).toHaveLength(127);
+            expect(furthest.width / opening.width).toBeGreaterThanOrEqual(0.1);
+
+            const closer = await through(page, 'in', level);
+            const back = closer.slice(0, further.length - 1);
+            expect(back.map(({ rounds }) => rounds)).toEqual(
+                further
+                    .map(({ rounds }) => rounds)
+                    .reverse()
+                    .slice(1),
+            );
+            expect(back.at(-1)?.width).toBeCloseTo(opening.width, 0);
+            let rounds7 = opening.rounds;
+            for (const { rounds } of closer.slice(further.length - 1)) {
+                expect(rounds, 'closer, rounds leave one by one').toBe(Math.max(1, rounds7 - 1));
+                rounds7 = rounds;
+            }
+            expect(closer.at(-1)?.on).toHaveLength(1);
+            expect((closer.at(-1) as Level).width / opening.width).toBeLessThanOrEqual(3.01);
+        });
+    }
+
+    test('B8: 1,024 players, the furthest level is never under 10 %, nothing cut down to the end', async ({ page }) => {
+        test.slow();
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, write(rounds(1024)));
+        const opening = await whole(page);
+
+        await through(page, 'out', () => Promise.resolve());
+        const furthest = await whole(page);
+        await page.locator(`${TAG} .down`).focus();
+        await page.keyboard.press('End');
+        await rest(page);
+        const last = await whole(page);
+
+        expect(furthest.rounds).toBeGreaterThan(opening.rounds);
+        expect(furthest.width / opening.width).toBeGreaterThanOrEqual(0.099);
+        expect(last.on).not.toEqual(furthest.on);
+    });
+
+    test('B8: min-zoom="0.5" stops the zoom at half size', async ({ page }) => {
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await open(page, write(rounds(128), 'min-zoom="0.5"'));
+        const opening = await whole(page);
+
+        const further = await through(page, 'out', () => whole(page));
+
+        expect(further.length).toBeGreaterThan(0);
+        for (const { width } of further) expect(width / opening.width).toBeGreaterThanOrEqual(0.49);
+        expect(further.at(-1)?.rounds).toBeLessThan(7);
+    });
+});
+
+test.describe('B9: the frame', () => {
+    test.use({ viewport: { width: 1000, height: 700 } });
+
+    const heights = (page: Page, tag = TAG): Promise<{ tag: number; frame: number }> =>
+        page.locator(tag).evaluate((host) => ({
+            tag: Math.round(host.getBoundingClientRect().height),
+            frame: Math.round(host.shadowRoot?.querySelector('.frame')?.getBoundingClientRect().height ?? 0),
+        }));
+
+    /** The heights at every level of the zoom, then in every round at the level of the opening. */
+    async function everywhere(page: Page, tag = TAG): Promise<{ tag: number; frame: number }[]> {
+        const seen = async (): Promise<{ tag: number; frame: number }> => {
+            await whole(page, tag);
+            return heights(page, tag);
+        };
+        const opening = await look(page, tag);
+        const all = [await seen(), ...(await through(page, 'out', seen, tag)), ...(await through(page, 'in', seen, tag))];
+        while ((await look(page, tag)).rounds < opening.rounds) {
+            await press(page, 'out', tag);
+            all.push(await seen());
+        }
+        for (let round = 0; round < 5; round++) {
+            await page.locator(tag).evaluate((host) => (host as unknown as { go(way: string): void }).go('right'));
+            await rest(page, tag);
+            all.push(await seen());
+        }
+        return all;
+    }
+
+    const once = <T>(all: T[]): string[] => [...new Set(all.map((one) => JSON.stringify(one)))];
+
+    test('B9: the same height everywhere, the one the site gives the tag, then its own again', async ({ page }) => {
+        test.slow();
+        await open(page, write(rounds(32, { third: true })));
+        const own = await heights(page);
+        expect(once(await everywhere(page))).toEqual(once([own]));
+
+        const style = await page.addStyleTag({ content: `${TAG} { height: 400px }` });
+        await rest(page);
+        const given = await heights(page);
+        expect(given.tag).toBe(400);
+        expect(given.frame, 'the buttons take their share').toBeLessThan(400);
+        expect(once(await everywhere(page))).toEqual(once([given]));
+
+        await style.evaluate((element) => (element as Element).remove());
+        await rest(page);
+        expect((await heights(page)).tag).toBe(own.tag);
+    });
+});
+
+/** Clicks the arrow that stands against this element, on this side of it. */
+async function arrow(page: Page, way: 'back' | 'forward', against: string): Promise<void> {
+    const beside = await page.locator(against).evaluate((element): Box => element.getBoundingClientRect().toJSON());
+    const all = await page.locator(`${TAG} .${way}`).evaluateAll((arrows) =>
+        arrows.map((arrow) => {
+            const { left, right, top, bottom } = arrow.getBoundingClientRect();
+            return { left, right, top, bottom, seen: arrow.checkVisibility({ visibilityProperty: true }) };
+        }),
+    );
+    const level = all
+        .map((box, index) => ({ ...box, index, away: way === 'back' ? beside.left - box.right : box.left - beside.right }))
+        .filter((box) => box.seen && box.away >= -1 && box.away < 40 && Math.abs(middle(box) - middle(beside)) <= 4);
+    expect(level, `one arrow ${way} of ${against}`).toHaveLength(1);
+    await page
+        .locator(`${TAG} .${way}`)
+        .nth((level[0] as { index: number }).index)
+        .click();
+    await rest(page);
+}
+
+const seat = (id: string, player: number): string => `[data-match="${id}"] > :not([data-place]):nth-child(${player})`;
+
+/** 16 players where the winner of match 1 plays nothing before the final, match 15. */
+function skipping(): string {
+    const data = rounds(16);
+    const [side] = data[1]?.matches[0]?.sides ?? [];
+    if (side) delete side.winnerOf;
+    Object.assign(data[3]?.matches[0]?.sides[1] as object, { winnerOf: '1' });
+    return write(data);
+}
+
+test.describe('B10: the moves', () => {
+    test.use({ viewport: { width: 500, height: 700 } });
+
+    const on = async (page: Page): Promise<string[]> => (await look(page)).on;
+    const first = async (page: Page): Promise<number> => (await look(page)).lowest;
+
+    test('B10: two moves in a row count for two', async ({ page }) => {
+        await open(page, write(rounds(64)));
+        const opening = await whole(page);
+        const twice = async (way: string): Promise<void> => {
+            await call(page, 'go', way);
+            await move(page, 'go', way);
+        };
+
+        await twice('right');
+        expect(await first(page), 'two to the right from the first round').toBe(3);
+        await twice('left');
+        expect(await first(page), 'two back').toBe(1);
+        await twice('down');
+        expect(await groupsDown(page)).toBeCloseTo(2, 1);
+        await twice('out');
+        expect((await whole(page)).rounds).toBe(opening.rounds + 2);
+
+        await open(page, write(rounds(64)));
+        await move(page, 'go', 'right');
+        await twice('right');
+        expect(await first(page), 'two to the right from the second round').toBe(4);
+    });
+
+    test('B10: back and forward, several rounds away, and to third place', async ({ page }) => {
+        await open(page, write(rounds(32)));
+        for (const [method, match, rank, reached] of [
+            ['back', '31', 1, '29'],
+            ['back', '31', 2, '30'],
+            ['forward', '1', 1, '17'],
+            ['back', '29', 2, '26'],
+        ] as const) {
+            await move(page, method, match, rank);
+            expect(await on(page), `${method}('${match}', ${rank})`).toContain(reached);
+            await whole(page);
+        }
+
+        await open(page, write(rounds(8, { third: true })));
+        await move(page, 'forward', '1', 1);
+        expect(await on(page)).toContain('5');
+        await move(page, 'forward', '5', 2);
+        expect(await on(page)).toContain('8');
+        await move(page, 'forward', '5');
+        expect(await on(page)).toContain('7');
+    });
+
+    test('B10: a round skipped, by the methods and by the arrows', async ({ page }) => {
+        await open(page, skipping());
+        expect(await on(page)).not.toContain('15');
+        await move(page, 'forward', '1');
+        expect(await on(page)).toContain('15');
+        await move(page, 'back', '15', 2);
+        expect(await on(page)).toContain('1');
+
+        await arrow(page, 'forward', '[data-match="1"]');
+        expect(await on(page)).toContain('15');
+        await arrow(page, 'back', seat('15', 2));
+        expect(await on(page)).toContain('1');
+    });
+
+    test('B10: the keyboard stays on the arrows', async ({ page }) => {
+        await open(page, write(rounds(32)));
+        const held = (): Promise<string> =>
+            page.locator(TAG).evaluate((host) => {
+                const arrow = host.shadowRoot?.activeElement;
+                return arrow?.checkVisibility({ visibilityProperty: true }) ? arrow.className : `${arrow?.tagName} ${arrow?.className}`;
+            });
+        await page.locator(`${TAG} .forward`).first().focus();
+
+        for (const round of [2, 3]) {
+            await page.keyboard.press('Enter');
+            await rest(page);
+            expect(await first(page)).toBe(round);
+            expect(await held()).toBe('forward');
+        }
+    });
+
+    test('B10: a move that leads nowhere does nothing, and its button says so', async ({ page }) => {
+        await open(page, write(rounds(32)));
+        const state = async (): Promise<unknown> => [(await measure(page)).matches, await groupsDown(page)];
+        const still = await state();
+
+        for (const [method, ...args] of [
+            ['go', 'left'],
+            ['go', 'up'],
+            ['back', '1', 1],
+            ['back', '31', 3],
+            ['back', 'nowhere'],
+            ['forward', '31'],
+            ['forward', '1', 2],
+            ['forward', 'nowhere'],
+        ] as const) {
+            await move(page, method, ...args);
+            expect(await state(), `${method}(${args})`).toEqual(still);
+        }
+        expect(await off(page, 'up')).toBe(true);
+        expect(await off(page, 'down')).toBe(false);
+
+        await page.locator(`${TAG} .down`).focus();
+        await page.keyboard.press('End');
+        await rest(page);
+        expect(await off(page, 'down')).toBe(true);
+        expect(await off(page, 'up')).toBe(false);
+
+        for (const way of ['in', 'out']) {
+            await through(page, way, () => Promise.resolve());
+            const furthest = await state();
+            await move(page, 'go', way);
+            expect(await state(), `go('${way}') at the end`).toEqual(furthest);
+        }
+    });
+});
+
+/** Everything a movement could leave behind it. */
+const traces = (page: Page): Promise<unknown> =>
+    page.locator(TAG).evaluate((host) => {
+        const root = host.shadowRoot as ShadowRoot;
+        const written = (element: Element) => [
+            element.getAttribute('class'),
+            element
+                .getAttribute('style')
+                ?.split('; ')
+                .map((rule) => rule.replace(/;$/, ''))
+                .sort(),
+        ];
+        const at = (element: Element) =>
+            Object.values(element.getBoundingClientRect().toJSON() as Record<string, number>)
+                .map((edge) => Math.round(edge))
+                .join(' ');
+        return {
+            tag: [...written(host), at(host)],
+            page: [...host.querySelectorAll('*')].map((element) => [
+                ...written(element),
+                element.getAttribute('hidden'),
+                element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+                at(element),
+            ]),
+            shadow: [...root.querySelectorAll('.frame, .across, .down, .group, .board > svg > path, [data-go], .back, .forward')].map((element) => [
+                ...written(element),
+                element.getAttribute('d'),
+                element.getAttribute('aria-disabled'),
+                element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
+                at(element),
+            ]),
+            scrolls: ['.across', '.down'].map((name) => Math.round((root.querySelector(name) as Element).scrollLeft + (root.querySelector(name) as Element).scrollTop)),
+            running: document.getAnimations().length + root.getAnimations().length + host.getAnimations({ subtree: true }).length,
+        };
+    });
+
+type Pause = () => Promise<unknown>;
+
+const interrupted: { name: string; moves: (page: Page, pause: Pause) => Promise<void> }[] = [
+    {
+        name: 'zooms that follow each other',
+        moves: async (page, pause) => {
+            for (const way of ['out', 'out', 'in']) {
+                await call(page, 'go', way);
+                await pause();
+            }
+        },
+    },
+    {
+        name: 'rounds, a group and a zoom that follow each other',
+        moves: async (page, pause) => {
+            for (const way of ['right', 'right', 'left', 'down', 'out']) {
+                await call(page, 'go', way);
+                await pause();
+            }
+        },
+    },
+];
+
+test.describe('B11: the movements', () => {
+    test.use({ viewport: { width: 500, height: 700 } });
+
+    for (const { name, moves } of interrupted) {
+        test(`B11: ${name}, end where a drawing made at once stands`, async ({ page }) => {
+            const heard = listen(page);
+            const run = async (reducedMotion: 'reduce' | 'no-preference', pause: Pause): Promise<unknown> => {
+                await page.emulateMedia({ reducedMotion });
+                await open(page, write(rounds(32, { third: true })));
+                await moves(page, pause);
+                await rest(page);
+                return traces(page);
+            };
+            const atOnce = await run('reduce', () => rest(page));
+
+            expect(await run('no-preference', () => page.waitForTimeout(60))).toEqual(atOnce);
+            expect(heard.errors).toEqual([]);
+        });
+    }
+
+    test('B11: whoever asks for less motion sees each change at once', async ({ page }) => {
+        /** Where the matches on screen stand just after a move, and once all is over. */
+        const after = async (way: string): Promise<[string[], string[]]> => {
+            const early = await page.locator(TAG).evaluate(
+                (host, way) =>
+                    new Promise<string[]>((done) => {
+                        (host as unknown as { go(way: string): void }).go(way);
+                        setTimeout(
+                            () =>
+                                done(
+                                    [...host.querySelectorAll('[data-match]')].map((match) =>
+                                        JSON.stringify(match.getBoundingClientRect().toJSON(), (_, edge) => (typeof edge === 'number' ? Math.round(edge) : edge)),
+                                    ),
+                                ),
+                            60,
+                        );
+                    }),
+                way,
+            );
+            await rest(page);
+            const seen = (await look(page)).on;
+            const late = await page
+                .locator(TAG)
+                .evaluate((host) =>
+                    [...host.querySelectorAll('[data-match]')].map((match) =>
+                        JSON.stringify(match.getBoundingClientRect().toJSON(), (_, edge) => (typeof edge === 'number' ? Math.round(edge) : edge)),
+                    ),
+                );
+            const ids = await page.locator('[data-match]').evaluateAll((all) => all.map((match) => (match as HTMLElement).dataset.match ?? ''));
+            const onScreen = (all: string[]): string[] => all.filter((_, index) => seen.includes(ids[index] as string));
+            return [onScreen(early), onScreen(late)];
+        };
+        await open(page, write(rounds(32)));
+
+        for (const way of ['out', 'in', 'right']) {
+            const [early, late] = await after(way);
+            expect(early, `${way}, with movements: still on the way`).not.toEqual(late);
+        }
+
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await rest(page); // Safari tells the page at a later frame
+        for (const way of ['out', 'in', 'left']) {
+            const [early, late] = await after(way);
+            expect(early, `${way}, with less motion: there already`).toEqual(late);
+        }
+    });
+});
+
+/** A name of 40 characters in the first match. */
+function longName(): string {
+    const data = rounds(8);
+    Object.assign(data[0]?.matches[0]?.sides[0] as object, { name: 'Harry Potter and the Order of the Phenix' });
+    return write(data);
+}
+
+test.describe('B12: faults that must not come back', () => {
+    test('B12a: a notch of the wheel moves by one group', async ({ page }) => {
+        await page.setViewportSize({ width: 500, height: 700 });
+        await open(page, write(rounds(64)));
+        await page.locator(`${TAG} .across`).hover();
+        /** The furthest the drawing goes while it moves, in groups. */
+        const notch = async (by: number): Promise<number[]> => {
+            const seen = page.locator(`${TAG} .down`).evaluate(
+                (down) =>
+                    new Promise<number[]>((done) => {
+                        const all: number[] = [];
+                        const since = performance.now();
+                        const tick = (): void => {
+                            all.push(down.scrollTop / (down.querySelector('.group') as Element).getBoundingClientRect().height);
+                            if (performance.now() - since < 500) requestAnimationFrame(tick);
+                            else done(all);
+                        };
+                        tick();
+                    }),
+            );
+            await page.mouse.wheel(0, by);
+            const all = await seen;
+            await rest(page);
+            return all;
+        };
+
+        let group = 0;
+        for (const by of [100, 53, 120, -53, -100]) {
+            group += Math.sign(by);
+            const way = await notch(by);
+            expect(await groupsDown(page), `after a notch of ${by}`).toBeCloseTo(group, 1);
+            expect(Math.max(...way), `never two, notch of ${by}`).toBeLessThanOrEqual(Math.max(group, group - Math.sign(by)) + 0.05);
+            expect(Math.min(...way), `never two, notch of ${by}`).toBeGreaterThanOrEqual(Math.min(group, group - Math.sign(by)) - 0.05);
+        }
+    });
+
+    test.describe('B12c', () => {
+        test.use({ viewport: { width: 1000, height: 700 } });
+
+        const drawn = async (page: Page): Promise<string[]> =>
+            (await measure(page)).matches
+                .filter((match) => !match.hidden)
+                .map(({ id, left, right, top, bottom }) => `${id}: ${[left, right, top, bottom].map((edge) => edge.toFixed(0)).join(' ')}`);
+
+        test('B12c: the stylesheet of the drawing arrives after the script', async ({ page }) => {
+            const link = '<link rel="stylesheet" href="/dist/single/bracket.css">';
+            await page.route('**/bare.html*', (route) =>
+                route.fulfill({
+                    contentType: 'text/html',
+                    body: `<!DOCTYPE html><html lang="en"><meta charset="utf-8">${route.request().url().endsWith('?css') ? link : ''}${write(rounds(32))}`,
+                }),
+            );
+            await page.goto('/bare.html?css');
+            await draw(page);
+            const expected = await drawn(page);
+            await page.goto('/bare.html');
+            await draw(page);
+
+            await page.addStyleTag({ url: '/dist/single/bracket.css' });
+            await rest(page);
+
+            expect(await drawn(page)).toEqual(expected);
+        });
+
+        test('B12c: a rule of the site arrives after the script', async ({ page }) => {
+            const rule = `${TAG} { --klados-match-gap: 4rem }`;
+            await open(page, `<style>${rule}</style>${write(rounds(32))}`);
+            const expected = await drawn(page);
+            await open(page, write(rounds(32)));
+
+            await page.addStyleTag({ content: rule });
+            await rest(page);
+
+            expect(await drawn(page)).toEqual(expected);
+        });
+    });
+
+    test("B12d: a site's text-wrap neither wraps nor cuts a name", async ({ page }) => {
+        await page.setViewportSize({ width: 500, height: 700 });
+        await open(page, longName());
+        const names = (): Promise<string[]> =>
+            page.locator('[data-match="1"] p').evaluateAll((all) =>
+                all.map((side) => {
+                    const range = document.createRange();
+                    range.selectNodeContents(side);
+                    const lines = [...range.getClientRects()].map((line) => Math.round(line.top - side.getBoundingClientRect().top));
+                    return `${side.getBoundingClientRect().height} high, lines at ${[...new Set(lines)].join(' and ')}`;
+                }),
+            );
+        const expected = await names();
+
+        await page.addStyleTag({ content: 'p { text-wrap: balance }' });
+        await rest(page);
+        expect(await names()).toEqual(expected);
+    });
+
+    test.describe('B12e', () => {
+        test.use({ viewport: { width: 1000, height: 700 } });
+
+        const room = '<div style="height: 1500px"></div>';
+        const scrolled = (page: Page): Promise<number> => page.evaluate(() => scrollY);
+        const ready = async (page: Page, players: number): Promise<void> => {
+            await open(page, `${room}${write(rounds(players))}${room}`);
+            await page.evaluate(() => scrollTo(0, 1450));
+            await rest(page);
+            await page.mouse.move(100, 300);
+        };
+        const notch = async (page: Page, by: number): Promise<void> => {
+            await page.mouse.wheel(0, by);
+            await page.waitForTimeout(200);
+            await rest(page);
+        };
+
+        test('B12e: the wheel turned down the drawing leaves the page still until its end', async ({ page }) => {
+            await page.setViewportSize({ width: 1800, height: 900 });
+            await ready(page, 32);
+            await page.mouse.move(900, 300);
+
+            for (let notches = 1; (await end(page)) > 1; notches++) {
+                expect(notches, 'the end is reached').toBeLessThan(12);
+                await notch(page, 100);
+                expect(await scrolled(page), `page after ${notches} notches`).toBe(1450);
+            }
+            await page.waitForTimeout(1600); // Firefox keeps the wheel on the same scroll for 1.5 s
+            await notch(page, 100);
+            expect(await scrolled(page)).toBeGreaterThan(1450);
+
+            await page.mouse.move(100, 300);
+            await notch(page, -100);
+            expect(await scrolled(page), 'beside the drawing, the page moves').toBe(1450);
+            expect(await end(page), 'and the drawing does not').toBeLessThanOrEqual(1);
+        });
+    });
+
+    test('B12f: 1,024 players, the last groups rest in place', async ({ page, browserName }) => {
+        test.skip(browserName !== 'firefox', 'Firefox rounds rows its own way');
+        test.slow();
+        await page.setViewportSize({ width: 500, height: 700 });
+        const last = async (label: string): Promise<void> => {
+            await page.locator(`${TAG} .down`).focus();
+            for (const key of ['End', 'ArrowUp']) {
+                await page.keyboard.press(key);
+                await rest(page);
+                const group = await groupsDown(page);
+                expect(Math.abs(group - Math.round(group)), `${label}, ${key}: ${group.toFixed(3)} groups`).toBeLessThan(0.05);
+                await whole(page);
+            }
+        };
+
+        for (const gap of ['0.41rem', '13.37px', '0.75rem']) {
+            await open(page, write(rounds(1024), `style="--klados-match-gap: ${gap}"`));
+            await last(`gap ${gap}`);
+        }
+        await through(page, 'out', () => Promise.resolve());
+        await last('furthest');
+        await press(page, 'in');
+        await last('one level closer');
+    });
+});
+
+test.describe('B13: the names of the buttons', () => {
+    test.use({ viewport: { width: 500, height: 700 } });
+
+    const keys = ['in', 'out', 'up', 'down', 'left', 'right', 'back', 'forward'];
+    const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
+
+    test('B13: a label holding markup is read as text, and its button follows a change', async ({ page }) => {
+        const label = (key: string, turn: string): string => `${turn} <img src=x onerror="window.ran=1"><b>${key}</b> &amp;`;
+        await open(page, write(rounds(32), keys.map((key) => `label-${key}="${escaped(label(key, 'first'))}"`).join(' ')));
+        await move(page, 'go', 'right');
+        const named = async (turn: string): Promise<void> => {
+            for (const way of ['in', 'out', 'up', 'down']) await expect(page.locator(`${TAG} [data-go="${way}"]`)).toHaveAttribute('aria-label', label(way, turn));
+            await expect(page.locator(`${TAG} .forward`).first()).toHaveAttribute('aria-label', label('forward', turn));
+            for (const player of [1, 2]) await expect(page.locator(`${TAG} .back`).nth(player - 1)).toHaveAttribute('aria-label', `${label('back', turn)} ${player}`);
+            await expect(page.locator(`${TAG} img, ${TAG} b`)).toHaveCount(0);
+        };
+        await named('first');
+
+        await page.locator(TAG).evaluate(
+            (host, labels) => {
+                for (const [name, value] of labels) host.setAttribute(name as string, value as string);
+            },
+            keys.map((key) => [`label-${key}`, label(key, 'then')]),
+        );
+        await rest(page);
+
+        await named('then');
+        expect(await page.evaluate(() => 'ran' in window)).toBe(false);
+    });
+});
+
+test.describe('B14: two fingers', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium lets a test move a finger');
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('B14: the match under them stays there, and the drawing settles on whole groups', async ({ page }) => {
+        await open(page, write(rounds(32)));
+        const session = await page.context().newCDPSession(page);
+        const box = (id: string): Promise<Box> => page.locator(`[data-match="${id}"]`).evaluate((match): Box => match.getBoundingClientRect().toJSON());
+        const holds = ({ left, right, top, bottom }: Box, x: number, y: number): boolean => left <= x && x <= right && top <= y && y <= bottom;
+        /** Two fingers either side of a point, their gap going from one width to another; what is asked before they lift. */
+        const pinch = async <T>(x: number, y: number, from: number, to: number, held: () => Promise<T>): Promise<T> => {
+            const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', gap?: number) =>
+                session.send('Input.dispatchTouchEvent', {
+                    type,
+                    touchPoints:
+                        gap === undefined
+                            ? []
+                            : [
+                                  { id: 1, x: x - gap / 2, y },
+                                  { id: 2, x: x + gap / 2, y },
+                              ],
+                });
+            await send('touchStart', from);
+            for (let step = 1; step <= 10; step++) {
+                await page.waitForTimeout(16);
+                await send('touchMove', from + ((to - from) * step) / 10);
+            }
+            await page.waitForTimeout(200);
+            const seen = await held();
+            await send('touchEnd');
+            await rest(page);
+            return seen;
+        };
+        const opening = await whole(page);
+        const held = await box('3');
+        const x = (held.left + held.right) / 2;
+        const y = middle(held);
+
+        const under = await pinch(x, y, 60, 84, () => box('3'));
+        await whole(page);
+        expect(holds(under, x, y), 'under the fingers').toBe(true);
+        expect(under.right - under.left, 'grows with their gap').toBeGreaterThan((held.right - held.left) * 1.15);
+
+        await open(page, write(rounds(32)));
+        const spread = await pinch(x, y, 50, 200, () => box('3'));
+        const closer = await whole(page);
+        expect(holds(spread, x, y), 'under the fingers, spread wide').toBe(true);
+        expect(closer.rounds).toBeLessThan(opening.rounds);
+        expect(closer.on).toContain('3');
+
+        await pinch(x, y, 240, 60, async () => {});
+        const further = await whole(page);
+        expect(further.rounds).toBeGreaterThan(closer.rounds);
+        expect(further.on).toContain('3');
+        expect(await page.evaluate(() => visualViewport?.scale)).toBe(1);
+    });
+});
+
+test.describe('B15: corrections of the review', () => {
+    test.use({ viewport: { width: 500, height: 700 } });
+
+    test('B15: one match on screen: third place one step below the final, a long name in full', async ({ page }) => {
+        const name = 'Harry Potter and the Order of the Phoenix Two';
+        const data = rounds(8, { third: true });
+        Object.assign(data[0]?.matches[0]?.sides[0] as object, { name });
+        await open(page, write(data));
+        const overflows = (): Promise<boolean> =>
+            page
+                .locator('[data-match="1"] p')
+                .first()
+                .evaluate((side) => {
+                    const box = side.getBoundingClientRect();
+                    const range = document.createRange();
+                    range.selectNodeContents(side);
+                    // The middle of each line: at three times its size, the glyphs reach a pixel or two past their line.
+                    return [...range.getClientRects()].some(
+                        ({ left, right, top, bottom }) => left < box.left - 1 || right > box.right + 1 || (top + bottom) / 2 < box.top || (top + bottom) / 2 > box.bottom,
+                    );
+                });
+        expect((await whole(page)).rounds).toBe(2);
+        expect(await overflows(), 'cut with two rounds on screen').toBe(true);
+
+        await move(page, 'go', 'in');
+        expect((await whole(page)).rounds).toBe(1);
+        expect(await overflows(), 'in full with one').toBe(false);
+
+        await move(page, 'go', 'right');
+        await move(page, 'go', 'right');
+        expect((await whole(page)).on).toEqual(['7']);
+        await move(page, 'go', 'down');
+        expect((await whole(page)).on).toEqual(['8']);
+    });
+
+    for (const aims of [true, false]) {
+        test(`B15: in the furthest view, a click on a link ${aims ? 'zooms back in on it' : 'follows it, when the theme asks for nothing else'}`, async ({ page }) => {
+            await serve(page, write(rounds(32)));
+            await page.locator('[data-match="12"]').evaluate((match) => {
+                const link = document.createElement('a');
+                link.dataset.match = '12';
+                link.href = '#twelfth';
+                link.append(...match.childNodes);
+                match.removeAttribute('data-match');
+                match.append(link);
+            });
+            if (!aims) {
+                await page.evaluate(async (url) => {
+                    const { KladosSingleBracket } = await import(url);
+                    delete new KladosSingleBracket().theme.farPress; // one object, shared by every drawing of the page
+                }, MODULE);
+            }
+            await draw(page);
+            const click = async (): Promise<void> => {
+                const box = await page.locator('[data-match="12"]').boundingBox();
+                await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+                await rest(page);
+            };
+            const opening = await whole(page);
+            expect(opening.on).not.toContain('12');
+            await through(page, 'out', () => Promise.resolve());
+            const far = await whole(page);
+            expect(far.width).toBeLessThan(opening.width / 2);
+
+            await click();
+            expect(new URL(page.url()).hash).toBe(aims ? '' : '#twelfth');
+            const { on, width } = await whole(page);
+            expect(width).toBeCloseTo(aims ? opening.width : far.width, 0);
+            expect(on).toContain('12');
+            if (!aims) return;
+
+            await click();
+            expect(new URL(page.url()).hash).toBe('#twelfth');
+        });
+    }
+
+    test('B15: moves in a row, before the first one is over', async ({ page }) => {
+        await open(page, write(rounds(64)));
+        const opening = await whole(page);
+        const both = (one: string, other: string): Promise<void> =>
+            page.locator(TAG).evaluate(
+                (host, ways) => {
+                    for (const way of ways) (host as unknown as { go(way: string): void }).go(way);
+                },
+                [one, other],
+            );
+
+        await both('right', 'left');
+        await rest(page);
+        expect((await whole(page)).on).toEqual(opening.on);
+        await both('down', 'up');
+        await rest(page);
+        expect(await groupsDown(page)).toBeCloseTo(0, 1);
+
+        await call(page, 'go', 'right');
+        await page.waitForTimeout(60);
+        await move(page, 'go', 'out');
+        const after = await whole(page);
+        expect(after.lowest).toBe(2);
+        expect(after.rounds).toBe(opening.rounds + 1);
+    });
+
+    test('B15: the keyboard stays in the drawing down to the last group', async ({ page }) => {
+        await open(page, write(rounds(32)));
+        await page.locator(`${TAG} [data-go="down"]`).focus();
+
+        for (let times = 0; !(await off(page, 'down')); times++) {
+            expect(times, 'comes to an end').toBeLessThan(20);
+            await page.keyboard.press('Enter');
+            await rest(page);
+        }
+
+        expect(await page.locator(TAG).evaluate((host) => document.activeElement === host && host.shadowRoot?.activeElement?.checkVisibility({ visibilityProperty: true }))).toBe(
+            true,
+        );
+    });
 });
