@@ -3,7 +3,7 @@
         "rootDir": "src",
         "outDir": "dist",
         "target": "es2024",
-        "lib": ["es2024", "dom", "dom.iterable"],
+        "lib": ["es2025", "dom", "dom.iterable"],
         "module": "nodenext",
         "types": [],
         "strict": true,
