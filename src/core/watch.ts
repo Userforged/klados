@@ -1,0 +1,49 @@
+import { HEADINGS } from './read.ts';
+
+/** What the view writes on: the style of anything else is the page's affair. */
+const PLACED = `[data-match], ${HEADINGS}`;
+
+/** Calls back when the page changes the view's content, at once, or the size of what it follows, at the next frame. */
+export class Watch {
+    readonly #host: HTMLElement;
+    /** The sizes the last view left: a report that brings the same ones is our own doing. */
+    #sizes = new Map<Element, string>();
+    readonly #content: MutationObserver;
+    readonly #resize: ResizeObserver;
+
+    constructor(host: HTMLElement, redraw: () => void) {
+        this.#host = host;
+        this.#content = new MutationObserver((records) => {
+            if (records.some(concerns)) redraw();
+        });
+        this.#resize = new ResizeObserver((entries) => {
+            if (entries.some(({ target }) => this.#sizes.get(target) !== size(target))) requestAnimationFrame(redraw);
+        });
+    }
+
+    /** What was written since the last call is taken as our own, and never calls back. */
+    follow(elements: Set<Element>): void {
+        this.#content.takeRecords();
+        const attributeFilter = ['data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'style', 'hidden'];
+        this.#content.observe(this.#host, { subtree: true, childList: true, attributes: true, attributeFilter });
+        for (const old of new Set(this.#sizes.keys()).difference(elements)) this.#resize.unobserve(old);
+        for (const element of elements.difference(this.#sizes)) this.#resize.observe(element, { box: 'border-box' });
+        this.#sizes = new Map([...elements].map((element) => [element, size(element)]));
+    }
+
+    stop(): void {
+        this.#content.disconnect();
+        this.#resize.disconnect();
+        this.#sizes.clear();
+    }
+}
+
+function concerns({ attributeName, target }: MutationRecord): boolean {
+    const written = attributeName === 'style' || attributeName === 'hidden';
+    return !written || (target as Element).matches(PLACED);
+}
+
+function size(element: Element): string {
+    const { width, height } = element.getBoundingClientRect();
+    return `${width.toFixed(1)} ${height.toFixed(1)}`;
+}

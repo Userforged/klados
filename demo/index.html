@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados demo</title>
+<link rel="stylesheet" href="../dist/single/bracket.css">
+<script type="module" src="../dist/single/bracket.js"></script>
+<style>
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { box-sizing: border-box; max-inline-size: 1240px; margin: 0 auto; padding: 1rem; line-height: 1.5; }
+section { margin-block: 3rem; }
+section > h2 { margin-block-end: .25rem; }
+.strip { position: relative; display: flex; gap: 1rem; overflow-x: auto; }
+.strip > p { flex: none; inline-size: 24rem; }
+.strip > klados-single-bracket { flex: none; inline-size: 90vw; }
+.gaps { --klados-match-gap: 2rem; --klados-column-gap: 4rem; }
+.lines { --klados-line-color: green; --klados-line-width: 3px; --klados-line-radius: 12px; }
+.winner { --klados-winner-color: orange; --klados-limit-color: blue; }
+.font { --klados-font: Georgia, serif; font-family: Georgia, serif; }
+klados-single-bracket[box="own"] [data-match] { background: #fff4e5; color: #431407; border: 2px solid #9a3412; border-radius: 4px; }
+klados-single-bracket[box="own"] [data-match] > p { margin: 0; padding: .25rem .5rem; }
+</style>
+<script type="module">
+import { draw, list, rounds } from './brackets.js';
+
+const LONG = 'Monkey D. Luffy, Captain of Straw Hats!!';
+const JA = {
+    Goku: '悟空', Batman: 'バットマン', Pikachu: 'ピカチュウ', Frieren: 'フリーレン', Zelda: 'ゼルダ', Naruto: 'ナルト', Ripley: 'リプリー', Totoro: 'トトロ',
+    'to come': '未定', 'Quarter-finals': '準々決勝', 'Semi-finals': '準決勝', Final: '決勝',
+};
+
+const fill = (tag, data) => { tag.innerHTML = list(data); };
+
+const play = (data, id) => {
+    const all = data.flatMap(({ matches }) => matches);
+    const [won, lost] = all.find((match) => match.id === id).sides;
+    won.winner = true;
+    won.right = '2';
+    lost.right = '1';
+    for (const side of all.flatMap(({ sides }) => sides)) {
+        if (side.winnerOf === id) side.name = won.name;
+        if (side.loserOf === id) side.name = lost.name;
+    }
+};
+
+const decide = (data, count) => data.find(({ rank }) => rank === 1).matches.slice(0, count).forEach(({ id }) => { play(data, id); });
+
+const arrive = (data, tag, name) => {
+    const match = data.find(({ rank }) => rank === 1).matches.find(({ sides }) => !sides[0].winner);
+    if (!match) return;
+    if (name) match.sides[0].name = name;
+    play(data, match.id);
+    fill(tag, data);
+};
+
+const full = () => {
+    const data = rounds(128);
+    decide(data, 40);
+    return data;
+};
+
+const japanese = () => {
+    const data = JSON.parse(JSON.stringify(rounds(8)), (key, value) => ((key === 'name' || key === 'title') && JA[value]) || value);
+    data.flatMap(({ matches }) => matches).forEach(({ sides }) => { sides.forEach((side) => { side.left = '日本'; }); });
+    data[0].matches[0].sides[0].above = '亀仙流道場';
+    return data;
+};
+
+const podium = () => rounds(8, { third: true });
+
+const places = () => {
+    const data = podium();
+    const loser = (from) => ({ name: 'to come', loserOf: from });
+    data.splice(2, 0, {
+        rank: 2,
+        title: 'Fifth-place semi-finals',
+        matches: [
+            { id: '9', sides: [loser('1'), loser('2')] },
+            { id: '10', sides: [loser('3'), loser('4')] },
+        ],
+    });
+    data.push({ rank: 3, title: 'Fifth place', matches: [{ id: '11', sides: [{ name: 'to come', winnerOf: '9' }, { name: 'to come', winnerOf: '10' }] }] });
+    return data;
+};
+
+const uneven = () => {
+    const slots = [1, 0, 0, 0, 2, 0, 0, 0, 4, 0, 3, ...Array.from({ length: 36 }, (_, index) => index + 5)];
+    return draw([...slots, ...Array(64 - slots.length).fill(0)]);
+};
+
+const topEight = () => {
+    const data = rounds(32);
+    data.slice(0, 2).forEach(({ matches }) => { matches.forEach(({ id }) => { play(data, id); }); });
+    return data.slice(2);
+};
+
+const jumbled = (decided) => {
+    const data = rounds(16);
+    decide(data, decided);
+    return data.reverse().map((round) => ({ ...round, matches: round.matches.reverse() }));
+};
+
+const sides = document.getElementById('sides-bracket');
+const strip = document.getElementById('strip');
+const fullBracket = document.getElementById('full-bracket');
+const fullData = full();
+fill(fullBracket, fullData);
+document.getElementById('full-result').addEventListener('click', () => arrive(fullData, fullBracket));
+
+fill(document.getElementById('own-bracket'), full());
+for (const id of ['set-winner', 'set-gaps', 'set-lines', 'set-font']) fill(document.getElementById(id), full());
+fill(document.getElementById('japanese-bracket'), japanese());
+fill(sides, full());
+strip.scrollLeft = sides.offsetLeft;
+fill(document.getElementById('jumbled-bracket'), jumbled(0));
+fill(document.getElementById('podium-bracket'), podium());
+const marked = podium();
+marked[1].section = 'losers';
+fill(document.getElementById('marked-bracket'), marked);
+fill(document.getElementById('places-bracket'), places());
+fill(document.getElementById('uneven-bracket'), uneven());
+fill(document.getElementById('qualifiers-bracket'), rounds(16).slice(0, 2));
+fill(document.getElementById('duel-bracket'), rounds(2));
+fill(document.getElementById('top-eight-bracket'), topEight());
+fill(document.getElementById('empty-bracket'), []);
+
+const liveBracket = document.getElementById('live-bracket');
+let live = jumbled(4);
+fill(liveBracket, live);
+document.getElementById('live-result').addEventListener('click', () => arrive(live, liveBracket, LONG));
+document.getElementById('live-add').addEventListener('click', () => {
+    if (live.some(({ title }) => title === 'Third place')) return;
+    live = [...live, rounds(16, { third: true }).at(-1)];
+    fill(liveBracket, live);
+});
+document.getElementById('live-remove').addEventListener('click', () => {
+    live = live.filter(({ title }) => title !== 'Third place');
+    fill(liveBracket, live);
+});
+document.getElementById('live-replace').addEventListener('click', () => fill(liveBracket, live));
+
+document.getElementById('broken-result').addEventListener('click', () => {
+    const match = [...document.querySelectorAll('#broken-bracket [data-round="1"] [data-match]')].find((element) => !element.querySelector('[data-winner]'));
+    if (!match) return;
+    const winner = match.querySelector('p');
+    winner.setAttribute('data-winner', '');
+    for (const next of document.querySelectorAll(`#broken-bracket [data-winner-of="${match.dataset.match}"]`)) next.textContent = winner.textContent;
+});
+</script>
+</head>
+<body>
+<header>
+<h1>Klados demo</h1>
+<p>Each bracket below is written as HTML and placed by Klados. For one on the whole screen, open <a href="alone.html">alone.html</a>.</p>
+<ul>
+<li><a href="#full">Full</a></li>
+<li><a href="#mixed">Mixed</a></li>
+<li><a href="#settings">Settings</a></li>
+<li><a href="#own">Own box</a></li>
+<li><a href="#japanese">Japanese</a></li>
+<li><a href="#sides">Sides</a></li>
+<li><a href="#jumbled">Jumbled</a></li>
+<li><a href="#podium">Podium</a></li>
+<li><a href="#marked">Marked</a></li>
+<li><a href="#places">Places</a></li>
+<li><a href="#uneven">Uneven</a></li>
+<li><a href="#qualifiers">Qualifiers</a></li>
+<li><a href="#duel">Duel</a></li>
+<li><a href="#top-eight">Top 8</a></li>
+<li><a href="#empty">Empty</a></li>
+<li><a href="#live">Live</a></li>
+<li><a href="#broken">Broken</a></li>
+</ul>
+</header>
+
+<main>
+<section id="full">
+<h2>Full</h2>
+<p>Seven titled rounds, 128 players. Look at the columns, the lines and the scores. The button makes the next result arrive.</p>
+<button type="button" id="full-result">A result arrives</button>
+<klados-single-bracket id="full-bracket" aria-label="Full bracket, 128 players"></klados-single-bracket>
+</section>
+
+<section id="mixed">
+<h2>Mixed</h2>
+<p>Written in the HTML alone, so it reads with JavaScript off. Places, scores, a line above, a TV slot, a late entry.</p>
+<klados-single-bracket aria-label="Mixed bracket, seven players">
+<ol>
+<li data-round="1">
+<h3>Quarter-finals</h3>
+<ol>
+<li data-match="1">
+<p data-winner><span data-place="left">JP</span> <span data-place="above">Kame House Training Dojo</span> Goku <span data-place="right">2</span></p>
+<p>Batman <span data-place="right">1</span></p>
+</li>
+<li data-match="2">
+<p><span data-place="left">USA</span> Pikachu <span data-place="right">1</span></p>
+<p data-winner><span data-place="left">BR</span> Zelda <span data-place="right">2</span></p>
+</li>
+<li data-match="3">
+<p data-winner>Naruto</p>
+<p>Ripley</p>
+</li>
+</ol>
+</li>
+<li data-round="2">
+<h3>Semi-finals</h3>
+<ol>
+<li data-match="4">
+<p data-winner-of="1">Goku</p>
+<p><span data-place="left">🇫🇷</span> Frieren <span data-place="right">DQ</span></p>
+</li>
+<li data-match="5">
+<p data-winner-of="2">Zelda</p>
+<p data-winner-of="3">Naruto</p>
+<span data-place="right">TV<br>5'</span>
+</li>
+</ol>
+</li>
+<li data-round="3">
+<h3>Final</h3>
+<ol>
+<li data-match="6">
+<p data-winner-of="4">to come <span data-place="right">✓</span></p>
+<p data-winner-of="5">to come</p>
+</li>
+</ol>
+</li>
+</ol>
+</klados-single-bracket>
+</section>
+
+<section id="settings">
+<h2>Settings</h2>
+<p>Four copies of Full, each with settings on the tag. Compare each one with Full above.</p>
+<h3>Winner orange, reached end blue</h3>
+<klados-single-bracket class="winner" id="set-winner" aria-label="Full bracket, winner orange"></klados-single-bracket>
+<h3>Gaps much larger</h3>
+<klados-single-bracket class="gaps" id="set-gaps" aria-label="Full bracket, larger gaps"></klados-single-bracket>
+<h3>Thick green lines, round corners</h3>
+<klados-single-bracket class="lines" id="set-lines" aria-label="Full bracket, green lines"></klados-single-bracket>
+<h3>Font of the page</h3>
+<klados-single-bracket class="font" id="set-font" aria-label="Full bracket, page font"></klados-single-bracket>
+</section>
+
+<section id="own">
+<h2>Own box</h2>
+<p>The same bracket as Full. The page draws each match itself, here in orange; Klados still places and joins them.</p>
+<klados-single-bracket id="own-bracket" box="own" aria-label="Full bracket drawn by the page"></klados-single-bracket>
+</section>
+
+<section id="japanese">
+<h2>Japanese</h2>
+<p>Names, lines above and places in Japanese.</p>
+<klados-single-bracket id="japanese-bracket" lang="ja" aria-label="Japanese bracket, eight players"></klados-single-bracket>
+</section>
+
+<section id="sides">
+<h2>Sides</h2>
+<p>The view stands in a strip that scrolls sideways, with text on its left and on its right.</p>
+<div class="strip" id="strip">
+<p>Text on the left of the view.</p>
+<klados-single-bracket id="sides-bracket" aria-label="Full bracket, 128 players"></klados-single-bracket>
+<p>Text on the right of the view.</p>
+</div>
+</section>
+
+<section id="jumbled">
+<h2>Jumbled</h2>
+<p>Sixteen players. The last round is written first, and the matches of each round are in no order: the columns still read from left to right.</p>
+<klados-single-bracket id="jumbled-bracket" aria-label="Jumbled bracket, 16 players"></klados-single-bracket>
+</section>
+
+<section id="podium">
+<h2>Podium</h2>
+<p>Eight players and a match for third place, under the final with its own title.</p>
+<klados-single-bracket id="podium-bracket" aria-label="Podium bracket, eight players"></klados-single-bracket>
+</section>
+
+<section id="marked">
+<h2>Marked</h2>
+<p>Podium, with the semi-finals round marked as a losers' side. The mark must not move a match.</p>
+<klados-single-bracket id="marked-bracket" aria-label="Marked bracket, eight players"></klados-single-bracket>
+</section>
+
+<section id="places">
+<h2>Places</h2>
+<p>Fifth place is played from the losers of the quarter-finals, with a title of its own.</p>
+<klados-single-bracket id="places-bracket" aria-label="Places bracket, eight players"></klados-single-bracket>
+</section>
+
+<section id="uneven">
+<h2>Uneven</h2>
+<p>About forty players and many late entries. Frieren enters in round 2; Goku and Batman meet in round 3, their first match.</p>
+<klados-single-bracket id="uneven-bracket" aria-label="Uneven bracket, 40 players"></klados-single-bracket>
+</section>
+
+<section id="qualifiers">
+<h2>Qualifiers</h2>
+<p>Sixteen players, two rounds: the last four matches lead nowhere.</p>
+<klados-single-bracket id="qualifiers-bracket" aria-label="Qualifiers bracket, 16 players"></klados-single-bracket>
+</section>
+
+<section id="duel">
+<h2>Duel</h2>
+<p>Two players, one match.</p>
+<klados-single-bracket id="duel-bracket" aria-label="Duel bracket, two players"></klados-single-bracket>
+</section>
+
+<section id="top-eight">
+<h2>Top 8</h2>
+<p>The last three rounds of a 32-player bracket. The quarter-finals come from matches that are not on this page.</p>
+<klados-single-bracket id="top-eight-bracket" aria-label="Top 8 bracket"></klados-single-bracket>
+</section>
+
+<section id="empty">
+<h2>Empty</h2>
+<p>A bracket without any match yet: nothing is drawn.</p>
+<klados-single-bracket id="empty-bracket" aria-label="Empty bracket"></klados-single-bracket>
+</section>
+
+<section id="live">
+<h2>Live</h2>
+<p>Sixteen players, some matches not played. The buttons change the page while it is open, and the bracket follows.</p>
+<p>
+<button type="button" id="live-result">A result arrives</button>
+<button type="button" id="live-add">Add third place</button>
+<button type="button" id="live-remove">Remove third place</button>
+<button type="button" id="live-replace">Replace all matches</button>
+</p>
+<klados-single-bracket id="live-bracket" aria-label="Live bracket, 16 players"></klados-single-bracket>
+</section>
+
+<section id="broken">
+<h2>Broken</h2>
+<p>Each fault is listed here. The console shows one message for each fault, except the link to a match that does not exist: that is a cut, not a fault, and it gives no message.</p>
+<ul>
+<li>Goku is said to come from match 13, a later round: the link is ignored.</li>
+<li>Match 10 names match 1 as its origin a second time: the second link is ignored.</li>
+<li>Two matches carry the identifier 6: the second one gets no line.</li>
+<li>Match 11 comes from match 99, which does not exist: no line, no message.</li>
+<li>Round 2 is marked as a losers' side, which a single elimination does not have: the mark is ignored.</li>
+<li>Match 17 stands outside any round: it is left below the view.</li>
+</ul>
+<p><button type="button" id="broken-result">A result arrives</button></p>
+<klados-single-bracket id="broken-bracket" aria-label="Broken bracket, 16 players"><ol><li data-round="1"><h3>Round 1</h3><ol><li data-match="1"><p data-winner-of="13">Goku</p><p>Kirby</p></li><li data-match="2"><p>Totoro</p><p>Sailor Moon</p></li><li data-match="3"><p>Frieren</p><p>Link</p></li><li data-match="4"><p>Zelda</p><p>Conan</p></li><li data-match="5"><p>Batman</p><p>Sonic</p></li><li data-match="6"><p>Ripley</p><p>Luffy</p></li><li data-match="7"><p>Pikachu</p><p>Mario</p></li><li data-match="6"><p>Naruto</p><p>Lupin</p></li></ol></li><li data-round="2" data-section="losers"><h3>Quarter-finals</h3><ol><li data-match="9"><p data-winner-of="1">to come</p><p data-winner-of="2">to come</p></li><li data-match="10"><p data-winner-of="1">to come</p><p data-winner-of="4">to come</p></li><li data-match="11"><p data-winner-of="99">to come</p><p data-winner-of="6">to come</p></li><li data-match="12"><p data-winner-of="7">to come</p><p data-winner-of="8">to come</p></li></ol></li><li data-round="3"><h3>Semi-finals</h3><ol><li data-match="13"><p data-winner-of="9">to come</p><p data-winner-of="10">to come</p></li><li data-match="14"><p data-winner-of="11">to come</p><p data-winner-of="12">to come</p></li></ol></li><li data-round="4"><h3>Final</h3><ol><li data-match="15"><p data-winner-of="13">to come</p><p data-winner-of="14">to come</p></li></ol></li><li data-match="17"><p>Sailor Moon</p><p>Kiki</p></li></ol></klados-single-bracket>
+</section>
+</main>
+</body>
+</html>
