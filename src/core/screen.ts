@@ -1,18 +1,15 @@
+import { type Arrow, Controls, type Go } from './controls.ts';
 import { Gestures, type Way } from './gestures.ts';
-import { hide, type Place, release, reveal, setPlace, write } from './place.ts';
-import { type Reading, read } from './read.ts';
-import { Scroll } from './scroll.ts';
+import { type Line, type Look, stroke } from './look.ts';
+import { type Kind, Motion, type Point, type Spot, type Spots } from './motion.ts';
+import { away, Parts, tall } from './parts.ts';
+import { Pinch } from './pinch.ts';
+import { hide, OFF, type Place, release, reveal, setPlace, write } from './place.ts';
+import { type Match, type Reading, read } from './read.ts';
+import { calm, Scroll } from './scroll.ts';
 import { css, EDGE, SLACK } from './sheet.ts';
 import { Watch } from './watch.ts';
-
-export interface Screen extends Reading {
-    /** The first column on screen. */
-    readonly first: number;
-    /** How many columns are on screen. */
-    readonly count: number;
-    /** The column after the last one laid out: one more than the screen shows is ready for the next gesture. */
-    readonly end: number;
-}
+import { crop, type Fit, READABLE, type Screen, Zoom } from './zoom.ts';
 
 /**
  * Where everything goes. Two properties are there to be used: `--_width`, the width of a match,
@@ -27,33 +24,25 @@ export interface Layout {
     readonly body: Place;
     /** The matches and the titles; the others are hidden. */
     readonly places: ReadonlyMap<HTMLElement, Place>;
-    readonly rounds: readonly Place[];
     readonly groups: readonly Place[];
+    /** The group a match on screen stands in, from 0. */
+    readonly groupOf: (element: HTMLElement) => number;
+    /** The left end of a match, halfway up; that of a round already passed stands at the end of its line. */
+    readonly spot: (match: Match, pen: Pen) => Point | undefined;
 }
 
+/** Sizes in pixels, as the browser laid them out. */
 export interface Pen {
-    readonly box: (element: Element) => DOMRect;
+    readonly width: number;
     readonly gap: number;
-    readonly radius: number;
-    /** Nothing moves: a line that leaves the screen stops at the edge of the frame. */
-    readonly still: boolean;
-}
-
-/** What the page's sizes allow for a screen, chosen at full size. */
-interface Choice {
-    readonly scale: number;
-    /** How many groups the frame holds. */
-    readonly groups: number;
-    /** The last group the frame can start on. */
-    readonly last: number;
-}
-
-/** Measured once scaled: smaller, the browser rounds otherwise, and over thirty groups a tenth of a pixel each adds up. */
-interface Fit extends Choice {
     /** The height of the titles. */
     readonly head: number;
     /** The height of a group. */
     readonly pitch: number;
+    /** What an arrow of the look takes between a box and its line. */
+    readonly reach: number;
+    /** Nothing moves: a line that leaves the screen stops at the edge of the frame. */
+    readonly still: boolean;
 }
 
 /** Where the visitor is. */
@@ -66,73 +55,58 @@ interface Anchor {
     readonly offset: number;
 }
 
-/** A popup that opens from nothing is measured from this scale on, or once it stops growing: seen again after this delay, in milliseconds. */
-const MEASURABLE = 0.2;
-const RETRY = 100;
-/** Below this scale, names are no longer easy to read. */
-const READABLE = 0.85;
-/** The share of the window's height that the frame may take, and what it may always take, in pixels. */
-const TALLEST = 0.8;
-const ALWAYS = 300;
+/** The share of a round left to scroll from which the view no longer waits. */
+const NEAR = 0.15;
 /** How far from its round or its group a scroll may rest, in pixels: browsers round. */
 const CLOSE = 2;
 
-const sheet = globalThis.CSSStyleSheet && new CSSStyleSheet();
-sheet?.replaceSync(css);
-
-const shadow = `
-<div class="frame">
-    <div class="across" tabindex="-1">
-        <div class="down" tabindex="0">
-            <div class="board">
-                <div class="body"></div>
-                <div class="head"></div>
-                <div class="probe"></div>
-                <svg width="1" height="1"><path /></svg>
-                <slot></slot>
-            </div>
-        </div>
-    </div>
-    <div class="light"></div>
-</div>`;
+const shared = globalThis.CSSStyleSheet && styled(css);
 
 const Base: typeof HTMLElement = globalThis.HTMLElement ?? class {};
 
 export abstract class KladosElement extends Base {
+    /** The name of the view, for its stylesheet: `:state(single-bracket)`, whatever tag wears it. */
+    protected abstract readonly view: string;
+    protected readonly look: Look = {};
     /** The words of `data-section` that mean something to this view. */
     protected readonly sections: readonly string[] = [];
     readonly #internals = this.attachInternals();
     readonly #warned = new Set<string>();
     readonly #watch = new Watch(this, () => this.#draw());
-    #frame!: HTMLElement;
-    #across!: HTMLElement;
-    #down!: HTMLElement;
-    #board!: HTMLElement;
-    #body!: HTMLElement;
-    #head!: HTMLElement;
-    #probe!: HTMLElement;
-    #path!: SVGPathElement;
+    #parts!: Parts;
+    #zoom!: Zoom;
     #gestures!: Gestures;
+    #controls!: Controls;
+    #motion!: Motion;
+    /** The zoom before two fingers took hold. */
+    #held: { readonly chosen: number; readonly first: number; readonly id: string | undefined } | undefined;
+    /** The match an arrow leads to, until its round is on screen. */
+    #aim: string | undefined;
+    /** Matches on their way out, shown until the movement ends. */
+    #leaving: HTMLElement[] = [];
+    /** The first column the sideways scroll holds. */
+    #before = 0;
+    /** The last pixels of a scroll run out while its round is already laid out: the stops stay as they are. */
+    #landing = false;
+    /** The share of a round left to scroll. */
+    #remaining = 1;
     #sideways!: Scroll;
     #upright!: Scroll;
     /** Where the wheel began to turn. */
     #wheelFrom = { first: 0, group: 0 };
     #screen: Screen | undefined;
-    /** How many rounds the view opened on, and for what: a result never changes it; another width, a setting or other rounds do. */
-    #opened = { reason: '', tallest: ALWAYS, count: 0 };
     /** The rank of the first round on screen: a page may add or remove the rounds before it. */
     #rank = 0;
-    #waiting = 0;
-    /** How much the page around scaled the view when it was last looked at. */
-    #scale = 1;
     #still = true;
     #anchor: Anchor = { id: undefined, index: 0, offset: 0 };
-    #fit: Fit = { scale: 1, head: 0, pitch: 1, groups: 1, last: 0 };
+    #fit: Fit = { scale: 1, holds: true, head: 0, pitch: 1, groups: 1, last: 0, all: 1 };
     /** The page's elements this view wrote on. */
     #placed = new Set<HTMLElement>();
+    #laid: Pick<Layout, 'groupOf' | 'spot'> = { groupOf: () => 0, spot: () => undefined };
 
     protected abstract layout(screen: Screen): Layout;
-    protected abstract lines(screen: Screen, pen: Pen): string;
+    /** The points each line goes through, given where the matches show. */
+    protected abstract lines(screen: Screen, at: (match: Match) => Spot | undefined, pen: Pen): readonly Line[];
 
     connectedCallback(): void {
         const known = this.shadowRoot !== null;
@@ -144,6 +118,9 @@ export abstract class KladosElement extends Base {
 
     disconnectedCallback(): void {
         removeEventListener('click', this.#followLink);
+        this.#screen = undefined; // asked to move from now on, it does nothing
+        this.#landing = false;
+        this.#motion.stop();
         this.#watch.stop();
         this.#still = true;
         for (const element of this.#placed) release(element);
@@ -151,31 +128,49 @@ export abstract class KladosElement extends Base {
 
     #build(): void {
         const root = this.attachShadow({ mode: 'open' });
-        if (sheet) root.adoptedStyleSheets = [sheet];
-        root.innerHTML = shadow;
-        const find = <T extends Element>(selector: string): T => root.querySelector<T>(selector) as T;
-        this.#frame = find('.frame');
-        this.#across = find('.across');
-        this.#down = find('.down');
-        this.#board = find('.board');
-        this.#body = find('.body');
-        this.#head = find('.head');
-        this.#probe = find('.probe');
-        this.#path = find('path');
+        root.adoptedStyleSheets = this.look.css ? [shared, styled(this.look.css)] : [shared];
+        this.#parts = new Parts(this, root);
+        this.#zoom = new Zoom(this.#parts, (screen) => this.#layOut(screen));
+        this.#controls = new Controls(this.#parts, this.look, {
+            go: (way) => this.go(way),
+            can: (way) => this.#can(way),
+            follow: ({ way, match, number }) => this[way](match, number),
+            arrows: () => this.#arrows(),
+        });
+        this.#motion = new Motion({
+            moves: () => this.#drawLines(),
+            ends: () => this.#land(),
+        });
+        new Pinch(this.#parts.frame, {
+            take: (way, x, y) => this.#take(way, x, y),
+            seek: (progress) => this.#motion.seek(progress),
+            settle: (progress) => this.#release(progress),
+        });
+        this.#parts.frame.addEventListener('click', (event) => {
+            const { detail, target, clientX, clientY } = event;
+            // Too small to be read, a link is no more than a spot; the keyboard, which clicks without a pointer, still follows it.
+            const pressed = this.#fit.scale < READABLE ? 'button' : 'a, button';
+            if (this.look.farPress !== 'aim' || !detail || !this.#zoom.isFurthest(this.#screen?.count ?? 0) || (target as Element).closest(pressed)) return;
+            event.preventDefault();
+            this.#zoomTo(this.#zoom.opening, 'camera', this.#nearest(clientX, clientY));
+        });
         this.#internals.role = 'region';
 
         // A redraw may stop a scroll halfway: at rest, it always ends on a whole round and a whole group.
         const held = (): boolean => this.#gestures.active;
-        this.#sideways = new Scroll(this.#across, 'left', {
+        this.#sideways = new Scroll(this.#parts.across, 'left', {
             held,
             moves: () => this.#scrolled(),
             rests: (way) => {
                 if (!this.#arrive()) this.#slide(way);
             },
         });
-        this.#upright = new Scroll(this.#down, 'top', {
+        this.#upright = new Scroll(this.#parts.down, 'top', {
             held,
-            moves: () => this.#rememberAnchor(),
+            moves: () => {
+                this.#rememberAnchor();
+                this.#controls.update();
+            },
             rests: (way) => this.#settle(way),
         });
         this.addEventListener('beforematch', ({ target }) => this.#goTo(target));
@@ -184,12 +179,12 @@ export abstract class KladosElement extends Base {
             if (key === 'Tab' && !ctrlKey && !metaKey) this.#goTo(target); // Safari reaches links with Option and Tab
         });
         this.#gestures = new Gestures(
-            { frame: this.#frame, across: this.#across, down: this.#down },
+            { frame: this.#parts.frame, across: this.#parts.across, down: this.#parts.down },
             {
                 drawn: () => this.#screen !== undefined,
                 hasMoreRounds: (way) => this.#hasMoreRounds(way),
                 wheelStarts: () => {
-                    this.#wheelFrom = { first: this.#screen?.first ?? 0, group: this.#group };
+                    this.#wheelFrom = { first: this.#screen?.first ?? 0, group: this.#group(this.#upright.aim) };
                 },
                 released: (turned) => {
                     if (this.#sideways.resting) this.#arrive();
@@ -200,13 +195,12 @@ export abstract class KladosElement extends Base {
         );
     }
 
-    #draw(column?: number, id = this.#anchor.id): void {
-        clearTimeout(this.#waiting);
+    #draw(column?: number, wanted?: string): void {
+        this.#motion.stop();
         if (!this.isConnected) return; // a size or a gesture may report after the tag has left the page
-        if (this.#isOpening()) {
-            this.#waiting = setTimeout(() => this.#draw(column, id), RETRY);
-            return;
-        }
+        if (!this.#upright.resting) this.#rememberAnchor(); // the browser moves a scroll before it tells of it
+        const id = wanted ?? this.#anchor.id;
+        const stale = this.#watch.changed(); // asked at each redraw: ours may come before the report of a late stylesheet
         const faults = new Set<string>();
         const reading = read(this, this.sections, faults);
         for (const fault of faults.difference(this.#warned)) {
@@ -217,138 +211,121 @@ export abstract class KladosElement extends Base {
         for (const left of this.#placed.difference(written)) release(left);
         this.#placed = written;
         if (!reading.matches.length) this.#clear();
-        else if (this.#room() > 0) {
+        else if (this.#parts.room > 0) {
             const first = column ?? reading.rounds.reduce((least, round) => (round.rank >= this.#rank ? Math.min(least, round.column) : least), reading.columns);
-            const room = this.#room();
-            this.#show(crop(reading, first, this.#count(reading)), id);
+            for (const state of ['drawn', this.view]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
+            const { room } = this.#parts;
+            this.#show(crop(reading, first, this.#zoom.count(reading, stale)), id);
             // The view may have brought the page's own scrollbar, which takes its share of the width.
-            if (this.#room() !== room) this.#show(crop(reading, first, this.#count(reading)), id);
+            if (this.#parts.room !== room) this.#show(crop(reading, first, this.#zoom.count(reading, false)), id);
         }
         this.#follow(reading);
     }
 
-    #isOpening(): boolean {
-        const before = this.#scale;
-        const { x, y } = this.#around();
-        this.#scale = Math.min(x, y);
-        return this.#room() > 0 && this.#scale < MEASURABLE && (!this.#scale || this.#scale !== before);
-    }
-
     /** Nothing to draw: the page's HTML shows as it is. */
     #clear(): void {
-        this.#internals.states.delete('drawn');
+        this.#internals.states.clear();
         this.#screen = undefined;
+        this.#landing = false;
         for (const title of this.#placed) release(title);
-        for (const own of [this.#frame, this.#down, this.#board]) own.removeAttribute('style');
-    }
-
-    /** The width of the tag, its padding left out. */
-    #room(): number {
-        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(this);
-        return this.clientWidth - Number.parseFloat(paddingInlineStart) - Number.parseFloat(paddingInlineEnd);
-    }
-
-    #count(reading: Reading): number {
-        const { paddingInlineStart: width, marginInlineEnd: gap } = getComputedStyle(this.#probe);
-        const reason = [this.#room(), reading.columns, reading.matches.length, width, gap].join();
-        if (reason !== this.#opened.reason) {
-            this.#opened = { reason, tallest: Math.max(ALWAYS, innerHeight * TALLEST), count: 0 };
-            this.#opened.count = this.#opening(reading);
-        }
-        return this.#opened.count;
-    }
-
-    /** Two rounds, or more when the screen has room for them with names still easy to read. */
-    #opening(reading: Reading): number {
-        let count = Math.min(2, reading.columns);
-        while (count < reading.columns && this.#layOut(crop(reading, 0, count + 1)).scale >= READABLE) count++;
-        return count;
+        for (const own of [this.#parts.frame, this.#parts.down, this.#parts.board]) own.removeAttribute('style');
     }
 
     #show(screen: Screen, id: string | undefined): void {
         const rank = screen.rounds.find(({ column }) => column === screen.first)?.rank ?? 0;
         const sameRound = rank === this.#rank;
         const moved = sameRound && !this.#still && this.#screen ? this.#sideways.position - this.#stop(this.#screen.first) : 0;
-        const offset = sameRound && id === this.#anchor.id ? this.#anchor.offset : 0;
+        const heading = sameRound && this.#sideways.sent ? Math.min(this.#heading, screen.columns - screen.count) : screen.first;
+        // On its way up or down, the scroll goes on from there, in another round too.
+        const offset = id === this.#anchor.id && (sameRound || !this.#upright.resting) ? this.#anchor.offset : 0;
         const focused = this.querySelector<HTMLElement>('[data-match]:focus-within');
-        for (const scroll of [this.#sideways, this.#upright]) scroll.loosen();
-        const choice = this.#layOut(screen);
+        for (const scroll of this.#landing ? [this.#upright] : [this.#sideways, this.#upright]) scroll.loosen();
+        const fit = this.#zoom.show(screen);
+        if (fit.scale !== this.#fit.scale) this.#landing = false;
         this.#screen = screen;
         this.#rank = rank;
-        this.#board.style.setProperty('--_room', `${this.#room() / choice.scale - 2 * EDGE}px`);
-        this.#board.style.zoom = `${choice.scale}`;
-        this.#fit = { ...choice, ...this.#groups() };
+        this.#fit = fit;
         this.#frameRounds(screen, this.#fit);
-        this.#sideways.jump(this.#stop(screen.first) + moved);
+        if (!this.#landing) {
+            this.#sideways.jump(this.#stop(screen.first) + moved);
+            if (heading !== screen.first) this.#sideways.glide(this.#stop(heading)); // Safari would stop there
+        }
         this.#still = this.#column() === screen.first;
-        this.#down.scrollLeft = 0; // a browser that reaches for a match may have moved it
-        this.#upright.jump(this.#groupOf(this.#find(id)) + offset);
-        if (focused?.hidden) this.#down.focus({ preventScroll: true }); // gone with its match, the keyboard would scroll no more
+        this.#parts.down.scrollLeft = 0; // a browser that reaches for a match may have moved it
+        this.#upright.jump(this.#stepOf(this.#find(id)) + offset);
+        if (focused?.hidden) this.#parts.down.focus({ preventScroll: true }); // gone with its match, the keyboard would scroll no more
         this.#rememberAnchor();
         this.#drawLines();
         this.#gestures.updateOverscroll();
+        this.#controls.update();
+        this.#controls.point(id);
     }
 
-    /** Lays the screen out at full size, and finds the scale that makes it fit. */
-    #layOut(screen: Screen): Choice {
-        const { board, head: band, body, places, rounds, groups } = this.layout(screen);
-        this.#internals.states.add('drawn');
-        this.#board.style.cssText = `--_count: ${screen.count}`;
-        write(this.#board, board);
-        write(this.#head, band);
-        write(this.#body, body);
+    /** Lays the screen out at full size, and says how many groups it has. */
+    #layOut(screen: Screen): number {
+        const layout = this.layout(screen);
+        const { board, head: band, body, places, groups } = layout;
+        const { room } = this.#parts; // measured before anything is written
+        this.#laid = layout;
+        this.#internals.states[screen.count === 1 ? 'add' : 'delete']('alone');
+        this.#parts.body.removeAttribute('style');
+        this.#parts.board.style.cssText = `--_count: ${screen.count}; --_inline: ${room}px`;
+        write(this.#parts.board, board);
+        write(this.#parts.head, band);
+        write(this.#parts.body, body);
         for (const { element } of screen.matches) {
             const place = places.get(element);
             if (place) reveal(element, place);
             else hide(element);
         }
         for (const { title } of screen.rounds) if (title) setPlace(title, places.get(title) ?? { display: 'none' });
-        replace(this.#board, '.round, .group', [...rounds.map((place) => mark('round', place)), ...groups.map((place) => mark('group', place))]);
-
-        const last = this.#boxes('.round')[screen.count - 1] as DOMRect;
-        const { head, pitch } = this.#groups();
-        const { tallest } = this.#opened;
-        const scale = Math.min(1, this.#room() / (last.right + 2 * EDGE), tallest / (head + pitch));
-        const fitting = Math.floor((tallest / scale - head) / pitch);
-        const shown = Math.max(1, Math.min(groups.length, fitting));
-        return { scale, groups: shown, last: groups.length - shown };
+        replace(
+            this.#parts.board,
+            '.group',
+            groups.map((place) => mark('group', place)),
+        );
+        return groups.length;
     }
 
     /** Sizes the frame, and gives the sideways scroll the only three positions a gesture may reach: the round before, this one, the next. */
     #frameRounds({ first, count, columns, end }: Screen, { scale, head, pitch, groups }: Fit): void {
-        const rounds = this.#boxes('.round');
-        const left = (column: number): number => (rounds[column]?.left ?? 0) * scale;
-        const right = (column: number): number => (rounds[column]?.right ?? 0) * scale;
-        const before = Math.max(0, first - 1);
+        const { width: match, gap } = this.#parts.columns;
+        const left = (column: number): number => column * (match + gap) * scale;
+        const right = (column: number): number => left(column) + match * scale;
+        if (!this.#landing) this.#before = Math.max(0, first - 1);
+        const before = this.#before;
 
-        const width = right(first + count - 1) - left(first) + 2 * EDGE * scale;
-        const height = Math.ceil((head + groups * pitch) * scale) + 1;
-        this.#board.style.setProperty('--_bottom', `${this.#ruler()(this.#body).bottom}px`);
-        this.#frame.style.cssText = `--_scale: ${scale}; inline-size: ${width}px; block-size: ${height}px`;
-        this.#down.style.scrollPaddingBlockStart = `${head * scale}px`;
-        this.#down.style.inlineSize = `${right(end - 1) - left(before)}px`;
-        this.#board.style.marginInlineStart = `${-left(before) / scale}px`;
+        this.#parts.board.style.setProperty('--_bottom', `${tall(this.#parts.body)}px`);
+        this.#parts.frame.style.cssText = `--_head: ${head * scale}px; block-size: ${this.#zoom.asked}px; --_scale: ${scale}; --_edge: ${Math.max(EDGE * scale, (this.#parts.room - right(first + count - 1) + left(first)) / 2)}px`;
+        // What the groups leave of the frame goes below the last one, or the scroll would end before it reaches the titles.
+        this.#parts.board.style.paddingBlockEnd = `${Math.max(0, tall(this.#parts.frame) / scale - head - pitch * groups)}px`;
+        this.#parts.down.style.scrollPaddingBlockStart = `${head * scale}px`;
+        this.#parts.down.style.inlineSize = `${right(end - 1) - left(before)}px`;
+        this.#parts.board.style.marginInlineStart = `${-left(before) / scale}px`;
 
-        this.#across.classList.toggle('last', end === columns);
+        if (this.#landing) return;
+        this.#parts.across.classList.toggle('last', end === columns);
         const stops: HTMLElement[] = [];
         for (let column = before; column <= Math.min(first + 1, columns - count); column++) {
             const stop = mark('stop', { left: `${left(column) - left(before)}px` });
             stop.dataset.column = `${column}`;
             stops.push(stop);
         }
-        replace(this.#across, '.stop', stops);
+        replace(this.#parts.across, '.stop', stops);
+    }
+
+    #stopAt(column: number): HTMLElement | undefined {
+        return this.#stops.find(({ dataset }) => dataset.column === `${column}`);
     }
 
     /** Where the sideways scroll rests with this column first. */
     #stop(column: number): number {
-        return this.#across.querySelector<HTMLElement>(`.stop[data-column="${column}"]`)?.offsetLeft ?? 0;
+        return this.#stopAt(column)?.offsetLeft ?? 0;
     }
 
     /** Where the scroll rests on the group of this match. */
-    #groupOf(element: HTMLElement | undefined): number {
-        const { head, pitch } = this.#fit;
-        const top = element ? this.#ruler()(element).top : 0;
-        return Math.floor((Math.max(0, top - head) + CLOSE) / pitch) * this.#step;
+    #stepOf(element: HTMLElement | undefined): number {
+        return element ? this.#laid.groupOf(element) * this.#step : 0;
     }
 
     /** From one group to the next, as the scroll counts it. */
@@ -356,8 +333,8 @@ export abstract class KladosElement extends Base {
         return this.#fit.pitch * this.#fit.scale;
     }
 
-    get #group(): number {
-        return Math.round(this.#upright.position / this.#step);
+    #group(position = this.#upright.position): number {
+        return Math.round(position / this.#step);
     }
 
     /** Ends a scroll on the next whole group that way, the last one at most: below, the visitor reads what the view left out. */
@@ -380,14 +357,14 @@ export abstract class KladosElement extends Base {
         const { first, group } = this.#wheelFrom;
         const sameRound = this.#screen?.first === first;
         const sign = way === 'left' || way === 'up' ? -1 : 1;
-        if (way === 'up' || way === 'down') this.#settle(sign, (sameRound ? group : this.#group) + sign);
+        if (way === 'up' || way === 'down') this.#settle(sign, (sameRound ? group : this.#group()) + sign);
         else if (sameRound) this.#slide(sign);
     }
 
     /** The match the visitor was on; the one its winner plays when its round has passed; the one now in its place when it has left the page. */
     #find(id: string | undefined): HTMLElement | undefined {
-        const { matches = [], first = 0 } = this.#screen ?? {};
-        let match = matches.find(({ element }) => element.dataset.match === id);
+        const { first = 0 } = this.#screen ?? {};
+        let match = this.#named(id);
         while (match && match.column < first) match = match.next;
         if (match && !match.element.hidden) return match.element;
         const others = this.#onScreen();
@@ -395,21 +372,22 @@ export abstract class KladosElement extends Base {
     }
 
     #rememberAnchor(): void {
+        if (this.#motion.running) return;
         const matches = this.#onScreen();
         if (!matches[0]?.isConnected || !this.clientWidth) return; // replaced or closed, they no longer say where the visitor is
         if (this.#isOutdated()) return;
-        const { bottom } = this.#head.getBoundingClientRect();
+        const { bottom } = this.#parts.head.getBoundingClientRect();
         const index = Math.max(
             0,
             matches.findIndex((element) => element.getBoundingClientRect().top > bottom - CLOSE),
         );
         const element = matches[index];
-        this.#anchor = { id: element?.dataset.match, index, offset: this.#upright.position - this.#groupOf(element) };
+        this.#anchor = { id: element?.dataset.match, index, offset: this.#upright.position - this.#stepOf(element) };
     }
 
     /** The page changed a size and the browser moved the scroll: a redraw is coming. */
     #isOutdated(): boolean {
-        const { head, pitch } = this.#groups();
+        const { head, pitch } = this.#parts.groups;
         return Math.abs(head - this.#fit.head) + Math.abs(pitch - this.#fit.pitch) > 1;
     }
 
@@ -425,30 +403,264 @@ export abstract class KladosElement extends Base {
 
     #drawLines(): void {
         if (!this.#screen) return;
-        const { paddingInlineEnd, inlineSize } = getComputedStyle(this.#probe);
-        const pen = { box: this.#ruler(), gap: Number.parseFloat(paddingInlineEnd), radius: Number.parseFloat(inlineSize), still: this.#still };
-        this.#path.setAttribute('d', this.lines(this.#screen, pen));
+        const pen = this.#pen();
+        const { corner, radius } = this.#parts;
+        const { x, y, scale } = this.#parts.origin;
+        const locate = (match: Match): Spot | undefined => {
+            const rest = this.#laid.spot(match, pen);
+            if (!this.#motion.running || match.element.hidden) return rest && { ...rest, scale: 1 };
+            const spot = this.#parts.where(match.element, corner);
+            return { x: (spot.x - x) / scale, y: (spot.y - y) / scale, scale: spot.scale / scale };
+        };
+        const spots = new Map(this.#screen.matches.map((match) => [match, locate(match)])); // a match with two feeders is asked for three times
+        const lines = this.lines(this.#screen, (match) => spots.get(match), pen);
+        this.#parts.path.setAttribute('d', lines.map((line) => (this.look.stroke ?? stroke)(line, radius)).join(''));
+    }
+
+    #pen(): Pen {
+        const { width, gap } = this.#parts.columns;
+        return { ...this.#parts.groups, width, gap, reach: this.look.arrows?.reach ?? 0, still: this.#still && !this.#motion.running };
+    }
+
+    /** What shows now, and where a match out of sight would. */
+    #see(): Spots {
+        const { corner } = this.#parts;
+        const { x, y, scale } = this.#parts.origin;
+        const pen = this.#pen();
+        const spots = new Map<HTMLElement, Spot>();
+        for (const { title } of this.#screen?.rounds ?? []) if (title && title.style.display !== 'none') spots.set(title, this.#parts.where(title, corner));
+        for (const match of this.#screen?.matches ?? []) {
+            const { element } = match;
+            const tail = element.hidden && this.#laid.spot(match, pen);
+            if (tail) spots.set(element, { x: x + tail.x * scale, y: y + tail.y * scale, scale });
+            else if (!element.hidden) spots.set(element, this.#parts.where(element, corner));
+        }
+        return spots;
+    }
+
+    /** Redraws, then leads what showed to what is now laid out, around the match that two fingers hold. Returns how much that one grows on the way. */
+    #move(kind: Kind, redraw: () => void, held?: HTMLElement): number {
+        const [from, shown] = [this.#see(), this.#shown()];
+        redraw();
+        if (calm?.matches || !this.#screen) return 1;
+        const to = this.#see();
+        for (const { element } of this.#screen.matches) {
+            if (!element.hidden || !shown.has(element) || !to.has(element)) continue;
+            reveal(element, OFF);
+            this.#leaving.push(element);
+        }
+        const laid = new Map(to);
+        for (const element of this.#leaving) laid.set(element, this.#parts.where(element));
+        const visible = [...to].filter(([element]) => !element.hidden);
+        const [a, b] = [held && from.get(held), held && to.get(held)];
+        const by = a && b ? { x: a.x - b.x, y: a.y - b.y } : { x: 0, y: 0 };
+        const spots = new Map(visible.map(([element, { x, y, scale }]) => [element, { x: x + by.x, y: element.dataset.match ? y + by.y : y, scale }]));
+        this.#parts.frame.classList.add('moving');
+        this.#motion.play(kind, from, spots, laid);
+        this.#follow(this.#screen);
+        return a && b ? b.scale / a.scale : 1;
+    }
+
+    /** The movement is over. */
+    #land(): void {
+        this.#parts.frame.classList.remove('moving');
+        for (const element of this.#leaving) hide(element);
+        this.#leaving = [];
+        this.#rememberAnchor(); // the visitor may have scrolled meanwhile
+        this.#drawLines();
+        if (this.#screen) this.#follow(this.#screen);
+        this.#recentre();
+    }
+
+    /** The match to keep stays there: the first on screen, unless told otherwise. */
+    #zoomTo(count: number, kind: Kind = 'camera', keep = this.#find(this.#anchor.id)): number {
+        const { matches = [], first = 0 } = this.#screen ?? {};
+        const { column = first } = matches.find(({ element }) => element === keep) ?? {};
+        const redraw = (): void => {
+            this.#zoom.chosen = count;
+            this.#draw(Math.max(first, column - count + 1), keep?.dataset.match);
+        };
+        return this.#move(kind, redraw, kind === 'held' ? keep : undefined);
+    }
+
+    #take(way: number, x: number, y: number): number | undefined {
+        const { first = 0, count = 1 } = this.#screen ?? {};
+        const next = this.#zoom.beside(way, count);
+        if (!next) return;
+        this.#held = { chosen: this.#zoom.chosen, first, id: this.#anchor.id };
+        const ratio = this.#zoomTo(next, 'held', this.#nearest(x, y));
+        this.#motion.seek(0);
+        return ratio;
+    }
+
+    #release(progress: number): void {
+        this.#move('camera', () => {
+            if (progress <= 0.4 && this.#held) {
+                this.#zoom.chosen = this.#held.chosen;
+                this.#draw(this.#held.first, this.#held.id);
+            } else this.#motion.stop();
+            this.#held = undefined;
+        });
+    }
+
+    #shown(): ReadonlySet<HTMLElement> {
+        return new Set([...this.#placed].filter(({ hidden }) => !hidden));
+    }
+
+    #nearest(x: number, y: number): HTMLElement | undefined {
+        return this.#onScreen()
+            .map((element) => ({ element, far: away(element, { x, y }) }))
+            .sort((a, b) => a.far - b.far)[0]?.element;
+    }
+
+    /** One step that way: a round nearer or further, the round or the group beside. Leading nowhere, it does nothing. */
+    go(way: Go): void {
+        if (!this.#screen) return;
+        if (way === 'in' || way === 'out') {
+            const count = this.#level(way);
+            if (count) this.#zoomTo(count);
+        } else if (way === 'left' || way === 'right') this.#turnTo(this.#heading + (way === 'right' ? 1 : -1));
+        else if (way === 'up' || way === 'down') {
+            // From where it is going: asked twice in a row, it moves by two.
+            const group = this.#group(this.#upright.aim);
+            const to = way === 'down' ? group + 1 : Math.min(group - 1, this.#fit.last);
+            if (to >= 0 && to <= this.#fit.last) this.#upright.glide(to * this.#step);
+        }
+    }
+
+    /** To the match this player comes from. Players are counted from 1, in the order of the page. */
+    back(match: string, player = 1): void {
+        this.#visit(this.#named(match)?.sides[player - 1]?.from);
+    }
+
+    /** To the next match of whoever took this place: 1 for the winner, 2 for the loser. */
+    forward(match: string, place = 1): void {
+        const from = this.#named(match);
+        this.#visit(this.#screen?.matches.find(({ sides }) => sides.some((side) => from && side.from === from && place === (side.lost ? 2 : 1))));
+    }
+
+    #named(id: string | undefined): Match | undefined {
+        return this.#screen?.matches.find(({ element }) => element.dataset.match === id);
+    }
+
+    /** Moves by the fewest rounds that show this match. */
+    #visit(to: Match | undefined): void {
+        const { first = 0, count = 1 } = this.#screen ?? {};
+        if (!to) return;
+        const from = this.#heading;
+        const column = Math.max(Math.min(from, to.column), to.column - count + 1);
+        this.#aim = to.element.dataset.match;
+        if (column !== from) this.#turnTo(column);
+        else if (column === first) this.#reach();
+    }
+
+    /** Its round is on screen: up or down to the match an arrow leads to. */
+    #reach(): void {
+        if (this.#aim) this.#upright.glide(this.#stepOf(this.#find(this.#aim)));
+        this.#aim = undefined;
+    }
+
+    #level(way: 'in' | 'out'): number | undefined {
+        return this.#zoom.beside(way === 'in' ? -1 : 1, this.#screen?.count ?? 1);
+    }
+
+    #can(way: Go): boolean {
+        if (way === 'in' || way === 'out') return this.#level(way) !== undefined;
+        if (way === 'up' || way === 'down') return way === 'up' ? this.#group() > 0 : this.#group() < this.#fit.last;
+        return this.#hasMoreRounds(way);
+    }
+
+    /** The scroll leads there by itself when it is beside; further, or while a round still comes in, the view goes there at once. */
+    #turnTo(column: number): void {
+        const { columns = 1, count = 1 } = this.#screen ?? {};
+        if (column < 0 || column > columns - count) return;
+        if (!this.#landing && this.#stopAt(column)) this.#sideways.glide(this.#stop(column));
+        else {
+            this.#landing = false;
+            this.#sideways.stop();
+            this.#arriveOn(column);
+        }
+    }
+
+    /** Beside each player who comes from a round off screen, an arrow to that match; beside each match whose next one is off screen, an arrow to it. */
+    #arrows(): readonly Arrow[] {
+        const { matches = [], first = 0, count = 0 } = this.#screen ?? {};
+        return matches.flatMap(({ element, column, sides, next }): Arrow[] => {
+            const end = first + count;
+            if (element.hidden || column >= end) return [];
+            const area = element.style.gridArea;
+            const { match = '' } = element.dataset;
+            const back = sides.flatMap(({ element: side, from, lost }, index): Arrow[] =>
+                from && !lost && from.column < first ? [{ way: 'back', match, number: index + 1, beside: side, area, shift: aside(side, element) }] : [],
+            );
+            return next && next.column >= end ? [...back, { way: 'forward', match, number: 1, beside: element, area, shift: 0 }] : back;
+        });
+    }
+
+    get #stops(): readonly HTMLElement[] {
+        return [...this.#parts.across.querySelectorAll<HTMLElement>('.stop')];
     }
 
     /** The column the sideways scroll is on, unless it is between two. */
-    #column(): number | undefined {
-        const stops = [...this.#across.querySelectorAll<HTMLElement>('.stop')];
-        const stop = stops.find(({ offsetLeft }) => Math.abs(offsetLeft - this.#sideways.position) < SLACK + CLOSE);
+    #column(position = this.#sideways.position): number | undefined {
+        const stop = this.#stops.find(({ offsetLeft }) => Math.abs(offsetLeft - position) < SLACK + CLOSE);
         return stop && Number(stop.dataset.column);
     }
 
+    /** The column on screen, or the one on its way. */
+    get #heading(): number {
+        return this.#column(this.#sideways.aim) ?? this.#screen?.first ?? 0;
+    }
+
     #scrolled(): void {
+        this.#nears();
         const still = this.#column() === this.#screen?.first;
         if (still === this.#still) return;
         this.#still = still;
         this.#drawLines();
     }
 
+    /** Close to its stop and still nearing it, the scroll is as good as over: its last pixels are its slowest. */
+    #nears(): void {
+        const distance = ({ offsetLeft }: HTMLElement): number => Math.abs(offsetLeft - this.#sideways.position);
+        const stop = this.#stops.reduce((near, other) => (distance(other) < distance(near) ? other : near));
+        const remaining = distance(stop) / (this.#parts.columns.width * this.#fit.scale);
+        const nearing = remaining < this.#remaining;
+        this.#remaining = remaining;
+        const column = Number(stop.dataset.column);
+        if (this.#landing || this.#gestures.active || !nearing || remaining > NEAR || column === this.#screen?.first) return;
+        this.#landing = true;
+        this.#arriveOn(column);
+    }
+
+    #arriveOn(column: number): void {
+        this.#move('return', () => {
+            this.#draw(column, this.#aim);
+            this.#aim = undefined;
+        });
+    }
+
+    /** The scroll and the movement are both over: the three positions are set around the round that came. */
+    #recentre(): void {
+        if (!this.#landing || !this.#sideways.resting || this.#motion.running || !this.#screen) return;
+        this.#landing = false;
+        this.#sideways.loosen();
+        this.#frameRounds(this.#screen, this.#fit);
+        this.#sideways.jump(this.#stop(this.#screen.first));
+        this.#still = true;
+        this.#drawLines();
+        this.#follow(this.#screen);
+    }
+
     /** At rest on another round, that round becomes the first. Not before: what is left of the movement would carry the new view further. */
     #arrive(): boolean {
         const column = this.#column();
         if (column === undefined) return false;
-        if (column !== this.#screen?.first) this.#draw(column);
+        if (column !== this.#screen?.first) {
+            this.#landing = false;
+            this.#arriveOn(column);
+        } else if (this.#landing) this.#recentre();
+        else this.#reach();
         return true;
     }
 
@@ -475,7 +687,7 @@ export abstract class KladosElement extends Base {
         const { element, column } = match;
         const isOnScreen = column >= first && column < first + count;
         const go = (): void => {
-            if (!this.#isInSight(element)) this.#draw(isOnScreen ? undefined : column, element.dataset.match);
+            if (!this.#parts.shows(element)) this.#draw(isOnScreen ? undefined : column, element.dataset.match);
         };
         go();
         // The browser scrolls after this event: the view has the last word, then the page follows it.
@@ -487,53 +699,12 @@ export abstract class KladosElement extends Base {
         );
     }
 
-    #isInSight(element: HTMLElement): boolean {
-        const { left, right, top, bottom } = element.getBoundingClientRect();
-        const frame = this.#frame.getBoundingClientRect();
-        const titles = this.#head.getBoundingClientRect().bottom;
-        return !element.hidden && left >= frame.left && right <= frame.right && top >= titles && bottom <= frame.bottom;
-    }
-
     #follow({ matches, rounds }: Reading): void {
         const { first = 0, end = 0 } = this.#screen ?? {};
         const titles = rounds.filter(({ column }) => column >= first && column < end).flatMap(({ title }) => title ?? []);
         const shown = matches.map(({ element }) => element).filter(({ hidden }) => !hidden);
-        this.#watch.follow(new Set([this, this.#probe, ...titles, ...shown]));
+        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]));
     }
-
-    /** Where the groups start, below the titles, and how far each is from the next. */
-    #groups(): Pick<Fit, 'head' | 'pitch'> {
-        const groups = this.#boxes('.group');
-        const [first, last] = [groups[0], groups.at(-1)] as [DOMRect, DOMRect];
-        return { head: first.top, pitch: (last.bottom - first.top) / groups.length };
-    }
-
-    #boxes(selector: string): DOMRect[] {
-        return [...this.#board.querySelectorAll(selector)].map(this.#ruler());
-    }
-
-    /** How much the page around scales the view, on each axis: a dialog that grows, a menu that unfolds. */
-    #around(): { readonly x: number; readonly y: number } {
-        const { width, height } = this.#frame.getBoundingClientRect();
-        const own = getComputedStyle(this.#frame);
-        return { x: width / Number.parseFloat(own.width), y: height / Number.parseFloat(own.height) };
-    }
-
-    /** Measures from the corner of the board, at full size, whatever scales the view or the page around it. */
-    #ruler(): (element: Element) => DOMRect {
-        const zoom = Number(this.#board.style.zoom || 1);
-        const { x, y } = this.#around();
-        const origin = this.#board.getBoundingClientRect();
-        return (element) => {
-            const box = element.getBoundingClientRect();
-            return new DOMRect((box.x - origin.x) / x / zoom, (box.y - origin.y) / y / zoom, box.width / x / zoom, box.height / y / zoom);
-        };
-    }
-}
-
-function crop(reading: Reading, first: number, count: number): Screen {
-    const start = Math.max(0, Math.min(first, reading.columns - count));
-    return { ...reading, first: start, count, end: Math.min(reading.columns, start + count + 1) };
 }
 
 function mark(name: string, place: Place): HTMLElement {
@@ -546,6 +717,20 @@ function mark(name: string, place: Place): HTMLElement {
 function replace(parent: HTMLElement, selector: string, marks: readonly HTMLElement[]): void {
     for (const old of parent.querySelectorAll(selector)) old.remove();
     parent.append(...marks);
+}
+
+/** How far the middle of a side is from the middle of its match, whatever scales the page. */
+export function aside(side: Element, match: HTMLElement): number {
+    const { offsetTop, offsetHeight, offsetParent } = side as HTMLElement;
+    let top = offsetTop;
+    for (let box = offsetParent as HTMLElement | null; box && box !== match; box = box.offsetParent as HTMLElement | null) top += box.offsetTop + box.clientTop;
+    return top + (offsetHeight - match.clientHeight) / 2;
+}
+
+function styled(own: string): CSSStyleSheet {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(own);
+    return sheet;
 }
 
 export function define(name: string, element: CustomElementConstructor): void {

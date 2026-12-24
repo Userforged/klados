@@ -8,17 +8,17 @@ Status: `<klados-single-bracket>` is in the repository, not on npm yet. While th
 
 | Your page | Klados |
 |---|---|
-| Writes every match as HTML, in full, inside the tag | Places the matches and the round titles, joins them with lines, opens at a readable size, scrolls by whole groups |
+| Writes every match as HTML, in full, inside the tag | Places the matches and the round titles, joins them with lines, opens at the size you gave them, zooms and scrolls by whole groups |
 | Knows the format and names the view | Never guesses a format |
 | Decides what a match shows: names, flags, scores, winner, forfeit, « to come » | Never writes it, and reads none of it: its CSS dresses what you mark (§ 3) |
 | Dresses its matches further with its own CSS, or draws the whole box itself | Draws a match box by default, or leaves the box to the page |
 | Follows the tournament and updates the HTML | Draws again when the HTML changes |
 
-A **group** is a match that leads to no other on screen, with all those on screen that lead to it.
+A **group** is a match that leads to no other on screen, with all those on screen that lead to it. The **frame** is the part of the tag where the view shows, and inside which it scrolls.
 
 ## 2. The tag
 
-`<klados-<format>-<arrangement>[-<style>]>`, one tag per view: the format says who meets whom, the arrangement how the matches are placed, the style how it looks.
+`<klados-<format>-<arrangement>[-<look>]>`, one tag per view: the format says who meets whom, the arrangement how the matches are placed, the look how it looks and which buttons it offers.
 
 | Tag | State |
 |---|---|
@@ -26,7 +26,22 @@ A **group** is a match that leads to no other on screen, with all those on scree
 | `<klados-double-bracket>` | next: double elimination, winners above, losers below |
 
 - Give it an `aria-label` that names the bracket; Klados sets the role that goes with it.
-- `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them and scrolls.
+- `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them, zooms and scrolls.
+- `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
+- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
+
+### The moves
+
+Whatever a visitor can do with a button or an arrow, a script can ask the tag for, once its module is loaded:
+
+| Method | Does |
+|---|---|
+| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups |
+| `back(match, player = 1)` | shows the match that this player comes from |
+| `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
+
+- `match` is the identifier you wrote in `data-match`. Players are counted from 1, in the order of the page, those without an origin included.
+- A match several rounds away is reached in one movement. A move that leads nowhere does nothing.
 
 ## 3. The attributes
 
@@ -45,7 +60,7 @@ Klados reads these five to build the view. The elements that carry them, and wha
 - **A match has two sides.** Each result feeds one side at most: a winner plays one next match, and so does a loser.
 - **A side** carries at most one of the two origins. A side without origin enters the bracket there. A side whose player is not known yet carries its origin all the same: the bracket is drawn in full from the start.
 
-The next ones are read by Klados' CSS only, to dress its match box. They mean nothing with `box="own"`.
+The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CSS reads them; its script only looks at `data-place`, to tell a place from a player.
 
 | Attribute | On | Says |
 |---|---|---|
@@ -55,11 +70,12 @@ The next ones are read by Klados' CSS only, to dress its match box. They mean no
 | `data-winner` | a side | the name turns bold, its right place takes the winner's colour |
 
 - **The two sides** are the direct children of the match that carry no `data-place`. Write no other element there.
-- **Left and right** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), or in Chinese, Japanese and Korean, a narrow third character may still show. Set `lang` on pages in these languages: the places widen to fit.
-- **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name.
+- **With `box="own"`**, an element is a player when it carries an origin. Give an empty one, `data-winner-of=""`, to a player who has none, or they are left out when players are counted (§ 2).
+- **Left and right** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
+- **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
 - **Every place is optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
 
-**A match that opens a page** is a link that carries `data-match` itself: `<li><a data-match="5" href="/match/5"><p>Goku</p><p>Batman</p></a></li>`. The whole box can be pressed, with the keyboard too.
+**A match that opens a page** is a link that carries `data-match` itself: `<li><a data-match="5" href="/match/5"><p>Goku</p><p>Batman</p></a></li>`. The whole box can be pressed, with the keyboard too; where a press in the furthest level zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
 
 ```html
 <klados-single-bracket aria-label="Pool A">
@@ -118,7 +134,7 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 ## 6. Changing the page
 
-- **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. There is no method to call and no event to listen to.
+- **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. `min-zoom` and the names of the buttons are followed too. There is no event to listen to, and no method to call for this: those of § 2 only move the view.
 - **Klados never adds, removes or moves an element of yours.** It writes only two attributes: `style` on matches and titles, `hidden` on matches. If your tool erases either, Klados writes it again.
 - **`hidden` marks the matches that are off screen**: those of the rounds already passed, those further than the next round, and a match of the next round that finds no room beside the groups on screen. Do not set it on a match yourself: Klados removes it. Its value is `until-found`, so the browser's own search still finds these matches, and a link to one (`href="#…"`, the `id` of the match) brings the view to it. A browser that does not know this value hides them plainly. A screen reader reads the rounds on screen and the next one; the others follow as the view scrolls.
 - **The visitor stays on the same matches** when the page changes, even when every element is replaced. Klados recognises a match by its `data-match`: keep the same identifier for the same match.
@@ -135,7 +151,7 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 | `--klados-line-color` | the colour of the lines | `currentColor` |
 | `--klados-line-width` | their thickness | `1px` |
 | `--klados-line-radius` | the rounding of their corners | `0px` |
-| `--klados-match-width` | the width of every match, padding and border included | `11.25rem` |
+| `--klados-match-width` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
 | `--klados-match-gap` | the smallest space between two matches of a round | `0.75rem` |
 | `--klados-column-gap` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
 | `--klados-title-gap` | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
@@ -151,14 +167,17 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - The colours of Klados' box follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
 - The **height** of a match is yours with `box="own"`: Klados measures it, and matches may differ, but the tallest match of the rounds on screen sets the spacing of all. In Klados' box, every match has the same height, taller as soon as one side of the view has a line above.
-- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in Klados' box, also the margins and padding of the sides and places, the height of the sides and the width of the places. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
+- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in Klados' box, also the margins and padding of the sides and places, the height of the sides, the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
-- The view opens on two rounds, or on more when there is room for them with names still easy to read. When two rounds do not fit, it is shown smaller.
-- The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can. The tag's own `scrollLeft` stays at zero.
+- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest level, pressing a spot may lead back there at 100 %: the look chooses, that of `<klados-single-bracket>` does.
+- **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds the view opens on, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
+- `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden.
+- The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can. Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
+- Whoever asks their device for less motion sees each change at once.
 - The view goes from left to right whatever the direction of the page; names keep the direction of the page.
 
 ## 8. Loading
@@ -198,6 +217,5 @@ What a complete bracket of *N* players always holds. Use it to check the HTML yo
 
 ## 10. Not covered
 
-- **Round robin and Swiss**: no attribute is defined yet. A round robin is often a plain HTML table, which Klados does not draw.
+- **Round robin and Swiss**: no attribute is defined yet. A round robin is a grid, which Klados does not draw yet.
 - Entering results, computing who advances, seeding: Klados draws a bracket, it does not run a tournament.
-- Zoom, arrows from match to match and movements: they arrive with the next delivery.

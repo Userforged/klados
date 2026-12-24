@@ -1,3 +1,4 @@
+/** One player of a match. */
 export interface Side {
     readonly element: Element;
     readonly lost: boolean;
@@ -8,6 +9,7 @@ export interface Match {
     readonly element: HTMLElement;
     readonly round: Round;
     readonly column: number;
+    /** In the order of the page, those without an origin included. */
     readonly sides: readonly Side[];
     /** In the order of its sides: the first side comes from the upper match. */
     readonly feeders: Match[];
@@ -28,6 +30,9 @@ export interface Reading {
 }
 
 export const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+const ORIGIN = ':is([data-winner-of], [data-loser-of])';
+/** In a box of its own, a page writes what it wants: only an origin tells a player there. */
+const PLAYER = `${ORIGIN}, :not([box="own"] *, [data-place], :has(${ORIGIN})):is([data-match] > *)`;
 const TITLE = `:is(${HEADINGS}):not([data-match], [data-match] *)`;
 
 /** Reads the page as it is written. What it cannot use, it leaves out and adds to `faults`. */
@@ -62,7 +67,7 @@ function readMatches(root: HTMLElement, rounds: ReadonlyMap<Element, Round>, fau
         if (!holder) faults.add(`match "${element.dataset.match}" stands outside a round, it is left below the view`);
         const round = holder && rounds.get(holder);
         if (!round) continue;
-        const sides = [...element.querySelectorAll('[data-winner-of], [data-loser-of]')].map((side) => ({ element: side, lost: !side.hasAttribute('data-winner-of') }));
+        const sides = [...element.querySelectorAll(PLAYER)].map((side) => ({ element: side, lost: !side.hasAttribute('data-winner-of') && side.hasAttribute('data-loser-of') }));
         const match: Match = { element, round, column: round.column, sides, feeders: [] };
         round.matches.push(match);
         matches.push(match);

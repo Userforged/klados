@@ -13,7 +13,7 @@ interface Boxes {
 interface Answers {
     /** There is a view to move. */
     readonly drawn: () => boolean;
-    /** Rounds remain that way, beyond the few the sideways scroll holds. */
+    /** Rounds remain that way. */
     readonly hasMoreRounds: (way: Way) => boolean;
     readonly wheelStarts: () => void;
     /** The finger is up, or the wheel has stopped after turning this way. */
@@ -67,9 +67,9 @@ export class Gestures {
     constructor(boxes: Boxes, answers: Answers) {
         this.#boxes = boxes;
         this.#answers = answers;
-        const { frame } = boxes;
+        const { frame, across } = boxes;
         frame.addEventListener('pointerenter', () => this.updateOverscroll());
-        frame.addEventListener('wheel', (event) => this.#turn(event), passive);
+        across.addEventListener('wheel', (event) => this.#turn(event), passive); // beside the view, the wheel is the page's
         frame.addEventListener('keydown', (event) => this.#press(event));
         frame.addEventListener('touchstart', (event) => this.#touchStart(event), passive);
         frame.addEventListener('touchmove', ({ touches }) => this.#touchMove(touches), passive);
@@ -122,6 +122,7 @@ export class Gestures {
         if (event.altKey || event.ctrlKey || event.metaKey) return; // the browser's own shortcuts, such as the page before
         const way = event.shiftKey ? SHIFTED[event.key] : KEYS[event.key];
         if (!way || event.defaultPrevented || (event.target as Element).closest('input, textarea, select, [contenteditable]')) return;
+        if (event.key === ' ' && (event.target as Element).closest('button')) return; // it presses the button
         if (!this.#push(way) || !event.key.startsWith('Arrow')) return;
         // Browsers keep an arrow key inside a scroll that snaps, even at its end.
         event.preventDefault();

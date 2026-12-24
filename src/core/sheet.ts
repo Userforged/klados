@@ -7,6 +7,9 @@ export const EDGE = 24;
  */
 export const SLACK = 2;
 
+/** Left under the titles, in pixels: the band would cover the border of the first match. */
+export const BAND = 2;
+
 /*
  * .probe: its size says when a setting changes, and its style gives each one in pixels.
  * .board::after: what is left below the view; when it is taller than the frame, the scroll rests anywhere on it.
@@ -17,12 +20,21 @@ export const css: string = `
     background: Canvas;
     font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace);
 }
-:host(:state(drawn)) { contain: inline-size }
+:host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
+.all { /* fills the tag, which a site may have made a block */
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    block-size: 100%;
+    max-block-size: inherit;
+}
 :host(:dir(rtl)) slot { direction: rtl }
-
 .frame {
     position: relative;
-    margin-inline: auto;
+    flex: 1 1 auto;
+    min-block-size: 0;
+    --_margin: calc(var(--_edge) - ${EDGE}px * var(--_scale) + 1px); /* the next round may begin right there: its border would show */
     direction: ltr;
     background: inherit;
     touch-action: pan-x pan-y;
@@ -31,19 +43,21 @@ export const css: string = `
     position: relative;
     box-sizing: border-box;
     block-size: 100%;
-    padding-inline: calc(${EDGE}px * var(--_scale));
     background: inherit;
     overflow: auto hidden;
     overscroll-behavior-x: none;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    transition: translate .22s;
+    clip-path: inset(0 var(--_margin));
+    transition: translate .22s, clip-path .34s;
     isolation: isolate;
 }
-.across.last { padding-inline-end: calc(${EDGE}px * var(--_scale) - ${SLACK}px) }
+
+.across.last > .down { padding-inline-end: calc(var(--_edge) - ${SLACK}px) }
 .down {
     inline-size: max-content;
-    block-size: 100%;
+    padding-inline: var(--_edge);
+    block-size: calc(100% + 1px); /* its end comes before the last group rests: a fraction of a pixel left would keep the wheel from the page */
     background: inherit;
     overflow: hidden auto;
     scroll-snap-type: y mandatory;
@@ -52,7 +66,8 @@ export const css: string = `
 }
 .frame:has(> .across > .down:focus-visible) { outline: auto }
 .board {
-    --_width: var(--klados-match-width, 11.25rem);
+    --_half: calc((var(--_inline, 100vw) - 2 * ${EDGE}px - var(--_least)) / 2); /* two rounds side by side, on a phone */
+    --_width: var(--klados-match-width, clamp(8rem, var(--_half), 11.25rem));
     --_match-gap: var(--klados-match-gap, .75rem);
     --_title-gap: var(--klados-title-gap, .5rem);
     --_least: var(--klados-column-gap, 1.5rem);
@@ -73,11 +88,11 @@ export const css: string = `
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    margin: 0 -${EDGE}px 2px;
+    margin: 0 -${EDGE}px ${BAND}px;
     background: inherit;
 }
 
-.round, .group, .stop { pointer-events: none }
+.group, .stop { pointer-events: none }
 .group { scroll-snap-align: start }
 .stop {
     position: absolute;
@@ -93,25 +108,44 @@ export const css: string = `
     inline-size: var(--klados-line-radius, 0px);
     block-size: calc(var(--_match-gap) + var(--_title-gap));
     padding-inline: var(--_width) var(--_gap);
+    padding-block: var(--_title-gap) var(--_match-gap);
     margin-inline-end: var(--_least);
 }
 
-svg {
+button {
+    padding: 0;
+    border: 0;
+    font: inherit;
+    color: inherit;
+    background: none;
+    cursor: pointer;
+}
+[aria-disabled=true] { cursor: default }
+.back, .forward { position: relative; align-self: center }
+.back { justify-self: start }
+.forward { justify-self: end }
+.moving :is(.across, .down) { scroll-snap-type: none !important }
+.moving :is(.back, .forward) { opacity: 0; pointer-events: none }
+
+.board > svg {
     position: absolute;
     inset: 0;
+    inline-size: calc(1px / var(--_scale)); /* smaller than a pixel, browsers draw nothing of it */
+    block-size: calc(1px / var(--_scale));
     overflow: visible;
     pointer-events: none;
 }
-path {
+.board > svg > path {
     fill: none;
     stroke: var(--klados-line-color, currentColor);
-    stroke-width: var(--klados-line-width, 1px);
+    --_line: var(--klados-line-width, 1px);
+    stroke-width: max(var(--_line), min(99 * var(--_line), 1px / var(--_scale))); /* never thinner than a pixel on screen, as browsers do for borders; none stays none */
 }
 
 .light {
     --_limit: var(--klados-limit-color, #e5484d);
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0 auto 0 var(--_margin);
     inline-size: 3px;
     background: var(--_limit);
     opacity: 0;
@@ -119,9 +153,9 @@ path {
     transition: opacity .15s;
 }
 .lit > .light { opacity: 1 }
-[data-edge=right] > .light { inset: 0 0 0 auto }
-[data-edge=up] > .light { inset: 0 0 auto; inline-size: auto; block-size: 3px }
-[data-edge=down] > .light { inset: auto 0 0; inline-size: auto; block-size: 3px }
+[data-edge=right] > .light { inset: 0 var(--_margin) 0 auto }
+[data-edge=up] > .light { inset: 0 var(--_margin) auto; inline-size: auto; block-size: 3px }
+[data-edge=down] > .light { inset: auto var(--_margin) 0; inline-size: auto; block-size: 3px }
 
 .wall > .light::after {
     --_halo: color-mix(in srgb, var(--_limit) 60%, transparent), transparent;
@@ -143,6 +177,10 @@ path {
     .wall[data-edge=down] > .across { translate: 0 -12px }
 }
 
-:host(:not(:state(drawn))) :is(.frame, .across, .down, .board) { all: unset; display: block }
-:host(:not(:state(drawn))) :is(.head, .body, .probe, .round, .group, .stop, .light, svg) { display: none }
+@media (prefers-reduced-motion) {
+    .frame, .across { transition: none !important }
+}
+
+:host(:not(:state(drawn))) :is(.all, .frame, .across, .down, .board) { all: unset; display: block }
+:host(:not(:state(drawn))) :is(.all > :not(.frame), .board > button, .head, .body, .probe, .group, .stop, .light, svg) { display: none }
 `;

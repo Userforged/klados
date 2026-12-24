@@ -1,4 +1,4 @@
-import { define, KladosElement, type Layout, type Match, type Pen, type Place, type Screen } from '../core.ts';
+import { aside, define, KladosElement, type Layout, type Line, type Look, type Match, type Pen, type Place, type Point, type Screen, type Spot } from '../core.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */
@@ -48,21 +48,25 @@ function arrange({ matches, first, count }: Scene, least = 2): Rows & { readonly
         (match) => (forPlaces(match) ? 'places' : 'main'),
     );
     const shown = (match?: Match): boolean => match !== undefined && match.column < first + count;
-    const tied = main.flatMap(tree);
+    // One match at a time: those for places follow the others, each in a group of its own.
+    const alone = count === 1;
+    const tied = (alone ? [...main, ...places] : main).flatMap(tree);
+    const titleOf = (match: Match): number => (match.round.title && forPlaces(match) ? 1 : 0); // half a row above
     const heads = tied.filter((match) => shown(match) && !shown(match.next));
-    const pitch = Math.max(least, ...heads.map(need));
+    const margin = alone ? Math.max(0, ...heads.map(titleOf)) : 0;
+    const pitch = Math.max(least, ...heads.map(need)) + 2 * margin;
     const lastGroup = Math.max(0, heads.length - 1) * pitch;
     heads.forEach((head, index) => {
-        put(head, index * pitch, need(head));
+        put(head, index * pitch + margin, need(head));
         tree(head).forEach(hold);
     });
     for (const match of tied.filter((other) => !at.has(other))) {
         const feeders = fed(match).map(row);
         const mean = feeders.length ? Math.floor(feeders.reduce((sum, top) => sum + top, 0) / feeders.length) : 0;
-        at.set(match, Math.max(bottom[match.column] ?? 0, mean));
+        at.set(match, Math.max((bottom[match.column] ?? 0) + titleOf(match), mean));
         hold(match);
     }
-    for (const end of places) {
+    for (const end of alone ? [] : places) {
         const all = tree(end);
         const titled = all.filter((match, index) => match.round.title && all.findIndex(({ round }) => round === match.round) === index);
         const span = need(end);
@@ -80,32 +84,72 @@ function arrange({ matches, first, count }: Scene, least = 2): Rows & { readonly
     return { at, groups: heads.length || 1, pitch, last };
 }
 
-/** From the middle of a match to the middle of the next, turning halfway between their columns. `joins`: another line already goes on from there, and a stretch drawn twice looks darker. */
-function elbow(from: DOMRect, to: DOMRect, { gap, radius }: Pen, joins: boolean): string {
-    const start = middle(from);
-    const rise = middle(to) - start;
-    const turn = to.left - gap / 2;
-    const bend = Math.min(radius, gap / 2, Math.abs(rise) / 2);
-    const y = Math.sign(rise) * bend;
-    return `M${from.right} ${start}H${turn - bend}q${bend} 0 ${bend} ${y}V${start + rise - y}q0 ${y} ${bend} ${y}${joins ? '' : `H${to.left}`}`;
-}
+const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></svg>';
 
-const middle = ({ top, bottom }: DOMRect): number => (top + bottom) / 2;
+/** Small points that lead where a line or a group goes on, and the two buttons of the zoom. */
+const classic: Look = {
+    farPress: 'aim',
+    above: `<div class="zoom"><button data-go="out" aria-label="Zoom out">−</button><button data-go="in" aria-label="Zoom in">+</button></div><button data-go="up" aria-label="Further up">${arrow}</button>`,
+    below: `<button data-go="down" aria-label="Further down">${arrow}</button>`,
+    arrows: {
+        back: `<button aria-label="Previous match, player">${arrow}</button>`,
+        forward: `<button aria-label="Next match">${arrow}</button>`,
+        reach: 10,
+    },
+    css: `
+.zoom { display: flex; justify-content: center; gap: 8px }
+.zoom button {
+    inline-size: 44px;
+    block-size: 44px;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 8px;
+    font: 600 1.25rem / 1 system-ui;
+}
+.zoom [aria-disabled=true] { opacity: .3 }
+button svg { display: block; inline-size: 12px; block-size: 20px; margin: auto; fill: color-mix(in srgb, currentColor 50%, Canvas) }
+button:hover svg { fill: currentColor }
+.zoom button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 10%, transparent) }
+.back, .forward { inline-size: 24px; block-size: 40px }
+.back { margin-inline-start: -24px }
+.forward { margin-inline-end: -24px }
+.back svg { translate: 3px }
+.forward svg { translate: -3px; scale: -1 1 }
+[data-go=up], [data-go=down] { flex: none; margin-inline: auto; inline-size: 56px; block-size: 24px }
+:is([data-go=up], [data-go=down]) svg { inline-size: 14px; block-size: 24px; rotate: 90deg }
+[data-go=down] svg { rotate: -90deg }
+/* The keyboard stays on it until it leaves by itself. */
+:is([data-go=up], [data-go=down])[aria-disabled=true]:not(:focus-visible) { visibility: hidden }`,
+};
 
 /** Goes past the edge of the frame, which cuts it. */
-const STUB = 99;
+const STUB = 9999;
+function spot(laid: Rows, match: Match, pen: Pen): Point | undefined {
+    const { column, next, element } = match;
+    const row = laid.at.get(match);
+    const x = column * (pen.width + pen.gap);
+    if (row !== undefined) return { x, y: pen.head + ((row + 1) * pen.pitch) / laid.pitch };
+    const to = next && laid.at.has(next) && spot(laid, next, pen);
+    const side = next?.sides.find(({ from }) => from === match)?.element;
+    // A round already passed: out of sight, level with its player.
+    return to && side && !element.contains(side) ? { x: x - pen.width - pen.gap, y: to.y + aside(side, next.element) } : undefined;
+}
 
 export class KladosSingleBracket extends KladosElement {
+    protected override readonly view = 'single-bracket';
+    protected override readonly look: Look = classic;
+
     protected override layout(screen: Screen): Layout {
         const { first, count, columns, end } = screen;
         const onScreen = `${first + 1} / span ${count}`;
-        const { at, groups, pitch } = rows(screen);
+        const laid = rows(screen);
+        const { at, groups, pitch } = laid;
         const height = groups * pitch;
         const places = new Map<HTMLElement, Place>();
         for (const [{ element, column }, row] of at) {
             if (column < end && row + 2 <= height) places.set(element, { 'grid-area': `${row + 2} / ${column + 1} / span 2` });
         }
 
+        const rowOf = new Map([...at].map(([{ element }, row]) => [element, row]));
         const headed = new Set<number>();
         for (const { title, column, matches } of screen.rounds) {
             if (!title || column < first || column >= end) continue;
@@ -131,28 +175,43 @@ export class KladosSingleBracket extends KladosElement {
             head: { 'grid-area': '1 / 1 / auto / -1' },
             body: { 'grid-area': '1 / 1 / -1 / -1' },
             places,
-            rounds: Array.from({ length: columns }, (_, column) => ({ 'grid-area': `1 / ${column + 1}` })),
             groups: Array.from({ length: groups }, (_, group) => ({ 'grid-area': `${group * pitch + 2} / 1 / span ${pitch}` })),
+            groupOf: (element) => Math.floor((rowOf.get(element) ?? 0) / pitch),
+            spot: (match, pen) => spot(laid, match, pen),
         };
     }
 
-    protected override lines({ matches, first, count }: Screen, pen: Pen): string {
-        const paths: string[] = [];
-        for (const { element, column, sides, feeders } of matches) {
-            if (column < first) continue;
-            const offScreen = element.hidden || (pen.still && column >= first + count);
-            const leading = feeders.find((feeder) => feeder.column >= first);
-            for (const { element: side, from, lost } of sides) {
-                if (!from || lost) continue;
-                const fromPassed = from.column < first;
-                const fromScreen = !fromPassed && from.column < first + count;
-                if (!offScreen) {
-                    if (fromPassed) paths.push(`M${pen.box(element).left} ${middle(pen.box(side))}h${-STUB}`);
-                    else paths.push(elbow(pen.box(from.element), pen.box(element), pen, from !== leading));
-                } else if (fromScreen) paths.push(`M${pen.box(from.element).right} ${middle(pen.box(from.element))}h${STUB}`);
-            }
-        }
-        return paths.join('');
+    /** Right angles, turning halfway between two columns. */
+    protected override lines({ matches, first, count }: Screen, at: (match: Match) => Spot | undefined, { width, gap, reach, still }: Pen): readonly Line[] {
+        const turned = new Set<Match>();
+        return matches.flatMap((match): Line[] => {
+            const { column, next } = match;
+            const from = at(match);
+            if (!from || !next || (still && column >= first + count)) return [];
+            if (still && column < first && next.column >= first + count) return []; // neither end is on screen
+            const start = { x: from.x + width * from.scale, y: from.y };
+            const to = at(next);
+            if (!to || (still && next.column >= first + count))
+                return [
+                    [
+                        { x: start.x + (column < first + count ? reach : 0), y: start.y },
+                        { x: start.x + STUB, y: start.y },
+                    ],
+                ];
+            const turn = to.x - (gap / 2) * to.scale;
+            // Level with its player; past a round on screen, only the end of the line: the rest would go through its matches.
+            if (still && column < first)
+                return [
+                    [
+                        { x: next.column > first ? turn : start.x, y: from.y },
+                        { x: to.x - reach, y: from.y },
+                    ],
+                ];
+            // Another line already goes on from the turn, and a stretch drawn twice looks darker.
+            const stops = column >= first && turned.has(next);
+            turned.add(next);
+            return [[start, { x: turn, y: from.y }, { x: turn, y: to.y }, ...(stops ? [] : [to])]];
+        });
     }
 }
 
