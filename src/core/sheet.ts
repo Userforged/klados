@@ -22,6 +22,7 @@ export const css: string = `
 }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
 .all { /* fills the tag, which a site may have made a block */
+    background: inherit;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;

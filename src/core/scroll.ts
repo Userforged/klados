@@ -22,6 +22,8 @@ export class Scroll {
     #way = 0;
     /** On its way to `#aim`, and nobody took it over: a browser that goes back to the nearest stop at the same time may win. */
     #sent = false;
+    /** Stopped halfway, then sent elsewhere: Chromium adds what the glide still covered meanwhile, which is no gesture. */
+    #stopped = false;
     #resting = true;
     /** Since it last rested. Asked again after a glide that could move nothing, `rests` would ask for the same glide, endlessly. */
     #moved = false;
@@ -32,7 +34,7 @@ export class Scroll {
         this.#side = side;
         this.#answers = answers;
         const listen = (): void => {
-            if (answers.held()) this.#sent = false;
+            if (answers.held()) this.#sent = this.#stopped = false;
             if (!this.#sent) this.#way = Math.sign(this.position - this.#last) || this.#way;
             this.#last = this.position;
             this.#moved = true;
@@ -43,7 +45,7 @@ export class Scroll {
         box.addEventListener('scroll', listen, { passive: true });
         box.addEventListener('scrollend', () => this.#rest());
         box.addEventListener('keydown', () => {
-            this.#sent = false;
+            this.#sent = this.#stopped = false;
         });
     }
 
@@ -76,12 +78,14 @@ export class Scroll {
     /** Where it is, for good: a jump to that very place would let a glide go on. */
     stop(): void {
         this.#sent = false;
+        this.#stopped = true;
         this.#box.scrollTo({ [this.#side]: this.position, behavior: 'instant' });
     }
 
     glide(position: number): void {
         this.#way = Math.sign(position - this.position) || this.#way;
         const wasSent = this.#sent;
+        this.#stopped = false;
         this.#sent = this.#go(position, calm?.matches ? 'instant' : 'smooth');
         if (wasSent && !this.#sent) this.stop(); // called back before it left
     }
@@ -121,9 +125,12 @@ export class Scroll {
         const moved = this.#moved;
         this.#moved = false;
         const short = this.#sent && (this.#aim - this.position) * this.#way >= 1;
+        const drifted = this.#stopped && Math.abs(this.#aim - this.position) >= 1;
         this.#sent = false;
+        this.#stopped = false;
         if (moved && !this.#answers.held()) {
-            if (short)
+            if (drifted) this.#go(this.#aim, 'instant');
+            else if (short)
                 this.#go(this.#aim, 'smooth'); // once: it is no longer « sent »
             else this.#answers.rests(this.#way);
         }

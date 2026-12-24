@@ -919,6 +919,17 @@ test.describe('B7: the page around the drawing', () => {
         expect(await written()).toEqual(['flex', '3']);
     });
 
+    test('B7: the titles hide the matches that scroll behind them', async ({ page }) => {
+        await open(page, write(rounds(16)));
+
+        const background = await page.locator(TAG).evaluate((tag: HTMLElement) => {
+            tag.style.background = 'rgb(1, 2, 3)';
+            return getComputedStyle(tag.shadowRoot?.querySelector('.head') as Element).backgroundColor;
+        });
+
+        expect(background).toBe('rgb(1, 2, 3)');
+    });
+
     test('B7: what is left below the drawing stays readable on every round', async ({ page }) => {
         const extra = '<p id="note">A note about this bracket, long enough to need several lines on a screen as narrow as a phone.</p>';
         await open(page, write(rounds(16)).replace(`</${TAG}>`, `${extra}<div data-match="out"><p>Kiki</p><p>Link</p></div></${TAG}>`));
