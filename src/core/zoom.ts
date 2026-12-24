@@ -11,6 +11,9 @@ export interface Screen extends Reading {
     readonly end: number;
 }
 
+/** On screen while there is nothing to draw. */
+export const NOTHING: Screen = { matches: [], rounds: [], columns: 0, first: 0, count: 1, end: 0 };
+
 /** What the page's sizes allow for a screen. */
 export interface Fit extends Groups {
     readonly scale: number;
@@ -46,7 +49,9 @@ export class Zoom {
     readonly #parts: Parts;
     /** Lays a screen out at full size, and says how many groups it has. */
     readonly #lay: (screen: Screen) => number;
-    #levels: readonly number[] = [];
+    /** The zoom offers every number of rounds up to `#readable`, then `#furthest` at once. */
+    #readable = 0;
+    #furthest = 0;
     /** What the opening was found for: a result never changes it; another width, a setting, a late stylesheet or other rounds do. */
     #reason = '';
     #height = ALWAYS;
@@ -57,10 +62,6 @@ export class Zoom {
     constructor(parts: Parts, lay: (screen: Screen) => number) {
         this.#parts = parts;
         this.#lay = lay;
-    }
-
-    get asked(): number {
-        return this.#asked;
     }
 
     /** The number of rounds to show. `stale`: a match has another size than before. */
@@ -74,19 +75,19 @@ export class Zoom {
         if (again || stale) this.#open(reading, again);
         this.#reason = reason;
         const chosen = this.chosen || this.opening;
-        return this.#levels.findLast((level) => level <= chosen) ?? 1;
+        return chosen < this.#furthest ? Math.min(chosen, this.#readable) : this.#furthest;
     }
 
     /** The level next to this one, with fewer rounds (-1) or more (1). */
     beside(way: number, count: number): number | undefined {
-        if (way < 0) return this.#levels.findLast((level) => level < count);
-        const next = this.#levels.find((level) => level > count);
-        return next === this.#levels.at(-1) ? next && ALL : next;
+        if (way < 0) return Math.min(count - 1, this.#readable) || undefined;
+        if (count >= this.#furthest) return undefined;
+        return count < this.#readable && count + 1 < this.#furthest ? count + 1 : ALL;
     }
 
     /** Too far for the names to be read. */
     isFurthest(count: number): boolean {
-        return count > this.opening && count === this.#levels.at(-1);
+        return count > this.opening && count === this.#furthest;
     }
 
     /** Lays the screen out at the scale that makes it fit; the groups on screen share the whole height of the frame. */
@@ -94,13 +95,27 @@ export class Zoom {
         const { body } = this.#parts;
         const fit = this.#fit(screen);
         const { scale, groups, all } = fit;
-        const fill = (share: number): number => {
+        for (let tries = 0, share = this.#height; tries < 7; tries++) {
             body.style.minBlockSize = `${fit.head + ((share / scale - fit.head) / groups) * all}px`;
             const { head, pitch } = this.#parts.groups;
-            return (head + pitch * groups) * scale - this.#height;
-        };
-        for (let tries = 0, share = this.#height, over = fill(share); over > SLIVER && tries < 6; tries++, over = fill(share)) share -= over + 1;
-        return { ...fit, ...this.#parts.groups };
+            const over = (head + pitch * groups) * scale - this.#height;
+            if (over <= SLIVER) break;
+            share -= over + 1;
+        }
+        const { head, pitch } = this.#parts.groups;
+        this.#frame(screen.count, scale, head, head + pitch * groups);
+        return { ...fit, head, pitch };
+    }
+
+    /** `whole`: the height of the groups the frame holds, the titles included. */
+    #frame(count: number, scale: number, head: number, whole: number): void {
+        const { frame, down, board, body, columns, room } = this.#parts;
+        const width = count * (columns.width + columns.gap) - columns.gap;
+        board.style.setProperty('--_bottom', `${tall(body)}px`);
+        frame.style.cssText = `block-size: ${this.#asked}px; --_scale: ${scale}; --_edge: ${Math.max(EDGE * scale, (room - width * scale) / 2)}px`;
+        // What the groups leave of the frame goes below the last one, or the scroll would end before it reaches the titles.
+        board.style.paddingBlockEnd = `${Math.max(0, tall(frame) / scale - whole)}px`;
+        down.style.scrollPaddingBlockStart = `${head * scale}px`;
     }
 
     /** Finds the levels. The opening stays the same when only the height of the matches changed. */
@@ -119,9 +134,8 @@ export class Zoom {
         this.#asked = natural < allowed ? natural : tallest;
         this.#height = this.#stretch(this.#asked);
         this.#tag = host.clientHeight;
-        const readable = this.#most(reading, Math.max(READABLE, this.#least), this.opening);
-        const furthest = this.#most(reading, this.#least, readable);
-        this.#levels = [...new Set([...Array.from({ length: readable }, (_, index) => index + 1), furthest])];
+        this.#readable = this.#most(reading, Math.max(READABLE, this.#least), this.opening);
+        this.#furthest = this.#most(reading, this.#least, this.#readable);
     }
 
     /** The smallest scale, which the page may raise. */

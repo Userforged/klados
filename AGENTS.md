@@ -24,7 +24,7 @@ Update this section when it stops being true.
 4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. A result moves nothing, unless a box changes height.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between views. Some CDNs copy the core into each view: two copies can live on one page.
 6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test: 13.5 kB for the engine, 2.75 kB for a view, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test: 13.25 kB for the engine, 2.6 kB for a view, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own view code.
 
 ## Shape of the code
@@ -42,7 +42,8 @@ The look of the match box, the font and the lit edge stay in the engine until a 
 ```text
 src/core.ts                the public door: what a view may import, and nothing else
 src/core/read.ts           HTML in; rounds, matches, links and faults out
-src/core/screen.ts         KladosElement and define(): what is on screen, stops, the visitor's place, the moves, order of a redraw
+src/core/screen.ts         KladosElement and define(): what is on screen, the visitor's place, the moves, order of a redraw
+src/core/rounds.ts         the scroll from round to round: its three positions, where it leads, when a round has come
 src/core/zoom.ts           how many rounds the frame holds, and at what size; the height of the frame
 src/core/parts.ts          what the shadow root is made of, and what is measured on it
 src/core/place.ts          the only code that writes on the page's elements: places, `hidden`
@@ -104,8 +105,8 @@ For the double elimination, not written yet:
 - **A stylesheet that arrives after the script**: each redraw asks `Watch.changed()` whether a size is new, since ours may come before the observer's report, and would take the new sizes for its own.
 - **Movements** (`#move()`): note what shows, redraw at once, then lead each thing from where it was to where it is with Web Animations, which write no attribute; the lines are drawn again at each frame. The page is always laid out at its end state. Matches that leave are shown until the end, then hidden. Two fingers hold a movement halfway (`seek()`). Whoever asks for less motion gets the redraw alone. Cancel only our own animations, never those of a match.
 - **Scroll**: `.across` goes sideways, `.down` inside it goes up and down, so one gesture moves in one direction only. `.across` holds three positions at most: the round before, this one, the next. A redraw made during a scroll, because the page changed, turns the stops off until the scroll and the gesture are over (`loosen()`, `tighten()`), or browsers jump to the nearest one. While the wheel turns one way, the other direction is locked: a turn is never quite straight.
-- **A round is laid out before its scroll ends** (`#landing`), within 15 % of a round and while still nearing: the last pixels are the slowest, and the visitor would wait for them. The three positions stay as they are until the scroll and the movement are over (`#recentre()`), or what is left of the scroll would carry the view one round too far. Never under a finger or a turning wheel.
-- **Two scrolls at once stop each other**, and the view stays between two groups: `Scroll` lets the one under way end, and asks for nothing when it is already there.
+- **A round is laid out before its scroll ends** (`#landing` in `rounds.ts`), within 15 % of a round and while still nearing: the last pixels are the slowest, and the visitor would wait for them. The three positions stay as they are until the scroll and the movement are over (`recentre()`), or what is left of the scroll would carry the view one round too far. Never under a finger or a turning wheel.
+- **Two scrolls at once stop each other**, and the view stays between two groups: `Scroll` lets the one under way end, and asks for nothing when it is already there. A glide that Klados stops itself (`stop()`) leaves a few pixels behind it in Chromium, on a dense screen or an opaque background: at rest, the scroll goes back to where it was sent, or they would be read as a gesture.
 - **A turn of the wheel** counts from where the view last rested or was sent (`aim`), since the browser scrolls first. A fraction of a pixel left to scroll keeps the wheel from the page: `.down` is one pixel taller than the frame.
 - **Arrows** stand in the board, in the grid area of their match, and only towards a match off screen that a winner comes from or goes to. Each redraw makes them again: the focus goes to the same arrow, else to that of the match reached, else to `.down`. The Tab key stops only on those in sight, or 128 players would make dozens of stops. `aria-disabled` rather than `disabled`, which drops the focus.
 - **`:state(alone)`**: one round on screen, one match at a time; the match box then shows its names in full.
@@ -164,6 +165,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 ## Build and import traps
 
 - The engine ships as one file: the build joins `src/core.ts` and what it imports into `dist/core.js`, then deletes `dist/core/*.js`. A view imports `../core.ts` only: an import from `../core/` works in the tests on the source and is a dead link once built.
+- `minify.js` minifies what `tsc` and `esbuild` wrote, with `esbuild` too: the CSS and the HTML found in the JavaScript first, then the JavaScript. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
 - Between source files, import by relative path with the `.ts` extension. Importing `@userforged/klados/…` from inside the package breaks the plain script tag.
 - Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<view>.css`: the layout of `dist/` is public.
 - The modules must load in Node: extend `globalThis.HTMLElement ?? class {}`, touch no browser global at import time without a guard.

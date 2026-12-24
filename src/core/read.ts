@@ -37,12 +37,13 @@ const TITLE = `:is(${HEADINGS}):not([data-match], [data-match] *)`;
 
 /** Reads the page as it is written. What it cannot use, it leaves out and adds to `faults`. */
 export function read(root: HTMLElement, sections: readonly string[], faults: Set<string>): Reading {
-    const rounds = readRounds(root, sections, faults);
-    const ranks = [...new Set([...rounds.values()].map(({ rank }) => rank))].sort((a, b) => a - b);
-    for (const round of rounds.values()) round.column = ranks.indexOf(round.rank);
-    const matches = readMatches(root, rounds, faults);
+    const byElement = readRounds(root, sections, faults);
+    const rounds = [...byElement.values()];
+    const ranks = [...new Set(rounds.map(({ rank }) => rank))].sort((a, b) => a - b);
+    for (const round of rounds) round.column = ranks.indexOf(round.rank);
+    const matches = readMatches(root, byElement, faults);
     link(matches, faults);
-    return { matches, rounds: [...rounds.values()], columns: ranks.length };
+    return { matches, rounds, columns: ranks.length };
 }
 
 function readRounds(root: HTMLElement, sections: readonly string[], faults: Set<string>): Map<Element, Round> {
@@ -67,7 +68,7 @@ function readMatches(root: HTMLElement, rounds: ReadonlyMap<Element, Round>, fau
         if (!holder) faults.add(`match "${element.dataset.match}" stands outside a round, it is left below the view`);
         const round = holder && rounds.get(holder);
         if (!round) continue;
-        const sides = [...element.querySelectorAll(PLAYER)].map((side) => ({ element: side, lost: !side.hasAttribute('data-winner-of') && side.hasAttribute('data-loser-of') }));
+        const sides = [...element.querySelectorAll(PLAYER)].map((side) => ({ element: side, lost: side.matches('[data-loser-of]:not([data-winner-of])') }));
         const match: Match = { element, round, column: round.column, sides, feeders: [] };
         round.matches.push(match);
         matches.push(match);

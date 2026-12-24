@@ -114,11 +114,16 @@ button:hover svg { fill: currentColor }
 .forward { margin-inline-end: -24px }
 .back svg { translate: 3px }
 .forward svg { translate: -3px; scale: -1 1 }
-[data-go=up], [data-go=down] { flex: none; margin-inline: auto; inline-size: 56px; block-size: 24px }
-:is([data-go=up], [data-go=down]) svg { inline-size: 14px; block-size: 24px; rotate: 90deg }
-[data-go=down] svg { rotate: -90deg }
-/* The keyboard stays on it until it leaves by itself. */
-:is([data-go=up], [data-go=down])[aria-disabled=true]:not(:focus-visible) { visibility: hidden }`,
+[data-go=up], [data-go=down] {
+    flex: none;
+    margin-inline: auto;
+    inline-size: 56px;
+    block-size: 24px;
+    svg { inline-size: 14px; block-size: 24px; rotate: 90deg }
+    /* The keyboard stays on it until it leaves by itself. */
+    &[aria-disabled=true]:not(:focus-visible) { visibility: hidden }
+}
+[data-go=down] svg { rotate: -90deg }`,
 };
 
 /** Goes past the edge of the frame, which cuts it. */
@@ -145,11 +150,12 @@ export class KladosSingleBracket extends KladosElement {
         const { at, groups, pitch } = laid;
         const height = groups * pitch;
         const places = new Map<HTMLElement, Place>();
+        const rowOf = new Map<HTMLElement, number>();
         for (const [{ element, column }, row] of at) {
+            rowOf.set(element, row);
             if (column < end && row + 2 <= height) places.set(element, { 'grid-area': `${row + 2} / ${column + 1} / span 2` });
         }
 
-        const rowOf = new Map([...at].map(([{ element }, row]) => [element, row]));
         const headed = new Set<number>();
         for (const { title, column, matches } of screen.rounds) {
             if (!title || column < first || column >= end) continue;

@@ -1,4 +1,5 @@
 import type { Point, Spot } from './motion.ts';
+import { type Place, write } from './place.ts';
 import { BAND } from './sheet.ts';
 
 const shadow = `
@@ -10,7 +11,7 @@ const shadow = `
                     <div class="body"></div>
                     <div class="head"></div>
                     <div class="probe"></div>
-                    <svg width="1" height="1"><path /></svg>
+                    <svg><path /></svg>
                     <slot></slot>
                 </div>
             </div>
@@ -113,3 +114,14 @@ export function away(element: HTMLElement, { x, y }: Point): number {
 
 /** As the browser laid it out, whatever scales the view or the page around it. */
 export const tall = (element: Element): number => Number.parseFloat(getComputedStyle(element).height);
+
+/** Puts marks where the scroll may rest, in place of the old ones. */
+export function marks(parent: HTMLElement, name: string, places: readonly Place[]): void {
+    for (const old of parent.querySelectorAll(`.${name}`)) old.remove();
+    for (const place of places) {
+        const mark = document.createElement('div');
+        mark.className = name;
+        write(mark, place);
+        parent.append(mark);
+    }
+}

@@ -26,18 +26,19 @@ export interface Look {
 }
 
 /** Straight from point to point, corners rounded. */
-export function stroke([start, ...points]: Line, radius: number): string {
-    let last = start as Point;
-    let path = `M${last.x} ${last.y}`;
-    points.forEach((corner, index) => {
-        const next = points[index + 1] ?? corner;
+export function stroke(line: Line, radius: number): string {
+    const steps = line.map((corner, index) => {
+        const last = line[index - 1];
+        if (!last) return `M${corner.x} ${corner.y}`;
+        const next = line[index + 1] ?? corner;
         const before = Math.hypot(corner.x - last.x, corner.y - last.y);
         const after = Math.hypot(next.x - corner.x, next.y - corner.y);
         const bend = Math.min(radius, before, after / 2);
-        const at = (end: Point, length: number): string =>
-            length ? `${corner.x + ((end.x - corner.x) * bend) / length} ${corner.y + ((end.y - corner.y) * bend) / length}` : `${corner.x} ${corner.y}`;
-        path += `L${at(last, before)}Q${corner.x} ${corner.y} ${at(next, after)}`;
-        last = corner;
+        const towards = (end: Point, length: number): string => {
+            const share = length && bend / length;
+            return `${corner.x + (end.x - corner.x) * share} ${corner.y + (end.y - corner.y) * share}`;
+        };
+        return `L${towards(last, before)}Q${corner.x} ${corner.y} ${towards(next, after)}`;
     });
-    return path;
+    return steps.join('');
 }

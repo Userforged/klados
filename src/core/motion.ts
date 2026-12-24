@@ -15,14 +15,14 @@ interface Phase {
     readonly duration: number;
     readonly easing: string;
 }
-/** The visitor steps back or closer, like a camera. */
-const CAMERA: Phase = { duration: 340, easing: 'cubic-bezier(.4, 0, .2, 1)' };
-const SPREAD: Phase = { duration: 260, easing: 'ease-in-out' };
-const ENTER = 'cubic-bezier(.2, .7, .3, 1)';
-const HELD: Phase = { duration: 1000, easing: 'linear' };
-
 export type Kind = 'camera' | 'return' | 'held';
-const PHASES: Readonly<Record<Kind, Phase>> = { camera: CAMERA, return: SPREAD, held: HELD };
+const PHASES: Readonly<Record<Kind, Phase>> = {
+    /** The visitor steps back or closer, like a camera. */
+    camera: { duration: 340, easing: 'cubic-bezier(.4, 0, .2, 1)' },
+    return: { duration: 260, easing: 'ease-in-out' },
+    held: { duration: 1000, easing: 'linear' },
+};
+const ENTER = 'cubic-bezier(.2, .7, .3, 1)';
 
 interface Stage {
     /** Asked at each step: the lines follow the matches. */
@@ -54,12 +54,12 @@ export class Motion {
                 scale: size / scale,
                 transformOrigin: '0 50%',
             });
-            if (!start) this.#play(element, [{ opacity: 0 }, { opacity: 1 }], CAMERA);
+            if (!start) this.#play(element, [{ opacity: 0 }, { opacity: 1 }], PHASES.camera);
             else if (kind === 'return' && start.x !== end.x) {
                 // Lines spread and make room, then the matches of the round before come in along them.
-                const spread = { ...at(start, start.scale), easing: SPREAD.easing };
+                const spread = { ...at(start, start.scale), easing: PHASES.return.easing };
                 const enter = { ...at({ x: start.x, y: end.y }, end.scale), easing: ENTER };
-                this.#play(element, [spread, enter, at(end, end.scale)], { duration: 2 * SPREAD.duration, easing: 'linear' });
+                this.#play(element, [spread, enter, at(end, end.scale)], { duration: 2 * PHASES.return.duration, easing: 'linear' });
             } else this.#play(element, [at(start, start.scale), at(end, end.scale)], PHASES[kind]);
         }
         const moves = this.#moves;
@@ -76,7 +76,7 @@ export class Motion {
     seek(progress: number): void {
         for (const move of this.#moves) {
             move.pause();
-            move.currentTime = progress * HELD.duration;
+            move.currentTime = progress * PHASES.held.duration;
         }
     }
 
