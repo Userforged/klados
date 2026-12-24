@@ -23,7 +23,7 @@ Update this section when it stops being true.
 3. **Never assume a perfect tree.** In 550 real pools, 245 have matches without feeders in late rounds, 327 have several last matches, 184 have a first round that is no power of two. Never compute a place from a power of two, nor from half the previous round; to split a tree in two halves, walk back from the two sides of the final.
 4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`. A result moves nothing, unless a box changes height.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between drawings. Some CDNs copy the core into each drawing: two copies can live on one page.
-6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025, not newer CSS.
+6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
 7. **No runtime dependency, and a ceiling on the weight**, held by a test: 8 kB for the engine, 1.75 kB for a drawing, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own drawing code.
 
@@ -112,8 +112,10 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - `npm run demo` serves the repository on port 8000; the README says how to open it from a container. `npm test` starts the same server: it fails when the port is taken.
 - Rootless Docker: no `-u` flag, the container's root is already you. With ordinary Docker, the files it creates belong to root.
 - Build before `npm test` and before the demo: weight, browsers, `publint` and the demo page read `dist/`. Geometry alone needs no build: `node --test test/rows.test.ts`.
+- `main` is built and put online at each merge, with the demo page: <https://userforged.github.io/klados/>.
+- When a browser test fails in CI, the run keeps its images: artifact `test-results`.
 - `npm run lint` only checks; `npx biome check --write` fixes. `tsc` covers `src/` only: a type error in a test goes unnoticed.
-- `@playwright/test` and the image tag in the workflow carry the same version: change both together.
+- `@playwright/test` and the image tag in the workflow carry the same version: change both together. Dependabot leaves them out, and brings the rest in at most two pull requests a month, npm security fixes aside.
 - `.npmrc` refuses package versions less than 7 days old: that is usually why an install finds no matching version.
 
 ## Tests
