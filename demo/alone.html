@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados demo, alone</title>
+<link rel="stylesheet" href="../dist/single/bracket.css">
+<script type="module" src="../dist/single/bracket.js"></script>
+<style>
+html, body { block-size: 100%; margin: 0; overflow: hidden; }
+#stage { block-size: 100dvh; }
+klados-single-bracket { display: block; block-size: 100%; }
+</style>
+<script type="module">
+import { rounds, write } from './brackets.js';
+
+document.getElementById('stage').innerHTML = write(rounds(128), 'aria-label="Full bracket, 128 players"');
+</script>
+</head>
+<body>
+<div id="stage"></div>
+</body>
+</html>
