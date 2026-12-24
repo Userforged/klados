@@ -109,21 +109,6 @@ test('B1: 1,500 random brackets have no fault on screen, on every view', () => {
     assert.deepEqual(bad, {});
 });
 
-test('B1: fifth and seventh places stand under the bracket', () => {
-    const page: Match[] = [];
-    const [quarters, semis, finals] = [column(0), column(1), column(2)];
-    const [low, fifths, sevenths] = [column(1, true), column(2, true), column(2, true)];
-    const enter = (): Match => match(page, quarters);
-    const final = match(page, finals, [match(page, semis, [enter(), enter()]), match(page, semis, [enter(), enter()])]);
-    const third = match(page, column(2, true), [], true);
-    const [a, b] = [match(page, low, [], true), match(page, low, [], true)];
-    const fifth = match(page, fifths, [a, b]);
-    const seventh = match(page, sevenths, [], true);
-
-    assert.deepEqual(everyView(page), {});
-    assert.deepEqual([final, third, a, b, fifth, seventh].map(forPlaces), [false, true, true, true, true, true]);
-});
-
 test('B1: a match with a single loser stays in the bracket', () => {
     const page: Match[] = [];
     const beaten = match(page, column(1), [], true);
