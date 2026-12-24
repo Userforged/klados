@@ -9,7 +9,13 @@ First version, not on npm yet.
 - `<klados-single-bracket>`: a single elimination, from left to right, drawn from the matches in your HTML. Late entries, a cut bracket, matches for third place and beyond are drawn too.
 - Lines from each match to the one its winner plays next.
 - A match box with places for a flag, a score and a team, and a colour for the winner; or your own box, with `box="own"`.
-- The drawing opens at a readable size and scrolls by whole groups, with a finger, a wheel or the keyboard. An edge lights up when nothing remains that way.
+- The drawing opens with each match at the size you gave it, on as many rounds as hold, and scrolls by whole groups, with a finger, a wheel or the keyboard. An edge lights up when nothing remains that way.
+- A zoom by whole rounds, from the whole bracket, when the frame can hold it, to a single match, with two buttons or two fingers. `min-zoom` sets how far back it goes.
+- Arrows beside the matches lead to those off screen: the one a player comes from, the one the winner plays next.
+- Three methods for your own buttons: `go()`, `back()` and `forward()`.
+- Movements show where each match goes, except for whoever asks their device for less motion.
+- The frame keeps its height at every zoom; set yours with plain CSS.
+- `label-…` attributes name the buttons and arrows in your language.
 - It follows every change of your HTML, and the visitor stays on the same matches.
 - The browser's own search and links reach the matches that are off screen, where the browser knows `hidden="until-found"`.
 - Wrong HTML never loses a match: the console says what is wrong.

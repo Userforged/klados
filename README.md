@@ -4,7 +4,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** The first drawing works in this repository: `<klados-single-bracket>`, a single elimination read from left to right. Nothing is on npm yet. Zoom, arrows from match to match and movements come next, before the first release.
+> **Status: in development.** The first drawing works in this repository: `<klados-single-bracket>`, a single elimination read from left to right, with its zoom, its arrows and its movements. Nothing is on npm yet: the first release comes next.
 
 **[See it live](https://userforged.github.io/klados/)**: every kind of bracket the first drawing can show, with the latest code of this repository.
 
@@ -13,7 +13,8 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 - **Your HTML, your style.** A match is whatever you put in it: names, flags, scores, links. Klados never writes it. Use its match box, or draw your own.
 - **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing.
 - **Readable without JavaScript.** The page then shows the matches as a list, round by round.
-- **Readable on a phone.** The drawing opens on as many rounds as fit with names easy to read, at least two, and scrolls from one whole group of matches to the next.
+- **Readable on a phone.** The drawing opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next.
+- **Seen from afar or up close.** Two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
 - **You load what you show.** Each drawing is a module and a stylesheet of its own. No runtime dependency.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
@@ -64,7 +65,7 @@ Write `box="own"` on the tag to draw the whole match box yourself.
 
 ## The demo page
 
-Brackets of many sizes and shapes, with the box of Klados and with a site's own, wrong HTML and live updates. In a clone of this repository, with Node 26 or later:
+Brackets of many sizes and shapes, with the box of Klados and with a site's own, wrong HTML, live updates, the methods and themes. In a clone of this repository, with Node 26 or later:
 
 ```sh
 npm ci
