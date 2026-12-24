@@ -6,6 +6,8 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 > **Status: in development.** The first view works in this repository: `<klados-single-bracket>`, a single elimination read from left to right. Nothing is on npm yet. Zoom, arrows from match to match and movements come next, before the first release.
 
+**[See it live](https://userforged.github.io/klados/)**: every kind of bracket the first view can show, with the latest code of this repository.
+
 ## The idea
 
 - **Your HTML, your style.** A match is whatever you put in it: names, flags, scores, links. Klados never writes it. Use its match box, or draw your own.

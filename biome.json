@@ -2,5 +2,15 @@
     "files": { "includes": ["src/**", "test/**", "demo/**", "*.json"] },
     "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 180 },
     "javascript": { "formatter": { "quoteStyle": "single" } },
-    "overrides": [{ "includes": ["src/**/*.css"], "linter": { "rules": { "complexity": { "noImportantStyles": "off" } } } }]
+    "overrides": [
+        {
+            "includes": ["src/**/*.css"],
+            "linter": {
+                "rules": {
+                    "complexity": { "noImportantStyles": "off" },
+                    "suspicious": { "useBaseline": { "level": "error", "options": { "available": 2025 } } }
+                }
+            }
+        }
+    ]
 }

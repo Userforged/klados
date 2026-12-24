@@ -4,6 +4,7 @@
     klados-single-bracket:state(drawn) {
         /* A round with no match still opens, so that its title reaches its column. */
         :is(:has([data-match]), [data-round], [data-round] :has(h1, h2, h3, h4, h5, h6)):not([data-match], [data-match] *) {
+            /* biome-ignore lint/suspicious/useBaseline: every browser has it, but for elements that take the focus, which a wrapper does not. */
             display: contents !important;
         }
 
