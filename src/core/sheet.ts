@@ -50,11 +50,9 @@ export const css: string = `
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
     clip-path: inset(0 var(--_margin));
-    transition: translate .22s, clip-path .34s;
-    isolation: isolate;
 }
 
-.across.last > .down { padding-inline-end: calc(var(--_edge) - ${SLACK}px) }
+.last > .down { padding-inline-end: calc(var(--_edge) - ${SLACK}px) }
 .down {
     inline-size: max-content;
     padding-inline: var(--_edge);
@@ -143,45 +141,31 @@ button {
     stroke-width: max(var(--_line), min(99 * var(--_line), 1px / var(--_scale))); /* never thinner than a pixel on screen, as browsers do for borders; none stays none */
 }
 
-.light {
+[data-edge=left] { --_at: left; --_push: 12px }
+[data-edge=right] { --_at: right; --_push: -12px }
+[data-edge=up] { --_at: top; --_push: 0 12px }
+[data-edge=down] { --_at: bottom; --_push: 0 -12px }
+.light { /* a halo over a thin bar, both against the edge */
     --_limit: var(--klados-limit-color, #e5484d);
+    --_halo: none;
     position: absolute;
-    inset: 0 auto 0 var(--_margin);
-    inline-size: 3px;
-    background: var(--_limit);
+    inset: 0 var(--_margin);
+    background: var(--_at) no-repeat;
+    background-image: var(--_halo), linear-gradient(var(--_limit), var(--_limit));
+    background-size: 46px 100%, 3px 100%;
     opacity: 0;
     pointer-events: none;
     transition: opacity .15s;
 }
+:is([data-edge=up], [data-edge=down]) > .light { background-size: 100% 46px, 100% 3px }
 .lit > .light { opacity: 1 }
-[data-edge=right] > .light { inset: 0 var(--_margin) 0 auto }
-[data-edge=up] > .light { inset: 0 var(--_margin) auto; inline-size: auto; block-size: 3px }
-[data-edge=down] > .light { inset: auto var(--_margin) 0; inline-size: auto; block-size: 3px }
-
-.wall > .light::after {
-    --_halo: color-mix(in srgb, var(--_limit) 60%, transparent), transparent;
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 0;
-    inline-size: 46px;
-    background: radial-gradient(100% 50% at 0 50%, var(--_halo));
-}
-.wall[data-edge=right] > .light::after { inset: 0 0 0 auto; background: radial-gradient(100% 50% at 100% 50%, var(--_halo)) }
-.wall:is([data-edge=up], [data-edge=down]) > .light::after { inset: 0 0 auto; inline-size: auto; block-size: 46px }
-.wall[data-edge=up] > .light::after { background: radial-gradient(50% 100% at 50% 0, var(--_halo)) }
-.wall[data-edge=down] > .light::after { inset: auto 0 0; background: radial-gradient(50% 100% at 50% 100%, var(--_halo)) }
+.wall > .light { --_halo: radial-gradient(farthest-side at var(--_at), color-mix(in srgb, var(--_limit) 60%, transparent), transparent) }
 
 @media (prefers-reduced-motion: no-preference) {
-    .wall[data-edge=left] > .across { translate: 12px }
-    .wall[data-edge=right] > .across { translate: -12px }
-    .wall[data-edge=up] > .across { translate: 0 12px }
-    .wall[data-edge=down] > .across { translate: 0 -12px }
+    .across { transition: translate .22s, clip-path .34s }
+    .wall > .across { translate: var(--_push) }
 }
 
-@media (prefers-reduced-motion) {
-    .frame, .across { transition: none !important }
-}
-
-:host(:not(:state(drawn))) :is(.all, .frame, .across, .down, .board) { all: unset; display: block }
-:host(:not(:state(drawn))) :is(.all > :not(.frame), .board > button, .head, .body, .probe, .group, .stop, .light, svg) { display: none }
+:host(:not(:state(drawn))) :has(slot) { all: unset; display: block }
+:host(:not(:state(drawn))) :not(:has(slot), slot) { display: none }
 `;

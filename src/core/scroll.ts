@@ -33,7 +33,7 @@ export class Scroll {
         this.#box = box;
         this.#side = side;
         this.#answers = answers;
-        const listen = (): void => {
+        box.addEventListener('scroll', () => {
             if (answers.held()) this.#sent = this.#stopped = false;
             if (!this.#sent) this.#way = Math.sign(this.position - this.#last) || this.#way;
             this.#last = this.position;
@@ -41,8 +41,7 @@ export class Scroll {
             this.#resting = false;
             if (this.#stuck) this.#wait();
             answers.moves();
-        };
-        box.addEventListener('scroll', listen, { passive: true });
+        });
         box.addEventListener('scrollend', () => this.#rest());
         box.addEventListener('keydown', () => {
             this.#sent = this.#stopped = false;

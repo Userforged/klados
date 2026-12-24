@@ -30,7 +30,7 @@
         "access": "public"
     },
     "scripts": {
-        "build": "rm -rf dist && tsc && esbuild 'dist/**/*.js' --minify --format=esm --outdir=dist --outbase=dist --allow-overwrite && esbuild src/core.ts --bundle --minify --format=esm --outfile=dist/core.js --allow-overwrite && rm dist/core/*.js && esbuild 'src/**/*.css' --bundle --minify --outdir=dist --outbase=src",
+        "build": "rm -rf dist && tsc && esbuild src/core.ts --bundle --format=esm --outfile=dist/core.js --allow-overwrite && rm dist/core/*.js && node minify.js dist/core.js dist/*/*.js && esbuild 'src/**/*.css' --bundle --minify --outdir=dist --outbase=src",
         "demo": "esbuild --servedir=. --serve=127.0.0.1:8000",
         "lint": "biome ci",
         "test": "node --test 'test/*.test.ts' && playwright test && publint"
@@ -39,6 +39,7 @@
         "@biomejs/biome": "2.6.12",
         "@playwright/test": "1.66.1",
         "esbuild": "0.28.2",
+        "oxc-minify": "0.163.0",
         "publint": "0.3.25",
         "typescript": "7.1.2"
     }

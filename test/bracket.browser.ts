@@ -834,6 +834,18 @@ test.describe('B7: the page around the drawing', () => {
         expect(await names(page)).toEqual(['1', '2', '3']);
     });
 
+    test('B7: a closed panel, opened later, and a tag whose size the site fixed', async ({ page }) => {
+        await open(page, `<div id="panel" hidden>${write(rounds(4), 'style="width: 400px; height: 500px"')}</div>`);
+
+        await page.locator('#panel').evaluate((panel: HTMLElement) => {
+            panel.hidden = false;
+        });
+        await rest(page);
+
+        const { lines } = await measure(page);
+        expect(lines).toHaveLength(2);
+    });
+
     for (const start of ['scale(0)', 'scaleY(0.8)'])
         test(`B7: a panel that opens from ${start}`, async ({ page }) => {
             await open(page, `<div id="dialog" style="transform: ${start}"></div>`);

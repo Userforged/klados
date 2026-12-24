@@ -36,8 +36,8 @@ export class Controls {
     readonly #parts: Parts;
     readonly #html: Theme['arrows'];
     readonly #answers: Answers;
-    readonly #buttons: ReadonlyMap<HTMLElement, { readonly way: Go; readonly name: string | null }>;
-    #arrows: ReadonlyMap<HTMLElement, Arrow> = new Map();
+    readonly #buttons: readonly { readonly button: HTMLElement; readonly way: Go; readonly name: string | null }[];
+    #arrows: readonly { readonly button: HTMLElement; readonly arrow: Arrow }[] = [];
     /** A large bracket has dozens of arrows: the Tab key stops on those in sight only. */
     readonly #sight: IntersectionObserver;
 
@@ -49,8 +49,8 @@ export class Controls {
         frame.insertAdjacentHTML('beforebegin', above);
         frame.insertAdjacentHTML('afterend', below);
         const buttons = (frame.parentNode as ParentNode).querySelectorAll<HTMLElement>('[data-go]');
-        this.#buttons = new Map([...buttons].map((button) => [button, { way: button.dataset.go as Go, name: button.ariaLabel }]));
-        for (const [button, { way }] of this.#buttons) button.addEventListener('click', () => answers.go(way));
+        this.#buttons = [...buttons].map((button) => ({ button, way: button.dataset.go as Go, name: button.ariaLabel }));
+        for (const { button, way } of this.#buttons) button.addEventListener('click', () => answers.go(way));
         this.#sight = new IntersectionObserver(
             (entries) => {
                 for (const { target, isIntersecting } of entries) (target as HTMLElement).tabIndex = isIntersecting ? 0 : -1;
@@ -61,7 +61,7 @@ export class Controls {
 
     /** Not `disabled`, which would drop the keyboard's focus in the middle of a series. */
     update(): void {
-        for (const [button, { way, name }] of this.#buttons) {
+        for (const { button, way, name } of this.#buttons) {
             button.ariaDisabled = `${!this.#answers.can(way)}`;
             button.ariaLabel = this.#name(way, name);
         }
@@ -74,27 +74,25 @@ export class Controls {
         const { board, down } = this.#parts;
         const old = this.#arrows;
         this.#sight.disconnect();
-        this.#arrows = new Map(
-            this.#answers.arrows().map((arrow) => {
-                const { way, number, beside, area, shift } = arrow;
-                board.insertAdjacentHTML('beforeend', html[way]);
-                const button = board.lastElementChild as HTMLElement;
-                button.classList.add(way);
-                button.style.cssText = `grid-area: ${area}; translate: 0 ${shift}px`;
-                button.addEventListener('click', () => this.#answers.follow(arrow));
-                button.ariaLabel = `${this.#name(way, button.ariaLabel)}${way === 'back' ? ` ${number}` : ''}`;
-                button.ariaLabelledByElements = [button, beside];
-                this.#sight.observe(button);
-                return [button, arrow];
-            }),
-        );
-        const held = [...old].find(([button]) => button.matches(':focus'))?.[1];
+        this.#arrows = this.#answers.arrows().map((arrow) => {
+            const { way, number, beside, area, shift } = arrow;
+            board.insertAdjacentHTML('beforeend', html[way]);
+            const button = board.lastElementChild as HTMLElement;
+            button.classList.add(way);
+            button.style.cssText = `grid-area: ${area}; translate: 0 ${shift}px`;
+            button.addEventListener('click', () => this.#answers.follow(arrow));
+            button.ariaLabel = `${this.#name(way, button.ariaLabel)}${way === 'back' ? ` ${number}` : ''}`;
+            button.ariaLabelledByElements = [button, beside];
+            this.#sight.observe(button);
+            return { button, arrow };
+        });
+        const held = old.find(({ button }) => button.matches(':focus'))?.arrow;
         if (held) {
-            const same = [...this.#arrows].filter(([, { way }]) => way === held.way);
-            const [button = down] = same.find(([, { match, number }]) => match === held.match && number === held.number) ?? same.find(([, { match }]) => match === reached) ?? [];
-            button.focus({ preventScroll: true });
+            const same = this.#arrows.filter(({ arrow }) => arrow.way === held.way);
+            const next = same.find(({ arrow }) => arrow.match === held.match && arrow.number === held.number) ?? same.find(({ arrow }) => arrow.match === reached);
+            (next?.button ?? down).focus({ preventScroll: true });
         }
-        for (const button of old.keys()) button.remove();
+        for (const { button } of old) button.remove();
     }
 
     #name(way: Go | Arrow['way'], own: string | null): string | null {
