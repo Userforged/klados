@@ -1,3 +1,4 @@
+import { LABELS } from './controls.ts';
 import { HEADINGS } from './read.ts';
 
 /** What the drawing writes on: the style of anything else is the page's affair. */
@@ -24,11 +25,16 @@ export class Watch {
     /** What was written since the last call is taken as our own, and never calls back. */
     follow(elements: Set<Element>): void {
         this.#content.takeRecords();
-        const attributeFilter = ['data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'style', 'hidden'];
+        const attributeFilter = ['min-zoom', ...LABELS, 'data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'data-place', 'box', 'style', 'hidden'];
         this.#content.observe(this.#host, { subtree: true, childList: true, attributes: true, attributeFilter });
         for (const old of new Set(this.#sizes.keys()).difference(elements)) this.#resize.unobserve(old);
         for (const element of elements.difference(this.#sizes)) this.#resize.observe(element, { box: 'border-box' });
         this.#sizes = new Map([...elements].map((element) => [element, size(element)]));
+    }
+
+    /** Whether what it follows has another size than the last drawing left. */
+    changed(): boolean {
+        return this.#sizes.entries().some(([element, was]) => was !== size(element));
     }
 
     stop(): void {
@@ -43,7 +49,8 @@ function concerns({ attributeName, target }: MutationRecord): boolean {
     return !written || (target as Element).matches(PLACED);
 }
 
+/** As laid out, whatever moves or scales it. */
 function size(element: Element): string {
-    const { width, height } = element.getBoundingClientRect();
-    return `${width.toFixed(1)} ${height.toFixed(1)}`;
+    const { width, height, padding, borderWidth } = getComputedStyle(element); // the page decides whether the first two hold the others
+    return `${width} ${height} ${padding} ${borderWidth}`;
 }

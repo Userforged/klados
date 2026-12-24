@@ -137,9 +137,12 @@ const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${cha
 
 const title = (index, count) => ['Final', 'Semi-finals', 'Quarter-finals'][count - index - 1] ?? `Round ${index + 1}`;
 
+/** Goku, then Goku 2 once every name is taken. */
+const name = (seed) => [NAMES[(seed - 1) % NAMES.length], Math.ceil(seed / NAMES.length)].filter((part) => part !== 1).join(' ');
+
 export function draw(slots, { third = false } = {}) {
     let id = 0;
-    let entrants = slots.map((seed) => (seed === 0 ? undefined : { name: NAMES[seed - 1] }));
+    let entrants = slots.map((seed) => (seed === 0 ? undefined : { name: name(seed) }));
     const found = [];
     while (entrants.length > 1) {
         const matches = [];

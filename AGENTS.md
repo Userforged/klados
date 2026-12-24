@@ -10,9 +10,9 @@ Klados places the matches of a tournament and draws the lines between them, from
 
 Update this section when it stops being true.
 
-- There: the engine and the first drawing, `<klados-single-bracket>`: matches placed, lines, match box, opening size, scroll by whole groups, lit edges, live updates, wrong HTML, demo page.
-- Not there: zoom buttons, two fingers, one match alone, arrows from match to match with their pointed shape, movements. No npm release, no React component.
-- Order of work: 1. what is not there yet, in one pull request that starts by cutting out the style floor, then the first npm release; 2. double elimination; 3. the rest: round robin, Swiss, other drawings (mirrored to the centre, circular, top-down, bottom-up…), a React wrapper.
+- There: the engine and the first drawing, `<klados-single-bracket>`: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page.
+- Not there: npm release, React component.
+- Order of work: 1. the first npm release; 2. double elimination, one pull request per capability a visitor can see; 3. the rest, delivered the same way: round robin, Swiss, other drawings (mirrored to the centre, circular, top-down, bottom-up…), a React wrapper.
 - `main` is meant to take only pull requests whose `check` job is green.
 - The look of a new drawing is chosen on images attached to its issue.
 
@@ -21,10 +21,10 @@ Update this section when it stops being true.
 1. **The page reads as a list without JavaScript.** The stylesheet alone positions nothing and hides nothing: every rule waits for `:state(drawn)`, set once the drawing has answered.
 2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles, `hidden` on matches. Lines, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
 3. **Never assume a perfect tree.** In 550 real pools, 245 have matches without feeders in late rounds, 327 have several last matches, 184 have a first round that is no power of two. Never compute a place from a power of two, nor from half the previous round; to split a tree in two halves, walk back from the two sides of the final.
-4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`. A result moves nothing, unless a box changes height.
+4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. A result moves nothing, unless a box changes height.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between drawings. Some CDNs copy the core into each drawing: two copies can live on one page.
 6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test: 8 kB for the engine, 1.75 kB for a drawing, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test: 13.5 kB for the engine, 2.75 kB for a drawing, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own drawing code.
 
 ## Shape of the code
@@ -33,35 +33,46 @@ Three floors, each ignoring the one above:
 
 | Floor | Decides | Where |
 |---|---|---|
-| Engine | reading the page, the rounds on screen, size, scroll, edges, match box | `src/core.ts`, `src/core/`, `src/core.css` |
-| View | the place of each match, the groups, the path of the lines | `src/single/bracket.ts`, `src/single/bracket.css` |
-| Style | how a view and its controls look | none yet: its pieces wait in `src/core.css`, `src/core/sheet.ts` (lit edge, font, stroke) and `elbow()` |
+| Engine | reading the page, the rounds on screen, zoom, scroll, movements, edges, match box, font | `src/core.ts`, `src/core/`, `src/core.css` |
+| View | the place of each match, the groups, the points each line goes through | `src/single/bracket.ts`, `src/single/bracket.css` |
+| Theme | the buttons and arrows, their look, the stroke of a line, what a press in the furthest view does | `classic` in `src/single/bracket.ts`; what one may bring: `src/core/theme.ts` |
+
+The look of the match box, the font and the lit edge stay in the engine until a second theme redraws one of them (`REFACTOR-WHEN` in `src/core/theme.ts`).
 
 ```text
 src/core.ts                the public door: what a drawing may import, and nothing else
 src/core/read.ts           HTML in; rounds, matches, links and faults out
-src/core/screen.ts         KladosElement and define(): what is on screen, size, stops, the visitor's place, order of a redraw
+src/core/screen.ts         KladosElement and define(): what is on screen, stops, the visitor's place, the moves, order of a redraw
+src/core/zoom.ts           how many rounds the frame holds, and at what size; the height of the frame
+src/core/parts.ts          what the shadow root is made of, and what is measured on it
 src/core/place.ts          the only code that writes on the page's elements: places, `hidden`
 src/core/sheet.ts          the CSS inside the shadow root: frame, two scrolls, lines, lit edges
+src/core/theme.ts          what a theme may bring; the default stroke, square corners rounded on request
+src/core/controls.ts       wires a theme's buttons and arrows: action, name, whether they lead somewhere, focus
+src/core/motion.ts         the movements, from where things showed to where they are
 src/core/scroll.ts         one direction of the scroll: where it is, when it rests
 src/core/watch.ts          the observers: when to redraw
 src/core/gestures.ts       finger, wheel, keys; the edge they push past
+src/core/pinch.ts          two fingers
 src/core.css               on the page's elements: the match box, matches off screen
-src/<format>/<view>.ts     one drawing: its rows, its answers to the engine, its registration
+src/<format>/<view>.ts     one drawing: its rows, its theme, its answers to the engine, its registration
 src/<format>/<view>.css    starts with @import "../core.css"; opened wrappers, centring, titles, leftovers
 demo/                      demo page; brackets.js writes brackets of any size for it and for the tests
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright
 ```
 
-- Tag, source and import share their words: `klados-single-bracket`, `src/single/bracket.ts`, `@userforged/klados/dist/single/bracket.js`. A second style of a view adds a third word to the tag.
-- A drawing extends `KladosElement` and answers three questions:
-  - `layout(screen)`: CSS declarations, for the board, the band behind the titles, each match and title shown, each round and each group. A match it leaves out is hidden.
-  - `lines(screen, pen)`: one SVG path, from the boxes that `pen.box()` measures.
+- Tag, source and import share their words: `klados-single-bracket`, `src/single/bracket.ts`, `@userforged/klados/dist/single/bracket.js`. A second theme of a view adds a third word to the tag.
+- A drawing extends `KladosElement` and answers:
+  - `view`: its name, which its stylesheet waits for: `:state(single-bracket)`, never the tag, or another theme under another tag would lose its places.
+  - `theme`: none by default, hence square lines and no button.
   - `sections`: the words of `data-section` it knows, none by default.
-- The engine never knows a row: it sets marks where the drawing says a round or a group stands, and measures them. A drawing never scrolls nor listens to a gesture.
+  - `layout(screen)`: CSS declarations, for the board, the band behind the titles, the whole drawing, each match and title shown, each group. A match it leaves out is hidden. With them, `groupOf` (the group a match stands in) and `spot` (its left end, halfway up, in pixels and by arithmetic; that of a round already passed is the end of its line, where a movement begins or ends).
+  - `lines(screen, at, pen)`: the points of each line, from where `at()` says a match shows, at rest as during a movement.
+- A theme is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest view, a press zooms back to 100 % on that spot; the engine does it, the theme only asks). `<button data-go="down" aria-label="Further down">` is enough: the engine wires the action, puts the page's `label-…` in place of the name and sets `aria-disabled` when it leads nowhere. That HTML comes from the theme's code, never from the page.
+- The engine never knows a row: it sets marks where the drawing says a group stands, and measures them. A drawing never scrolls, animates nor listens to a gesture.
 - What places the matches is a pure function (`rows()` in `src/single/bracket.ts`), without DOM: that is what lets Node test it.
-- `core.ts` is public: third parties build drawings on it from their own package, with their own tag. Keep it small, a change there is a breaking change.
+- `core.ts` is public: third parties build drawings on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match) and the types of what a drawing receives and answers. Keep it small, a change there is a breaking change.
 
 ### Placing an elimination tree
 
@@ -71,6 +82,7 @@ This method gave no overlap, no match off centre and no line through a box on ab
 - **Shared by halves**: from the head back, a match with two feeders gives half of its rows to each, first side above; with a single one, all of them. A match then stands at the mean of its feeders, whatever the shape of the tree.
 - The matches of the next rounds follow at the mean of their feeders, below what their column already holds. One that ends up below the last group stays hidden until its round is on screen.
 - **Matches for places** (`forPlaces()`) are trees of their own. Each goes down by the fewest half rows that leave it, titles included, under what stands in its columns, the lines that cross them included. They belong to the last group; when they need more room, every group grows.
+- **One match on screen**: each match of the round is a group of its own, centred in it, title included; those for places come after the others.
 - **Different heights**: rows are equal (`1fr`), as tall as the tallest box. A height per row left 22 parents out of 33 off centre.
 
 For the double elimination, not written yet:
@@ -83,14 +95,33 @@ For the double elimination, not written yet:
 
 - **What Klados owns is `!important`, inside `@layer klados`**: that beats the site's unlayered CSS, its `!important` included, which a layer alone loses to. Mark only what an ordinary rule of a site breaks. The places are written inline with the same priority, which also tells them from the site's own inline style, never to be touched.
 - **Observers**: the one on the content ignores `style` and `hidden` on anything but matches and titles, and drops its own records at the end of a redraw (`takeRecords()`), or Klados reacts to itself. The one on sizes ignores a size the last drawing left, and redraws at the next frame, or Safari reports a loop to the site.
-- **Sizes against content**: once drawn, the tag has `contain: inline-size`, or it widens a flexible container. How many rounds are on screen is chosen again only when the width of the tag, of a match or of the gap changes, or the number of rounds or matches. The height of the window alone redraws nothing: on a phone, the address bar would make the drawing jump. At zero width (closed tab) nothing is drawn; the size that comes back starts it.
-- **A page that scales the drawing** (a dialog that grows): measure through `#ruler()`, which takes out that scale and the drawing's own `zoom`.
+- **Sizes against content**: once drawn, the tag has `contain: inline-size`, or it widens a flexible container. At zero width (closed tab) nothing is drawn; the size that comes back starts it.
+- **Measuring**: sizes come from `getComputedStyle`, which no `zoom`, no movement and no page that scales the drawing (a dialog that grows) changes. Only « where does it show » reads `getBoundingClientRect`, in `Parts.where()`, which divides by the computed width to find the scale. A computed size leaves the padding and border out when the page sets `box-sizing: content-box`: titles are therefore forced to `border-box`, and `watch.ts` compares padding and border too.
+- **The levels of the zoom** (`zoom.ts`): for each number of rounds, the largest scale at which they hold in the width and one group at least in the height. The opening is the most rounds that hold at 100 %; then one round more at a time down to 50 %, then the furthest, at 10 % or `min-zoom` at least. They are found by laying each one out, and measured again once scaled: borders do not shrink, and browsers round each row. They are found again when the width of the tag, its height, that of a match, a gap, `min-zoom` or the number of rounds or matches changes, or when the drawing's own stylesheet arrives late (the least width it gives a match tells it; `position` does not, a match that leaves the screen changes it); when only a match or a title changes size, as with a result, the opening keeps its rounds.
+- **The frame's height** is found with the levels: that of the rounds of the opening, 85 % of the window at most, buttons included, and never less than 300 px; `zoom.ts` then reads the one the browser gives, since the site may set the tag's. The frame keeps the height it asked for, not the one it got, or nothing would change size the day the site takes its own back. The height of the window alone redraws nothing: on a phone, the address bar would make the drawing jump.
 - **Settings** may be set above the tag: give defaults with `var(--klados-…, default)`, never by declaring the property on the tag. `getComputedStyle` returns them as written (`calc(2rem + 1px)`): the hidden `.probe` gives them in pixels, and its size signals a change, which no mutation does.
-- **Scroll**: `.across` goes sideways, `.down` inside it goes up and down, so one gesture moves in one direction only. `.across` holds three positions at most: the round before, this one, the next. Only once at rest on another round does the engine redraw around it: earlier, what is left of the movement carries the new drawing one round too far. Never under a finger or a turning wheel. A redraw made during a scroll, because the page changed, turns the stops off until the scroll and the gesture are over (`loosen()`, `tighten()`), or browsers jump to the nearest one. While the wheel turns one way, the other direction is locked: a turn is never quite straight.
+- **A redraw** (`#draw()`, then `#show()`): stop the movement, note the visitor's place, read the page, choose the level, lay out, size the frame, put the scrolls back, draw the lines, set the arrows, observe again. The place is read from the scroll itself: a browser moves a scroll before it tells of it.
+- **A stylesheet that arrives after the script**: each redraw asks `Watch.changed()` whether a size is new, since ours may come before the observer's report, and would take the new sizes for its own.
+- **Movements** (`#move()`): note what shows, redraw at once, then lead each thing from where it was to where it is with Web Animations, which write no attribute; the lines are drawn again at each frame. The page is always laid out at its end state. Matches that leave are shown until the end, then hidden. Two fingers hold a movement halfway (`seek()`). Whoever asks for less motion gets the redraw alone. Cancel only our own animations, never those of a match.
+- **Scroll**: `.across` goes sideways, `.down` inside it goes up and down, so one gesture moves in one direction only. `.across` holds three positions at most: the round before, this one, the next. A redraw made during a scroll, because the page changed, turns the stops off until the scroll and the gesture are over (`loosen()`, `tighten()`), or browsers jump to the nearest one. While the wheel turns one way, the other direction is locked: a turn is never quite straight.
+- **A round is laid out before its scroll ends** (`#landing`), within 15 % of a round and while still nearing: the last pixels are the slowest, and the visitor would wait for them. The three positions stay as they are until the scroll and the movement are over (`#recentre()`), or what is left of the scroll would carry the drawing one round too far. Never under a finger or a turning wheel.
+- **Two scrolls at once stop each other**, and the drawing stays between two groups: `Scroll` lets the one under way end, and asks for nothing when it is already there.
+- **A turn of the wheel** counts from where the drawing last rested or was sent (`aim`), since the browser scrolls first. A fraction of a pixel left to scroll keeps the wheel from the page: `.down` is one pixel taller than the frame.
+- **Arrows** stand in the board, in the grid area of their match, and only towards a match off screen that a winner comes from or goes to. Each redraw makes them again: the focus goes to the same arrow, else to that of the match reached, else to `.down`. The Tab key stops only on those in sight, or 128 players would make dozens of stops. `aria-disabled` rather than `disabled`, which drops the focus.
+- **`:state(alone)`**: one round on screen, one match at a time; the match box then shows its names in full.
+- **Lines**: `.board > svg` stays one pixel wide on screen, since browsers draw nothing of a smaller one; the stroke never gets thinner than a pixel either.
 - **Matches off screen** are `hidden="until-found"`: the browser's search and links reach them, and `beforematch` tells the engine to go there. Never `display: none` where that value is known. A link, the search or the Tab key may leave the match beside the frame: `#goTo()` has the last word.
 - **The visitor's place** is kept by the identifier of the first match on screen, since a page may replace every element at once. If it has left the page, the match now at the same place takes over. Groups are measured again once zoomed: browsers round otherwise, and the error adds up from group to group.
 - **Keyboard and names**: `.down` has `tabindex="0"`, Safari does not focus a scroll by itself. The frame is `direction: ltr`; the slot gets the page's direction back, or right-to-left names break. `ElementInternals` gives the tag the role `region`, which `aria-label` needs, without an attribute.
 - **Wrong HTML**: link by identifier but place by element, since duplicates are placed too. What is left out flows below the rows, because `.body` holds every cell of the grid. Warn once per fault, not at each redraw.
+
+Known limits:
+
+- Chromium: a turn of the wheel down while the drawing slides sideways may be lost.
+- Safari: a turn sideways that ends askew may also go down one group; a turn sideways then down in the same fraction of a second may lose the first.
+- A page update during a pinch snaps to the level under way.
+- A bracket cut before its final is sized for one of its trees at the furthest level, not for all of them.
+- 128 players show whole only in a window tall enough: at 390 × 844 and 1280 × 800, not at 390 × 664 nor 1366 × 650.
 
 ### Adding a drawing
 
@@ -120,19 +151,21 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 
 ## Tests
 
+- **What earns a test**: what the code of Klados decides, never what JavaScript, CSS or the browser do by themselves. Break the line a test guards: green, it proves nothing; red along with another, it is one too many; delete it in both cases. A browser quirk that our code works around is ours. A fault found before delivery gets a test only when it is both serious and invisible.
 - **Geometry** (`rows.test.ts`): rules, not coordinates, on every view of 1,500 random brackets: no overlap, no line through a box on screen, each match at the mean of its feeders, none cut by the next group, places under the bracket.
 - **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 9 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
-- **Browser** (`bracket.browser.ts`), in three engines: the boxes really drawn, round by round; list readable without JavaScript; nothing written but `style` and `hidden`; each row of the contract's table of wrong HTML that the drawing can meet; content added, removed, replaced, `style` erased; a result that moves nothing; nothing written at rest; panels, scales and settings of the page around; one screenshot per drawing.
+- **Browser** (`bracket.browser.ts`), in three engines: the boxes really drawn, round by round; list readable without JavaScript; nothing written but `style` and `hidden`; each row of the contract's table of wrong HTML that the drawing can meet; content added or replaced; a result that moves nothing; panels, scales and settings of the page around; every level of the zoom up to 1,024 players; the frame's height; the methods, the arrows and the names of the buttons; each movement ends where a drawing made at once stands; two fingers; one screenshot per drawing.
 - **Nothing cut**: a drawing 0.02 px too short erased the bottom border of its last matches while every overlap check was green. The height of the frame is rounded up: keep it so.
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
-- A test reads the shadow root by `.frame`, `.across`, `.down`, `.group` and `path`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
+- A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-go]`, `.back` and `.forward`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
+- **Faster**: the browser suite takes about 7 minutes with `npm test`, about 3 with two shards per engine, in containers side by side: `npx playwright test --project='Desktop Chrome' --fully-parallel --shard=1/2 --workers=2 --output=/tmp/results`, and so on. Without `--output`, they erase each other's `test-results`.
 - Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players.
 
 ## Build and import traps
 
 - The engine ships as one file: the build joins `src/core.ts` and what it imports into `dist/core.js`, then deletes `dist/core/*.js`. A drawing imports `../core.ts` only: an import from `../core/` works in the tests on the source and is a dead link once built.
 - Between source files, import by relative path with the `.ts` extension. Importing `@userforged/klados/…` from inside the package breaks the plain script tag.
-- No dynamic `import()`, and output in `.js`, never `.mjs`: Symfony AssetMapper leaves dead links otherwise. It also ignores `exports` for CSS and asks for `dist/<format>/<view>.css`: the layout of `dist/` is public.
+- Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<view>.css`: the layout of `dist/` is public.
 - The modules must load in Node: extend `globalThis.HTMLElement ?? class {}`, touch no browser global at import time without a guard.
 
 ## Release

@@ -22,6 +22,7 @@ klados-single-bracket[box="own"] [data-match] { background: #fff4e5; color: #431
 klados-single-bracket[box="own"] [data-match] > p { margin: 0; padding: .25rem .5rem; }
 </style>
 <script type="module">
+import { KladosSingleBracket } from '../dist/single/bracket.js';
 import { draw, list, rounds } from './brackets.js';
 
 const LONG = 'Monkey D. Luffy, Captain of Straw Hats!!';
@@ -147,6 +148,54 @@ document.getElementById('broken-result').addEventListener('click', () => {
     winner.setAttribute('data-winner', '');
     for (const next of document.querySelectorAll(`#broken-bracket [data-winner-of="${match.dataset.match}"]`)) next.textContent = winner.textContent;
 });
+
+class Bare extends KladosSingleBracket {
+    theme = {};
+}
+
+class OneButton extends KladosSingleBracket {
+    theme = {
+        below: '<button data-go="right" aria-label="Next round">Next round</button>',
+        css: '[aria-disabled=true] { opacity: .4 }',
+    };
+}
+
+customElements.define('demo-bare', Bare);
+customElements.define('demo-one-button', OneButton);
+fill(document.getElementById('bare-bracket'), rounds(32));
+fill(document.getElementById('one-button-bracket'), rounds(32));
+
+fill(document.getElementById('french-bracket'), full());
+for (const id of ['height-160', 'height-250', 'height-400', 'height-800', 'height-auto']) fill(document.getElementById(id), full());
+fill(document.getElementById('min-zoom-bracket'), full());
+fill(document.getElementById('thirty-two-bracket'), rounds(32));
+const large = document.getElementById('large-bracket');
+fill(large, rounds(256));
+document.getElementById('large-draw').addEventListener('click', () => fill(large, rounds(1024)));
+
+const mixed = document.getElementById('moves-mixed');
+document.getElementById('moves-back-1').addEventListener('click', () => mixed.back('4', 1));
+document.getElementById('moves-back-2').addEventListener('click', () => mixed.back('4', 2));
+
+const moves = document.getElementById('moves-podium');
+fill(moves, podium());
+document.getElementById('moves-winner').addEventListener('click', () => moves.forward('5', 1));
+document.getElementById('moves-loser').addEventListener('click', () => moves.forward('5', 2));
+for (const way of ['in', 'out', 'left', 'right', 'up', 'down']) document.getElementById(`moves-${way}`).addEventListener('click', () => moves.go(way));
+
+const skip = document.getElementById('moves-skip');
+fill(skip, draw([1, 2, 0, 0, 0, 0, 0, 0, 3, 4, 5, 6, 7, 8, 9, 10]));
+document.getElementById('moves-skip-button').addEventListener('click', () => skip.forward('1', 1));
+
+const busy = document.getElementById('busy-bracket');
+fill(busy, full());
+const changing = busy.querySelector('[data-match="41"] p');
+const busyNames = ['Goku', 'Batman', 'Pikachu', 'Frieren'];
+let timer;
+document.getElementById('busy-toggle').addEventListener('change', ({ target }) => {
+    clearInterval(timer);
+    if (target.checked) timer = setInterval(() => { changing.textContent = busyNames[(busyNames.indexOf(changing.textContent) + 1) % busyNames.length]; }, 300);
+});
 </script>
 </head>
 <body>
@@ -171,6 +220,14 @@ document.getElementById('broken-result').addEventListener('click', () => {
 <li><a href="#empty">Empty</a></li>
 <li><a href="#live">Live</a></li>
 <li><a href="#broken">Broken</a></li>
+<li><a href="#french">French</a></li>
+<li><a href="#heights">Heights</a></li>
+<li><a href="#min-zoom">Lowest zoom</a></li>
+<li><a href="#thirty-two">32 players</a></li>
+<li><a href="#large">Large</a></li>
+<li><a href="#moves">Moves</a></li>
+<li><a href="#themes">Themes</a></li>
+<li><a href="#busy">Busy</a></li>
 </ul>
 </header>
 
@@ -199,7 +256,7 @@ document.getElementById('broken-result').addEventListener('click', () => {
 <p data-winner><span data-place="left">BR</span> Zelda <span data-place="right">2</span></p>
 </li>
 <li data-match="3">
-<p data-winner>Naruto</p>
+<p data-winner>Monkey D. Luffy, Captain of Straw Hats!!</p>
 <p>Ripley</p>
 </li>
 </ol>
@@ -213,7 +270,7 @@ document.getElementById('broken-result').addEventListener('click', () => {
 </li>
 <li data-match="5">
 <p data-winner-of="2">Zelda</p>
-<p data-winner-of="3">Naruto</p>
+<p data-winner-of="3">Monkey D. Luffy, Captain of Straw Hats!!</p>
 <span data-place="right">TV<br>5'</span>
 </li>
 </ol>
@@ -345,6 +402,132 @@ document.getElementById('broken-result').addEventListener('click', () => {
 </ul>
 <p><button type="button" id="broken-result">A result arrives</button></p>
 <klados-single-bracket id="broken-bracket" aria-label="Broken bracket, 16 players"><ol><li data-round="1"><h3>Round 1</h3><ol><li data-match="1"><p data-winner-of="13">Goku</p><p>Kirby</p></li><li data-match="2"><p>Totoro</p><p>Sailor Moon</p></li><li data-match="3"><p>Frieren</p><p>Link</p></li><li data-match="4"><p>Zelda</p><p>Conan</p></li><li data-match="5"><p>Batman</p><p>Sonic</p></li><li data-match="6"><p>Ripley</p><p>Luffy</p></li><li data-match="7"><p>Pikachu</p><p>Mario</p></li><li data-match="6"><p>Naruto</p><p>Lupin</p></li></ol></li><li data-round="2" data-section="losers"><h3>Quarter-finals</h3><ol><li data-match="9"><p data-winner-of="1">to come</p><p data-winner-of="2">to come</p></li><li data-match="10"><p data-winner-of="1">to come</p><p data-winner-of="4">to come</p></li><li data-match="11"><p data-winner-of="99">to come</p><p data-winner-of="6">to come</p></li><li data-match="12"><p data-winner-of="7">to come</p><p data-winner-of="8">to come</p></li></ol></li><li data-round="3"><h3>Semi-finals</h3><ol><li data-match="13"><p data-winner-of="9">to come</p><p data-winner-of="10">to come</p></li><li data-match="14"><p data-winner-of="11">to come</p><p data-winner-of="12">to come</p></li></ol></li><li data-round="4"><h3>Final</h3><ol><li data-match="15"><p data-winner-of="13">to come</p><p data-winner-of="14">to come</p></li></ol></li><li data-match="17"><p>Sailor Moon</p><p>Kiki</p></li></ol></klados-single-bracket>
+</section>
+<section id="french">
+<h2>French</h2>
+<p>Full, with the tag in French and its buttons named in French.</p>
+<klados-single-bracket id="french-bracket" lang="fr" label-in="Agrandir" label-out="Réduire" label-up="Plus haut" label-down="Plus bas" label-left="Tour précédent" label-right="Tour suivant" label-back="Match précédent, joueur" label-forward="Match suivant" aria-label="Full bracket in French"></klados-single-bracket>
+</section>
+
+<section id="heights">
+<h2>Heights</h2>
+<p>Full at four heights set on the tag, then without any height.</p>
+<h3>160 px</h3>
+<klados-single-bracket id="height-160" style="height: 160px" aria-label="Full bracket, 160 px high"></klados-single-bracket>
+<h3>250 px</h3>
+<klados-single-bracket id="height-250" style="height: 250px" aria-label="Full bracket, 250 px high"></klados-single-bracket>
+<h3>400 px</h3>
+<klados-single-bracket id="height-400" style="height: 400px" aria-label="Full bracket, 400 px high"></klados-single-bracket>
+<h3>800 px</h3>
+<klados-single-bracket id="height-800" style="height: 800px" aria-label="Full bracket, 800 px high"></klados-single-bracket>
+<h3>No height</h3>
+<klados-single-bracket id="height-auto" aria-label="Full bracket, no height set"></klados-single-bracket>
+</section>
+
+<section id="min-zoom">
+<h2>Lowest zoom</h2>
+<p>Full, with the lowest zoom set to 0.5: the zoom out button stops before the whole drawing.</p>
+<klados-single-bracket id="min-zoom-bracket" min-zoom="0.5" aria-label="Full bracket, lowest zoom 0.5"></klados-single-bracket>
+</section>
+
+<section id="thirty-two">
+<h2>32 players</h2>
+<p>Thirty-two players, five rounds, no result yet.</p>
+<klados-single-bracket id="thirty-two-bracket" aria-label="Bracket, 32 players"></klados-single-bracket>
+</section>
+
+<section id="large">
+<h2>Large</h2>
+<p>Two hundred and fifty-six players; the button draws a thousand and twenty-four in the same bracket, which takes over a second.</p>
+<button type="button" id="large-draw">Draw 1,024 players</button>
+<klados-single-bracket id="large-bracket" aria-label="Large bracket, 256 players"></klados-single-bracket>
+</section>
+
+<section id="moves">
+<h2>Moves</h2>
+<p>Buttons of the page that call the methods of the bracket: back(), forward() and go().</p>
+<h3>Back</h3>
+<p>
+<button type="button" id="moves-back-1">Back from match 4, player 1</button>
+<button type="button" id="moves-back-2">Back from match 4, player 2</button>
+</p>
+<klados-single-bracket id="moves-mixed" aria-label="Mixed bracket, seven players, for back">
+<ol>
+<li data-round="1">
+<h3>Quarter-finals</h3>
+<ol>
+<li data-match="1">
+<p data-winner><span data-place="left">JP</span> <span data-place="above">Kame House Training Dojo</span> Goku <span data-place="right">2</span></p>
+<p>Batman <span data-place="right">1</span></p>
+</li>
+<li data-match="2">
+<p><span data-place="left">USA</span> Pikachu <span data-place="right">1</span></p>
+<p data-winner><span data-place="left">BR</span> Zelda <span data-place="right">2</span></p>
+</li>
+<li data-match="3">
+<p data-winner>Monkey D. Luffy, Captain of Straw Hats!!</p>
+<p>Ripley</p>
+</li>
+</ol>
+</li>
+<li data-round="2">
+<h3>Semi-finals</h3>
+<ol>
+<li data-match="4">
+<p data-winner-of="1">Goku</p>
+<p><span data-place="left">🇫🇷</span> Frieren <span data-place="right">DQ</span></p>
+</li>
+<li data-match="5">
+<p data-winner-of="2">Zelda</p>
+<p data-winner-of="3">Monkey D. Luffy, Captain of Straw Hats!!</p>
+<span data-place="right">TV<br>5'</span>
+</li>
+</ol>
+</li>
+<li data-round="3">
+<h3>Final</h3>
+<ol>
+<li data-match="6">
+<p data-winner-of="4">to come <span data-place="right">✓</span></p>
+<p data-winner-of="5">to come</p>
+</li>
+</ol>
+</li>
+</ol>
+</klados-single-bracket>
+<h3>Forward</h3>
+<p>
+<button type="button" id="moves-winner">Next match of the winner of match 5</button>
+<button type="button" id="moves-loser">Next match of the loser of match 5</button>
+</p>
+<p>
+<button type="button" id="moves-in">Go in</button>
+<button type="button" id="moves-out">Go out</button>
+<button type="button" id="moves-left">Go left</button>
+<button type="button" id="moves-right">Go right</button>
+<button type="button" id="moves-up">Go up</button>
+<button type="button" id="moves-down">Go down</button>
+</p>
+<klados-single-bracket id="moves-podium" aria-label="Podium bracket, eight players, for forward and go"></klados-single-bracket>
+<h3>Skipping rounds</h3>
+<p><button type="button" id="moves-skip-button">Next match of the winner of match 1</button></p>
+<klados-single-bracket id="moves-skip" aria-label="Bracket where the winner of match 1 skips two rounds"></klados-single-bracket>
+</section>
+
+<section id="themes">
+<h2>Themes</h2>
+<p>Two brackets drawn by subclasses with their own tags: one with no theme, one with a single button below.</p>
+<h3>No theme</h3>
+<demo-bare id="bare-bracket" aria-label="Bracket with no theme, 32 players"></demo-bare>
+<h3>One button</h3>
+<demo-one-button id="one-button-bracket" aria-label="Bracket with one button, 32 players"></demo-one-button>
+</section>
+
+<section id="busy">
+<h2>Busy</h2>
+<p>Full, where one name changes every 300 ms while the box is ticked.</p>
+<p><label><input type="checkbox" id="busy-toggle"> A name keeps changing</label></p>
+<klados-single-bracket id="busy-bracket" aria-label="Full bracket, one name changing"></klados-single-bracket>
 </section>
 </main>
 </body>
