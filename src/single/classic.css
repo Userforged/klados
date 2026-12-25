@@ -1,4 +1,5 @@
 @import "../core.css";
+@import "../components/box.css";
 
 @layer klados {
     :state(single-classic) {

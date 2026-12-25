@@ -1,0 +1,110 @@
+/* The match box: two sides, one above the other. `boxed`, set by KladosElement, keeps it from a circle on the same page. !important marks what Klados owns, as in core.css. */
+@layer klados {
+    :state(boxed) {
+        --_two: 2ch;
+        --_side: 1.75rem;
+        --_place: calc(var(--_two) + 0.75rem);
+        --_line: var(--klados-box-line, light-dark(#c4cad1, #4b535c));
+        --_fill: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36));
+
+        [data-match] {
+            overflow: clip;
+            border: 1px solid var(--_line);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            line-height: 1.2;
+            background: Canvas;
+
+            > :not([data-place]) {
+                position: relative !important;
+                box-sizing: border-box;
+                display: block !important;
+                align-content: center;
+                min-block-size: var(--_side) !important;
+                max-block-size: var(--_side);
+                margin: 0 !important;
+                padding: 0 0.5rem !important;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap !important; /* a site's `text-wrap` would undo it */
+
+                + :not([data-place]) {
+                    --_rule: 1px;
+                    border-block-start: var(--_rule) solid var(--_line);
+                }
+            }
+            &:has([data-place="left"]) > :not([data-place]) {
+                padding-left: calc(var(--_place) + 0.5rem) !important;
+            }
+            &:has([data-place="right"]) > :not([data-place]) {
+                padding-right: calc(var(--_place) + 0.5rem) !important;
+            }
+        }
+        &:has([data-place="above"]) {
+            --_side: 2.5rem;
+        }
+
+        [data-place="above"] {
+            display: block;
+            white-space: nowrap !important;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 0.8em;
+            opacity: 0.75;
+            font-weight: 400;
+        }
+        :is([data-place="left"], [data-place="right"]) {
+            position: absolute !important;
+            inset: 0 auto 0 0;
+            box-sizing: border-box;
+            inline-size: var(--_place) !important;
+            margin: 0 !important;
+            /*
+             * Leaves less than three characters, so that a third one goes to the next line. A site's own font makes
+             * this declaration void, and the padding zero: its wide letters, such as « MW », need all the room.
+             */
+            padding: 0 calc((var(--_place) - 1.45 * var(--_two)) / 2 + var(--klados-font, 0px)) !important;
+            align-content: center;
+            text-align: center;
+            overflow: hidden;
+            word-break: break-all;
+            line-height: calc(var(--_side) * 2 / 3); /* three whole lines at most in a place shared by both sides */
+            background: var(--_fill);
+        }
+        /* One line fills the side: the next one is out of sight. Twice the rule, since Chromium sets a line up to a pixel too low. */
+        [data-match] > :not([data-place]) > :is([data-place="left"], [data-place="right"]) {
+            align-content: start;
+            line-height: calc(var(--_side) - 2 * var(--_rule, 0px));
+            white-space: normal;
+        }
+        [data-place="right"] {
+            inset: 0 0 0 auto;
+        }
+        &:is(:lang(ja), :lang(ko), :lang(zh)) {
+            --_two: 2em;
+        }
+        [data-winner] {
+            font-weight: 700;
+        }
+        [data-winner] > [data-place="right"] {
+            background: var(--klados-winner-color, light-dark(#1f2328, #e6e8eb));
+            color: Canvas;
+        }
+
+        /* One match on screen: its names in full. */
+        &:state(alone) [data-match] {
+            > :not([data-place]) {
+                max-block-size: none;
+            }
+            > :not([data-place]),
+            [data-place="above"] {
+                white-space: normal !important;
+                overflow-wrap: anywhere;
+            }
+            > :not([data-place]) > :is([data-place="left"], [data-place="right"]) {
+                align-content: safe center;
+                white-space: nowrap; /* a side taller than one line would show the next one */
+            }
+        }
+    }
+}
