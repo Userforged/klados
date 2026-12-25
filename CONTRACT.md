@@ -36,12 +36,12 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 
 | Method | Does |
 |---|---|
-| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups, `'side'` for the other side of a double elimination |
+| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
 - `match` is the identifier you wrote in `data-match`. Players are counted from 1, in the order of the page, those without an origin included.
-- `go('side')` keeps the rounds on screen when the other side has some there, and goes to its last match otherwise.
+- `<klados-double-classic>` alone also takes `go('side')`: to the other side of the bracket. It keeps the rounds on screen when that side has some there, and goes to its last match otherwise.
 - A match several rounds away is reached in one movement. A move that leads nowhere does nothing.
 
 ## 3. The attributes
@@ -147,23 +147,23 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 Thirteen custom properties, set on the tag or above it. All are optional.
 
-| Custom property | Sets | Default |
-|---|---|---|
-| `--klados-line-color` | the colour of the lines | `currentColor` |
-| `--klados-line-width` | their thickness | `1px` |
-| `--klados-line-radius` | the rounding of their corners | `0px` |
-| `--klados-match-width` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
-| `--klados-match-gap` | the smallest space between two matches of a round | `0.75rem` |
-| `--klados-column-gap` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
-| `--klados-title-gap` | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
-| `--klados-section-gap` | the space between the winners' side and the losers' side | `2rem` |
-| `--klados-font` | the font of the drawing | the fixed-width font of the device |
-| `--klados-limit-color` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
-| `--klados-winner-color` | in Klados' box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
-| `--klados-box-line` | in Klados' box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
-| `--klados-box-fill` | in Klados' box, the background of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
+| Custom property | For | Sets | Default |
+|---|---|---|---|
+| `--klados-line-color` | every drawing | the colour of the lines | `currentColor` |
+| `--klados-line-width` | every drawing | their thickness | `1px` |
+| `--klados-line-radius` | every drawing | the rounding of their corners | `0px` |
+| `--klados-match-width` | every drawing | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
+| `--klados-match-gap` | every drawing | the smallest space between two matches of a round | `0.75rem` |
+| `--klados-column-gap` | every drawing | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
+| `--klados-title-gap` | every drawing | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
+| `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
+| `--klados-font` | every drawing | the font of the drawing | the fixed-width font of the device |
+| `--klados-limit-color` | every drawing | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
+| `--klados-winner-color` | every drawing | in Klados' box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
+| `--klados-box-line` | every drawing | in Klados' box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
+| `--klados-box-fill` | every drawing | in Klados' box, the background of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
 
-- They mean the same in every drawing. A drawing that has no use for one ignores it; one that needs its own adds it to this table.
+- A drawing offers only the settings that act on it: the second column says which. One made for several drawings means the same in all of them; a drawing that needs its own adds it to this table.
 - They change with the page: in a media or container query, a theme, a hover. Klados draws again by itself.
 - The colours of Klados' box follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
@@ -173,9 +173,10 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
 - **The zoom goes by rounds.** The drawing opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds that come one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column.
-- **Each step of the zoom changes what one sees.** Matches grow or shrink by about a tenth at least, but for the two ends: down to a single match, and up to the view that shows the most, always offered. A step that shows nothing more of the side on screen than a closer one, only smaller, is left out. The drawing always opens on one of these steps: when a closer one shows all that 100 % shows of the first side, it opens on that one, larger than 100 %. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest view, pressing a spot may lead back there, at the size the drawing opens at on that side: the drawing chooses, `<klados-single-classic>` and `<klados-double-classic>` do.
+- **One ladder of steps, the same in and out.** Each step takes the roundest size that costs at most a tenth of what the frame allows: a multiple of 100 %, else of 50 %, 25 %, 10 %, 5 % or 2.5 %, else the exact one. Each one changes what one sees: a step that shows nothing more of the side on screen than a closer one, only smaller, is left out, and so is one, further back than 100 %, that shows fewer matches than the step before it. The view that shows the most is always offered. Two fingers go through the same steps on a touch screen; on a trackpad, they zoom the page.
+- **The drawing always stands on one of these steps.** It opens on the one described above, or on a closer one that shows as much of the first side: larger than 100 %, then. When the frame, a setting or the bracket changes, a step the visitor chose gives way to the one that shows the nearest number of matches. When only the height of the matches changes, as a result may do, the drawing keeps its number of rounds, or the nearest one still offered. In the furthest view, pressing a spot may lead back there, at the size the drawing opens at on that side: the drawing chooses, `<klados-single-classic>` and `<klados-double-classic>` do.
 - **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds that hold at 100 %, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the drawing scrolls.
-- `display` on the tag may be `block`, `flex` or `none`: the drawing is the same, or hidden.
+- `display` on the tag may be `block`, `flex` or `none`: the drawing is the same, or hidden. `hidden` on the tag hides it too.
 - The drawing scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
 - **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
 - Beside the drawing, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
