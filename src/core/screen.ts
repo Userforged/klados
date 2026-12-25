@@ -144,12 +144,14 @@ export abstract class KladosElement extends Base {
             settle: (progress) => this.#release(progress),
         });
         this.#parts.frame.addEventListener('click', (event) => {
+            if (this.#screen === NOTHING) return;
             const { detail, target, clientX, clientY } = event;
             // Too small to be read, a link is no more than a spot; the keyboard, which clicks without a pointer, still follows it.
             const pressed = this.#fit.scale < READABLE ? 'button' : 'a, button';
-            if (this.theme.farPress !== 'aim' || !detail || !this.#zoom.isFurthest || (target as Element).closest(pressed)) return;
+            if (this.theme.farPress !== 'aim' || !detail || !this.#zoom.isFurthest(this.#section) || (target as Element).closest(pressed)) return;
             event.preventDefault();
-            this.#zoomTo(this.#zoom.opening, 'camera', this.#nearest(clientX, clientY));
+            const spot = this.#nearest(clientX, clientY);
+            this.#zoomTo(this.#zoom.start(this.#named(spot?.dataset.match)?.round.section), 'camera', spot);
         });
         this.#internals.role = 'region';
 
@@ -225,7 +227,7 @@ export abstract class KladosElement extends Base {
             if (reading.sides.has(section)) this.#section = section;
             const show = (again: boolean): void => {
                 this.#zoom.refresh(reading, again);
-                this.#show(crop(reading, first, this.#zoom.level.count, reading.sides.get(this.#section)), id, from);
+                this.#show(crop(reading, this.#zoom.level, first, reading.sides.get(this.#section)), id, from);
             };
             show(stale);
             // The drawing may have brought the page's own scrollbar, which takes its share of the width.
@@ -268,12 +270,12 @@ export abstract class KladosElement extends Base {
     }
 
     /** Lays the screen out at full size. */
-    #layOut(screen: Screen): void {
+    #layOut(screen: Screen): Layout {
         const layout = this.layout(screen);
         const { sectors, body, places } = layout;
         const { room, board } = this.#parts; // measured before anything is written
         this.#laid = layout;
-        this.#internals.states[screen.count === 1 ? 'add' : 'delete']('alone');
+        this.#internals.states[screen.alone ? 'add' : 'delete']('alone');
         this.#parts.body.removeAttribute('style');
         board.style.cssText = `--_count: ${screen.count}; --_inline: ${room}px`;
         write(board, layout.board);
@@ -303,6 +305,7 @@ export abstract class KladosElement extends Base {
         // The titles of one side cover those of the other, and keep their height whatever space is left above them.
         const tallest = Math.max(...heads.map(tall));
         if (heads.length > 1) for (const head of heads) head.style.minBlockSize = `${tallest}px`;
+        return layout;
     }
 
     /** Where the scroll rests on the group of this match; on the first one of the visitor's side when it has none. */
@@ -365,11 +368,12 @@ export abstract class KladosElement extends Base {
     #rememberAnchor(): void {
         if (this.#motion.running) return;
         const here = this.#sector();
-        const matches = this.#onScreen((section) => !here || section === here.section);
+        const side = here ? here.section : this.#section; // with both on screen, the one the visitor came from
+        const matches = this.#onScreen((section) => section === side);
         if (matches[0]?.isConnected === false || !this.clientWidth) return; // replaced or closed, they no longer say where the visitor is
         if (this.#isOutdated()) return;
         if (!matches[0]) {
-            this.#anchor = { ...this.#anchor, offset: 0, section: here ? here.section : this.#section };
+            this.#anchor = { ...this.#anchor, offset: 0, section: side };
             return;
         }
         const { bottom } = this.#parts.head.getBoundingClientRect();
@@ -379,8 +383,7 @@ export abstract class KladosElement extends Base {
         );
         const element = matches[index];
         const id = element?.dataset.match;
-        const { section } = here ?? this.#named(id)?.round ?? {};
-        this.#anchor = { id, index, offset: this.#upright.position - this.#stepOf(element), section };
+        this.#anchor = { id, index, offset: this.#upright.position - this.#stepOf(element), section: side };
     }
 
     /** The page changed a size and the browser moved the scroll: a redraw is coming. */
@@ -483,7 +486,7 @@ export abstract class KladosElement extends Base {
     }
 
     #take(way: number, x: number, y: number): number | undefined {
-        const next = this.#zoom.beside(way);
+        const next = this.#screen === NOTHING ? undefined : this.#zoom.beside(way, this.#section);
         if (!next) return;
         this.#held = { chosen: this.#zoom.chosen, first: this.#screen.first, id: this.#anchor.id };
         const ratio = this.#zoomTo(next, 'held', this.#nearest(x, y));
@@ -513,7 +516,7 @@ export abstract class KladosElement extends Base {
     go(way: Go): void {
         if (this.#screen === NOTHING) return;
         if (way === 'in' || way === 'out') {
-            const level = this.#zoom.beside(way === 'in' ? -1 : 1);
+            const level = this.#zoom.beside(way === 'in' ? -1 : 1, this.#section);
             if (level) this.#zoomTo(level);
         } else if (way === 'left' || way === 'right') this.#rounds.step(way === 'right' ? 1 : -1);
         else if (way === 'up' || way === 'down') {
@@ -595,8 +598,8 @@ export abstract class KladosElement extends Base {
         const here = this.#sector(group);
         this.#parts.frame.parentElement?.setAttribute('data-side', here?.section ?? '');
         this.#controls.update({
-            in: this.#zoom.beside(-1) !== undefined,
-            out: this.#zoom.beside(1) !== undefined,
+            in: this.#zoom.beside(-1, this.#section) !== undefined,
+            out: this.#zoom.beside(1, this.#section) !== undefined,
             left: this.#rounds.hasMore('left'),
             right: this.#rounds.hasMore('right'),
             up: group > 0,

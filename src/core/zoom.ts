@@ -1,5 +1,6 @@
 import { type Groups, type Parts, type Tier, tall } from './parts.ts';
 import type { Match, Reading } from './read.ts';
+import type { Layout } from './screen.ts';
 import { EDGE } from './sheet.ts';
 
 export interface Screen extends Reading {
@@ -9,17 +10,21 @@ export interface Screen extends Reading {
     readonly first: number;
     /** How many columns are on screen. */
     readonly count: number;
+    /** One match at a time. */
+    readonly alone: boolean;
     /** The column after the last one laid out: one more than the screen shows is ready for the next gesture. */
     readonly end: number;
 }
 
 /** On screen while there is nothing to draw. */
-export const NOTHING: Screen = { matches: [], rounds: [], sides: new Map(), columns: 0, first: 0, count: 1, end: 0 };
+export const NOTHING: Screen = { matches: [], rounds: [], sides: new Map(), columns: 0, first: 0, count: 1, alone: true, end: 0 };
 
 /** One step of the zoom. */
 export interface Level {
     /** How many rounds show. */
     readonly count: number;
+    /** One match of a round, instead of as many as the frame holds. */
+    readonly alone: boolean;
     /** Everything that stands in these rounds at once, however small the matches: else, one group at least, of one side. */
     readonly far: boolean;
 }
@@ -27,6 +32,7 @@ export interface Level {
 /** The sizes of a screen before it is scaled. */
 interface Measures {
     readonly count: number;
+    readonly alone: boolean;
     /** Every round of the bracket. */
     readonly isAll: boolean;
     readonly room: number;
@@ -43,6 +49,11 @@ interface Fit extends Groups {
     readonly shown: number;
     /** Everything is on screen at once: nothing to scroll. */
     readonly whole: boolean;
+}
+
+/** A level the zoom may offer, and what it shows of each side before any scroll. */
+interface Step extends Level, Fit {
+    readonly seen: ReadonlySet<Match>;
 }
 
 /** Where the scroll may rest, and where the rows begin. */
@@ -65,7 +76,9 @@ const ALWAYS = 300;
 export const READABLE = 0.5;
 /** The smallest scale there is: below, the names and the lines of a match no longer have a pixel each. */
 const LEAST = 0.1;
-const NEAREST: Level = { count: 1, far: false };
+const NEAREST: Level = { count: 1, alone: true, far: false };
+/** From one level to the next, matches grow by this much at least: else, a press would move the drawing and change no size. */
+const STEP = 1.1;
 /** Closer than at the opening, matches never grow beyond this. */
 const LARGEST = 3;
 /** Of a pixel, below the last match: less is not seen. */
@@ -77,51 +90,72 @@ export class Zoom {
     chosen: Level | undefined;
     /** The one the drawing opens on. */
     opening: Level = NEAREST;
+    /** As many rounds as hold at the size the site gave its matches: the others are found from there. */
+    #natural: Level = NEAREST;
     readonly #parts: Parts;
     /** Lays a screen out at full size. */
-    readonly #lay: (screen: Screen) => void;
-    /** From the closest to the furthest: every number of rounds up to `#readable`, then the furthest view, when it shows more. */
-    #levels: readonly Level[] = [NEAREST];
-    #readable = 1;
+    readonly #lay: (screen: Screen) => Pick<Layout, 'places' | 'groupOf'>;
+    /** From the closest to the furthest: one match, then more and more rounds, then the furthest view, when it shows more. */
+    #levels: readonly Step[] = [];
+    #sides: Reading['sides'] = new Map();
     /** What the opening was found for: a result never changes it; another width, a setting, a late stylesheet or other rounds do. */
     #reason = '';
+    /** Which match leads to which: a page may add these links to matches already there. */
+    #links = '';
     #height = ALWAYS;
     /** The height the frame asks for, and that of the tag once it got its own. */
     #asked = 0;
     #tag = 0;
 
-    constructor(parts: Parts, lay: (screen: Screen) => void) {
+    constructor(parts: Parts, lay: (screen: Screen) => Pick<Layout, 'places' | 'groupOf'>) {
         this.#parts = parts;
         this.#lay = lay;
     }
 
     /** The level on screen: the one asked for, or the closest to it that the frame still allows. */
-    get level(): Level {
-        const { count, far } = this.chosen ?? this.opening;
-        return this.#levels[far ? this.#levels.length - 1 : Math.min(count, this.#readable) - 1] as Level;
+    get level(): Step {
+        const { count, alone, far } = this.chosen ?? this.opening;
+        const [nearest, next = nearest] = this.#levels as [Step, ...Step[]];
+        return alone ? nearest : (this.#levels.findLast((level) => far || (!level.alone && !level.far && level.count <= count)) ?? next);
     }
 
     /** Finds the levels again when the page changed. `stale`: a match has another size than before. */
     refresh(reading: Reading, stale: boolean): void {
         const { board, columns, host, probe, room } = this.#parts;
         board.style.setProperty('--_inline', `${room}px`);
-        const { paddingBlock, marginInlineEnd, marginBlockEnd } = getComputedStyle(probe); // unlike its size, never rounded by the zoom
+        const { paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd } = getComputedStyle(probe);
+        const settings = [paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd].map((size) => Math.round(Number.parseFloat(size))); // Safari gives 31.99 for 32 once zoomed
         const dressed = Number.parseFloat(getComputedStyle((reading.matches[0] as Match).element).minInlineSize) > 0; // by the drawing's own stylesheet
-        const reason = [this.#least, room, ...reading.sides.values(), reading.matches.length, columns.width, paddingBlock, marginInlineEnd, marginBlockEnd, dressed].join();
+        const reason = [this.#least, room, ...reading.sides.values(), reading.matches.length, columns.width, ...settings, dressed].join();
         const again = reason !== this.#reason || host.clientHeight !== this.#tag;
-        if (again || stale) this.#open(reading, again);
+        const links = reading.matches.map(({ next }) => next?.element.dataset.match).join();
+        if (again || stale || links !== this.#links) this.#open(reading, again);
         this.#reason = reason;
+        this.#links = links;
     }
 
-    /** The level next to the one on screen: closer (-1) or further (1). */
-    beside(way: number): Level | undefined {
-        return this.#levels[this.#levels.indexOf(this.level) + way];
+    /** The next level for whoever looks at this side: closer (-1) or further (1). One that shows no more of it than a closer one does is skipped. */
+    beside(way: number, section: string | undefined): Level | undefined {
+        const isOffered = (step: Step): boolean => this.#largest(step, section) === step;
+        const index = this.#levels.indexOf(way < 0 ? this.#largest(this.level, section) : this.level);
+        return way < 0 ? this.#levels.slice(0, index).findLast(isOffered) : this.#levels.slice(index + 1).find(isOffered);
     }
 
-    /** Too far for the names to be read. */
-    get isFurthest(): boolean {
-        const { count, far } = this.opening;
-        return !this.beside(1) && (this.level.count !== count || this.level.far !== far);
+    /** The level that shows this side at its natural size, or the one that shows the same matches larger. */
+    start(section: string | undefined): Level {
+        return this.#largest(this.#levels.find((level) => isSame(level, this.#natural)) as Step, section);
+    }
+
+    /** The closest level that shows as much of this side. */
+    #largest(step: Step, section: string | undefined): Step {
+        const matches = [...step.seen].filter(({ round }) => round.section === section);
+        const rounds = Math.min(step.count, this.#sides.get(section) ?? 0);
+        return this.#levels.find(({ count, whole, seen }) => (whole || !step.whole) && count >= rounds && matches.every((match) => seen.has(match))) ?? step;
+    }
+
+    /** Whether nothing of this side is left to show further back, and a closer level is where it opens. */
+    isFurthest(section: string | undefined): boolean {
+        return !this.beside(1, section) && this.level !== this.start(section);
     }
 
     /**
@@ -130,6 +164,7 @@ export class Zoom {
      */
     show(screen: Screen): Rest {
         const { frame, board, down, sides } = this.#parts;
+        this.#lay(screen);
         const fit = this.#fit(this.#measure(screen), this.level.far);
         const { head, scale, whole } = fit;
         const apart = this.#spread(fit);
@@ -187,25 +222,58 @@ export class Zoom {
         const tallest = Math.max(ALWAYS, innerHeight * TALLEST - around);
         const allowed = this.#stretch(tallest);
         this.#height = allowed;
-        // Past the last round of the first side, a round more would change nothing on it.
-        const main = reading.sides.get(undefined) ?? reading.columns;
         if (again) {
-            this.opening = NEAREST;
-            const { scale, whole, holds } = this.#try(reading, reading.columns, true);
-            const isLonger = reading.columns > main; // the other side goes further: at full size, only the furthest view shows it whole
-            this.opening = isLonger && whole && holds && scale >= 1 ? { count: reading.columns, far: true } : { count: this.#most(reading, 1, 1, main), far: false };
+            this.#natural = NEAREST;
+            let count = 1;
+            for (let fit: Fit; count < reading.columns; count++) {
+                fit = this.#try(reading, rounds(count + 1));
+                if (!fit.holds || fit.scale < 1) break;
+            }
+            if (count > 1 || this.#try(reading, rounds(1)).shown > 1) this.#natural = rounds(count);
         }
-        const { count, far } = this.opening;
-        const { scale, whole, ...fit } = this.#try(reading, count, far);
+        const { scale, whole, ...fit } = this.#try(reading, this.#natural);
         const natural = Math.ceil((whole ? together(fit) : fit.head + Math.max(...fit.tiers.map(({ height }) => height))) * scale) + 1;
         this.#asked = natural < allowed ? natural : tallest;
         this.#height = this.#stretch(this.#asked);
         this.#tag = host.clientHeight;
-        this.#readable = this.#most(reading, Math.max(READABLE, this.#least), far ? 1 : count, main);
-        const furthest = this.#most(reading, this.#least, this.#readable);
-        const isFurther = furthest > this.#readable || (!this.#try(reading, furthest).whole && this.#try(reading, furthest, true).whole);
-        const near = Array.from({ length: this.#readable }, (_, index) => ({ count: index + 1, far: false }));
-        this.#levels = isFurther ? [...near, { count: furthest, far: true }] : near;
+        this.#sides = reading.sides;
+        const kept = again ? [] : [this.level, this.opening];
+        this.#levels = this.#steps(reading, kept);
+        const first = reading.matches.find(({ round }) => !round.section) ?? reading.matches[0];
+        this.opening = (again ? undefined : this.#levels.find((level) => isSame(level, this.opening))) ?? this.start(first?.round.section);
+    }
+
+    /** From the natural level, a round less at a time down to one match; the other way, a round more while names can be read, then everything at once. `kept`: those the visitor would miss. */
+    #steps(reading: Reading, kept: readonly Level[]): readonly Step[] {
+        const isKept = (step: Step): boolean => kept.some((level) => isSame(level, step));
+        const natural = this.#try(reading, this.#natural);
+        const steps: [Step, ...Step[]] = [natural];
+        for (let count = natural.count - 1; count > 1; count--) {
+            const step = this.#try(reading, rounds(count));
+            if (step.scale >= steps[0].scale * STEP || isKept(step)) steps.unshift(step);
+        }
+        if (!natural.alone) steps.unshift(this.#try(reading, NEAREST));
+
+        // Past the last round of the first side, smaller matches would show nothing more of it.
+        const main = reading.sides.get(undefined) ?? reading.columns;
+        const further: Step[] = [];
+        let furthest = natural.count;
+        for (let count = furthest + 1; count <= reading.columns; count++) {
+            const step = this.#try(reading, rounds(count));
+            if (!step.holds || step.scale < this.#least) break;
+            furthest = count;
+            if (step.scale >= READABLE && count <= main) further.push(step);
+        }
+        const last = further.at(-1) ?? natural;
+        if (!last.whole || furthest > last.count) {
+            const all = this.#try(reading, rounds(furthest, true));
+            if (furthest > last.count || all.whole) further.push(all);
+        }
+        const end = further.pop();
+        if (!end) return steps;
+        // The furthest one always stays, however little it shrinks: nothing else shows as much.
+        for (const step of further) if (isKept(step) || (step.scale * STEP <= (steps.at(-1) as Step).scale && end.scale * STEP <= step.scale)) steps.push(step);
+        return [...steps, end];
     }
 
     /** The smallest scale, which the page may raise. */
@@ -221,33 +289,27 @@ export class Zoom {
         return tall(frame);
     }
 
-    /** As many rounds as the frame holds with matches at this scale at least: at 1, they have the size the site gave them. */
-    #most(reading: Reading, least: number, count = 1, limit = reading.columns): number {
-        for (; count < limit; count++) {
-            const { holds, scale } = this.#try(reading, count + 1);
-            if (!holds || scale < least) break;
-        }
-        return count;
-    }
-
-    #try(reading: Reading, count: number, far = false): Fit {
-        return this.#fit(this.#measure(crop(reading, 0, count)), far);
+    #try(reading: Reading, level: Level): Step {
+        const screen = crop(reading, level, 0);
+        const { places, groupOf } = this.#lay(screen);
+        const fit = this.#fit(this.#measure(screen), level.far);
+        const seen = new Set(reading.matches.filter(({ column, element }) => column < level.count && places.has(element) && (fit.whole || groupOf(element)[1] < fit.shown)));
+        return { ...level, ...fit, seen };
     }
 
     #measure(screen: Screen): Measures {
-        this.#lay(screen);
         const { room, columns, groups } = this.#parts;
-        return { count: screen.count, isAll: screen.count === Math.max(...screen.sides.values()), room, columns, groups };
+        return { count: screen.count, alone: screen.alone, isAll: screen.count === Math.max(...screen.sides.values()), room, columns, groups };
     }
 
     /** `far`: everything at once, when matches keep the smallest size there is. */
-    #fit({ count, isAll, room, columns: { width, least }, groups }: Measures, far = false): Fit {
+    #fit({ count, alone, isAll, room, columns: { width, least }, groups }: Measures, far = false): Fit {
         const height = this.#height;
         const one = ({ head, pitch }: Groups): number => head + pitch;
         const complete = groups.tiers.length === 1 || isAll; // short of the whole bracket, one side at a time
         const need = far && complete && height / together(groups) >= this.#least ? together : one;
         // At its opening size and further back, a match keeps the size the site gave it at most; closer, it grows.
-        const largest = count < this.opening.count ? LARGEST : 1;
+        const largest = count < this.#natural.count || (alone && !this.#natural.alone) ? LARGEST : 1;
         const widest = room / (count * (width + least) - least + 2 * EDGE);
         let scale = Math.max(this.#least, Math.min(largest, widest, height / need(groups)));
         let scaled = this.#scale(scale);
@@ -259,8 +321,8 @@ export class Zoom {
         const { head, pitch, tiers } = scaled;
         const held = Math.floor((height / scale - head) / pitch + 1e-6); // a group that just holds may come out as 0.999…
         const longest = Math.max(...tiers.map((tier) => Math.ceil(tier.height / pitch - 0.01)));
-        const whole = complete && together(scaled) * scale <= height + SLIVER && (count > 1 || longest * tiers.length === 1);
-        const shown = count === 1 ? 1 : Math.max(1, Math.min(longest, held));
+        const whole = complete && together(scaled) * scale <= height + SLIVER && (!alone || longest * tiers.length === 1);
+        const shown = alone ? 1 : Math.max(1, Math.min(longest, held));
         return { scale, holds: scale <= widest && held > 0, shown, whole, ...scaled };
     }
 
@@ -271,6 +333,11 @@ export class Zoom {
         return this.#parts.groups;
     }
 }
+
+/** So many rounds, as many matches as the frame holds. */
+const rounds = (count: number, far = false): Level => ({ count, alone: false, far });
+
+const isSame = (one: Level, other: Level): boolean => one.count === other.count && one.alone === other.alone && one.far === other.far;
 
 const rows = (tiers: readonly Tier[]): number => tiers.reduce((total, { height }) => total + height, 0);
 
@@ -300,8 +367,8 @@ function restOn({ pitch, tiers }: Groups, { head, scale, whole, apart, room }: P
     return { head, pitch, scale, stops, together: whole && tiers.length > 1, sides };
 }
 
-export function crop(reading: Reading, first: number, count: number, side: number = reading.columns): Screen {
+export function crop(reading: Reading, { count, alone }: Level, first: number, side: number = reading.columns): Screen {
     const columns = Math.max(side, count);
     const start = Math.max(0, Math.min(first, columns - count));
-    return { ...reading, columns, first: start, count, end: Math.min(columns, start + count + 1) };
+    return { ...reading, columns, first: start, count, alone, end: Math.min(columns, start + count + 1) };
 }

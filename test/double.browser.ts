@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { double, list, play, write } from '../demo/brackets.js';
-import { arrow, type Box, DOUBLE, inside, joins, listen, look, measure, middle, near, off, open, overlaps, press, rest, seat } from './page.ts';
+import { double, list, play, rounds, write } from '../demo/brackets.js';
+import { arrow, type Box, DOUBLE, inside, joins, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat } from './page.ts';
 
 type Data = ReturnType<typeof double>;
 
@@ -544,5 +544,198 @@ test.describe('B16: the look', () => {
         expect(await onScreen(page)).toHaveLength(14);
 
         await expect(page.locator(DOUBLE)).toHaveScreenshot('double-classic.png');
+    });
+});
+
+/** A double elimination cut to its top 24: one round left on the winners' side, four on the losers'. Unlinked, no match feeds another. */
+function top24(linked = true): Data {
+    let next = 0;
+    const player = () => ({ name: ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Zelda', 'Naruto', 'Ripley', 'Totoro'][next++ % 8] as string });
+    const won = (id: number) => (linked ? { name: 'to come', winnerOf: `${id}` } : player());
+    const lost = (id: number) => (linked ? { name: 'to come', loserOf: `${id}` } : player());
+    const round = (rank: number, section: string | undefined, first: number, count: number, sides: (at: number) => object[]) => ({
+        rank,
+        section,
+        title: `${section ?? 'Winners'} ${rank}`,
+        matches: Array.from({ length: count }, (_, at) => ({ id: `${first + at}`, sides: sides(at) })),
+    });
+    return [
+        round(1, undefined, 1, 4, () => [player(), player()]),
+        round(1, 'losers', 5, 8, () => [player(), player()]),
+        round(2, 'losers', 13, 4, (at) => [won(5 + 2 * at), won(6 + 2 * at)]),
+        round(3, 'losers', 17, 4, (at) => [lost(1 + at), won(13 + at)]),
+        round(4, 'losers', 21, 2, (at) => [won(17 + 2 * at), won(18 + 2 * at)]),
+    ] as unknown as Data;
+}
+
+/** Every level of the zoom, from the closest to the furthest. */
+async function levels(page: Page, tag = DOUBLE): Promise<{ on: string[]; width: number }[]> {
+    const see = async () => {
+        const { on, width } = await look(page, tag);
+        return { on: on.sort(), width };
+    };
+    for (let presses = 0; !(await off(page, 'in', tag)); presses++) {
+        expect(presses, 'in comes to an end').toBeLessThan(20);
+        await press(page, 'in', tag);
+    }
+    const seen = [await see()];
+    while (!(await off(page, 'out', tag))) {
+        expect(seen.length, 'out comes to an end').toBeLessThan(20);
+        await press(page, 'out', tag);
+        seen.push(await see());
+    }
+    return seen;
+}
+
+test.describe('B8: the levels of the zoom', () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+    for (const { name, data, width, height, attributes } of [
+        { name: '13 players', data: () => double(13), width: 1280, height: 800 },
+        { name: '13 players', data: () => double(13), width: 1440, height: 900 },
+        { name: 'a top 24', data: top24, width: 1280, height: 1000 },
+        { name: '24 players, whose two sides never show together,', data: () => double(24), width: 1280, height: 900, attributes: 'min-zoom="0.7"' },
+    ]) {
+        test(`B8: ${name} at ${width} x ${height}, each step out shows more matches, smaller by a tenth but for the first and the last`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await start(page, data(), attributes);
+
+            const seen = await levels(page);
+
+            const idle = seen.slice(1).flatMap((level, index) => {
+                const closer = seen[index] as (typeof seen)[number];
+                const isSmaller = index === 0 || index === seen.length - 2 || closer.width / level.width > 1.09;
+                return level.on.length > closer.on.length && isSmaller ? [] : [`${closer.on.length} at ${closer.width}, then ${level.on.length} at ${level.width}`];
+            });
+            expect(idle).toEqual([]);
+        });
+    }
+
+    test('B8: a top 24 opens on the level of its 4 winners matches, larger than 100 %', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 1000 });
+        await start(page, top24(false));
+        const opening = await look(page, DOUBLE);
+
+        const seen = await levels(page);
+
+        expect(opening.on.sort()).toEqual(['1', '2', '3', '4']);
+        expect(opening.width, 'larger than the 180 pixels of 100 %').toBeGreaterThan(200);
+        expect(seen.filter(({ on }) => on.length === 4).map(({ width }) => Math.round(width))).toEqual([Math.round(opening.width)]);
+    });
+
+    test('B8: the final is reached, even when it takes matches hardly smaller than 100 %', async ({ page }) => {
+        await page.setViewportSize({ width: 800, height: 900 });
+        await open(page, write(rounds(16)), SINGLE);
+
+        expect((await levels(page, SINGLE)).at(-1)?.on.length).toBe(15);
+    });
+
+    test('B8: back on a side that a closer step shows as well, in changes what shows', async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 900 });
+        await start(page, top24(false));
+        for (const way of ['side', 'out', 'side']) await press(page, way, DOUBLE);
+        const before = await onScreen(page);
+
+        await press(page, 'in', DOUBLE);
+
+        expect(before).toEqual(['1', '2', '3', '4']);
+        expect(await onScreen(page)).not.toEqual(before);
+    });
+
+    test('B8: a match that grows taller leaves the rounds on screen as they were', async ({ page }) => {
+        await page.setViewportSize({ width: 700, height: 800 });
+        await start(page, top24(false));
+        const count = () => page.locator(DOUBLE).evaluate((host) => host.shadowRoot?.querySelector<HTMLElement>('.board')?.style.getPropertyValue('--_count'));
+        const before = await count();
+
+        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await rest(page, DOUBLE);
+
+        expect(await count()).toBe(before);
+    });
+
+    test('B8: a result leaves the rounds the visitor chose as they were', async ({ page }) => {
+        await page.setViewportSize({ width: 800, height: 800 });
+        await start(page, double(13));
+        await press(page, 'out', DOUBLE);
+        const before = (await look(page, DOUBLE)).rounds;
+
+        await page
+            .locator('[data-match]')
+            .first()
+            .locator(':scope > :first-child')
+            .evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await rest(page, DOUBLE);
+
+        expect((await look(page, DOUBLE)).rounds).toBe(before);
+    });
+
+    test('B8: a press leads back from the furthest view of a side, although the other side has one more', async ({ page }) => {
+        await page.setViewportSize({ width: 930, height: 900 });
+        await start(page, double(13), 'min-zoom="0.7"');
+        const opening = await onScreen(page);
+        while (!(await off(page, 'out', DOUBLE))) await press(page, 'out', DOUBLE);
+        const furthest = await onScreen(page);
+
+        await page.locator(`${DOUBLE} [data-match="1"]`).click();
+        await rest(page, DOUBLE);
+
+        expect(furthest).not.toEqual(opening);
+        expect(await onScreen(page)).toEqual(opening);
+    });
+
+    test("B8: the losers' rounds written first change nothing to the opening", async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 900 });
+        await start(page, top24(false));
+        const { width } = await look(page, DOUBLE);
+
+        await start(page, top24(false).reverse());
+
+        expect((await look(page, DOUBLE)).width).toBeCloseTo(width, 0);
+    });
+
+    test('B8: links added to matches already there give the levels of a new drawing', async ({ page }) => {
+        await page.setViewportSize({ width: 1000, height: 900 });
+        const linked = double(8);
+        await start(page, linked);
+        const expected = (await levels(page)).map(({ on }) => on.length);
+        const html = await page.locator(DOUBLE).evaluate((host) => host.innerHTML);
+
+        await open(page, bracket(linked).replace(/ data-(winner|loser)-of="[^"]*"/g, ''), DOUBLE);
+        await page.locator(DOUBLE).evaluate((host, html) => {
+            const wanted = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-match] > *');
+            for (const [index, side] of [...host.querySelectorAll('[data-match] > *')].entries())
+                for (const { name, value } of wanted[index]?.attributes ?? []) if (name.endsWith('-of')) side.setAttribute(name, value);
+        }, html);
+        await rest(page, DOUBLE);
+
+        expect((await levels(page)).map(({ on }) => on.length)).toEqual(expected);
+    });
+
+    test('B8: with no match yet, a press inside the tag stays with the page', async ({ page }) => {
+        const { errors } = listen(page);
+        await open(page, `<${DOUBLE}><details><summary>Soon</summary>Tatooine</details></${DOUBLE}>`, DOUBLE);
+
+        await page.locator('summary').click();
+
+        await expect(page.locator('details')).toHaveAttribute('open');
+        expect(errors).toEqual([]);
+    });
+
+    test('B8: back from the furthest view, the side the visitor was on', async ({ page }) => {
+        const data = top24();
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await start(page, data);
+        await press(page, 'side', DOUBLE);
+        for (let presses = 0; !(await off(page, 'out', DOUBLE)); presses++) {
+            expect(presses, 'out comes to an end').toBeLessThan(20);
+            await press(page, 'out', DOUBLE);
+        }
+
+        await press(page, 'in', DOUBLE);
+
+        const on = await onScreen(page);
+        expect(on).not.toEqual([]);
+        expect(ids(losers(data))).toEqual(expect.arrayContaining(on));
     });
 });
