@@ -3,7 +3,7 @@ import type { Parts } from './parts.ts';
 import type { Theme } from './theme.ts';
 
 /** What the drawing can do for whoever asks: a button of the theme, or the page. */
-export type Go = 'in' | 'out' | 'side' | Way;
+export type Go = 'in' | 'out' | Way;
 
 const NAMED = ['in', 'out', 'left', 'right', 'up', 'down', 'back', 'forward'] as const;
 const label = (name: string): string => `label-${name}`;
@@ -32,7 +32,7 @@ export class Controls {
     readonly #parts: Parts;
     readonly #html: Theme['arrows'];
     readonly #answers: Answers;
-    readonly #buttons: readonly { readonly button: HTMLElement; readonly way: Go; readonly name: string | null }[];
+    readonly #buttons: readonly { readonly button: HTMLElement; readonly way: string; readonly name: string | null }[];
     #arrows: readonly { readonly button: HTMLElement; readonly arrow: Arrow }[] = [];
     /** A large bracket has dozens of arrows: the Tab key stops on those in sight only. */
     readonly #sight: IntersectionObserver;
@@ -47,8 +47,8 @@ export class Controls {
         frame.insertAdjacentHTML('beforebegin', above);
         frame.insertAdjacentHTML('afterend', below);
         const buttons = (frame.parentNode as ParentNode).querySelectorAll<HTMLElement>('[data-go]');
-        this.#buttons = [...buttons].map((button) => ({ button, way: button.dataset.go as Go, name: button.ariaLabel }));
-        for (const { button, way } of this.#buttons) button.addEventListener('click', () => answers.go(way));
+        this.#buttons = [...buttons].map((button) => ({ button, way: button.dataset.go ?? '', name: button.ariaLabel }));
+        for (const { button, way } of this.#buttons) button.addEventListener('click', () => answers.go(way as Go));
         const words = (frame.parentNode as ParentNode).querySelectorAll<HTMLElement>('[data-label]');
         this.#words = [...words].map((word) => ({ word, name: word.dataset.label ?? '', own: word.textContent }));
         this.#sight = new IntersectionObserver(
@@ -64,9 +64,9 @@ export class Controls {
         return [...NAMED, ...this.#words.map(({ name }) => name)].map(label);
     }
 
-    /** Whether each way leads somewhere. Not `disabled`, which would drop the keyboard's focus in the middle of a series. */
-    update(can: Readonly<Record<Go, boolean>>): void {
-        for (const { button, way } of this.#buttons) button.ariaDisabled = `${!can[way]}`;
+    /** Whether each way leads nowhere. Not `disabled`, which would drop the keyboard's focus in the middle of a series. */
+    update(leadsNowhere: (way: Go) => boolean): void {
+        for (const { button, way } of this.#buttons) button.ariaDisabled = `${leadsNowhere(way as Go)}`;
     }
 
     /** In the language of the page. */

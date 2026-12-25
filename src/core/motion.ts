@@ -15,11 +15,11 @@ interface Phase {
     readonly duration: number;
     readonly easing: string;
 }
-export type Kind = 'camera' | 'return' | 'held';
+export type Kind = 'camera' | 'round' | 'held';
 const PHASES: Readonly<Record<Kind, Phase>> = {
     /** The visitor steps back or closer, like a camera. */
     camera: { duration: 340, easing: 'cubic-bezier(.4, 0, .2, 1)' },
-    return: { duration: 260, easing: 'ease-in-out' },
+    round: { duration: 260, easing: 'ease-in-out' },
     held: { duration: 1000, easing: 'linear' },
 };
 const ENTER = 'cubic-bezier(.2, .7, .3, 1)';
@@ -55,11 +55,12 @@ export class Motion {
                 transformOrigin: '0 50%',
             });
             if (!start) this.#play(element, [{ opacity: 0 }, { opacity: 1 }], PHASES.camera);
-            else if (kind === 'return' && start.x !== end.x) {
-                // Lines spread and make room, then the matches of the round before come in along them.
-                const spread = { ...at(start, start.scale), easing: PHASES.return.easing };
-                const enter = { ...at({ x: start.x, y: end.y }, end.scale), easing: ENTER };
-                this.#play(element, [spread, enter, at(end, end.scale)], { duration: 2 * PHASES.return.duration, easing: 'linear' });
+            else if (kind === 'round' && start.x !== end.x) {
+                // Back, lines spread and make room, then the matches of the round before come in along them; onwards, that round leaves before the others close up.
+                const turn = start.x < end.x ? at({ x: start.x, y: end.y }, end.scale) : at({ x: end.x, y: start.y }, start.scale);
+                const spread = { ...at(start, start.scale), easing: PHASES.round.easing };
+                const enter = { ...turn, easing: ENTER };
+                this.#play(element, [spread, enter, at(end, end.scale)], { duration: 2 * PHASES.round.duration, easing: 'linear' });
             } else this.#play(element, [at(start, start.scale), at(end, end.scale)], PHASES[kind]);
         }
         const moves = this.#moves;

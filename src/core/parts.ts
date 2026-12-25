@@ -69,7 +69,7 @@ export class Parts {
 
     /** The height that the theme takes above and below the frame. */
     get around(): number {
-        return [...(this.frame.parentNode?.children ?? [])].reduce((sum, own) => (own === this.frame ? sum : sum + (tall(own) || 0)), 0);
+        return tall(this.frame.parentNode as Element) - tall(this.frame);
     }
 
     get head(): HTMLElement {

@@ -2,6 +2,7 @@ import {
     aside,
     define,
     forPlaces,
+    type Go,
     KladosElement,
     type Layout,
     type Line,
@@ -209,6 +210,15 @@ export class KladosDoubleClassic extends KladosElement {
     protected override readonly drawing = 'double-classic';
     protected override readonly theme: Theme = classic;
     protected override readonly sections: readonly string[] = ['losers'];
+
+    /** `'side'`: to the other side of the bracket. */
+    override go(way: Go | 'side'): void {
+        super.go(way as Go);
+    }
+
+    protected override lead(way: Go | 'side'): (() => void) | undefined {
+        return way === 'side' ? this.cross() : super.lead(way);
+    }
 
     protected override layout(screen: Screen): Layout {
         const { first, count, columns, end } = screen;
