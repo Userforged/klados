@@ -174,6 +174,78 @@ export function rounds(players, { third = false } = {}) {
     );
 }
 
+const meet = (matches, section, round, a, b) => {
+    if (!a || !b) return { w: a ?? b, l: null };
+    const match = { id: `${matches.length + 1}`, section, round, sides: [a, b] };
+    matches.push(match);
+    return { w: { m: match, r: 'winner' }, l: { m: match, r: 'loser' } };
+};
+
+const ranked = (matches, section) =>
+    [...new Set(matches.filter((match) => match.section === section).map((match) => match.round))]
+        .sort((a, b) => a - b)
+        .map((rank) => ({ rank, matches: matches.filter((match) => match.section === section && match.round === rank) }));
+
+const FINALS = ['Final', 'Semi-Final', 'Quarter-Final'];
+
+const titled = (rounds, prefix) => rounds.map(({ rank, matches }, index) => ({ rank, matches, title: `${prefix} ${FINALS[rounds.length - index - 1] ?? `Round ${index + 1}`}` }));
+
+const shape = ({ seed, m, r }) => (seed ? { name: name(seed) } : { name: 'to come', [r === 'winner' ? 'winnerOf' : 'loserOf']: `${m.id}` });
+
+/** Byes are not written: a player without an opponent keeps the origin he had. */
+export function double(players, { second = false } = {}) {
+    const matches = [];
+    const k = Math.ceil(Math.log2(players));
+    let field = seeds(2 ** k).map((seed) => (seed <= players ? { seed } : null));
+    const drops = [];
+    for (let round = 1; round <= k; round++) {
+        const next = [];
+        const lost = [];
+        for (let i = 0; i < field.length; i += 2) {
+            const { w, l } = meet(matches, 'winners', round, field[i], field[i + 1]);
+            next.push(w);
+            lost.push(l);
+        }
+        field = next;
+        drops.push(lost);
+    }
+    const pair = (list, round) => {
+        const next = [];
+        for (let i = 0; i < list.length; i += 2) next.push(meet(matches, 'losers', round, list[i], list[i + 1]).w);
+        return next;
+    };
+    let low = [];
+    if (players > 2) {
+        low = pair(drops[0], 1);
+        for (let r = 2; r <= k; r++) {
+            const down = r % 2 ? drops[r - 1] : [...drops[r - 1]].reverse();
+            low = low.map((p, i) => meet(matches, 'losers', 2 * r - 2, down[i], p).w);
+            if (r < k) low = pair(low, 2 * r - 1);
+        }
+    }
+    const grand = meet(matches, 'winners', k + 1, field[0], players > 2 ? low[0] : drops[0][0]);
+    if (second) meet(matches, 'winners', k + 2, grand.w, grand.l);
+
+    const winners = ranked(matches, 'winners');
+    const finals = winners
+        .filter(({ rank }) => rank > k)
+        .map(({ rank, matches: played }) => ({ rank, matches: played, title: rank === k + 1 ? 'Grand Final' : 'Grand Final Reset' }));
+    const rounds = [
+        ...titled(
+            winners.filter(({ rank }) => rank <= k),
+            'Winners',
+        ),
+        ...finals,
+        ...titled(ranked(matches, 'losers'), 'Losers').map((round) => ({ ...round, section: 'losers' })),
+    ];
+    return rounds.map(({ rank, title, section, matches: played }) => ({
+        rank,
+        section,
+        title,
+        matches: played.map(({ id, sides }) => ({ id, sides: sides.map(shape) })),
+    }));
+}
+
 const place = (where, text) => (text === undefined ? '' : ` <span data-place="${where}">${escapeHtml(text)}</span> `);
 
 const attribute = (name, value) => (value === undefined ? '' : ` data-${name}="${escapeHtml(value)}"`);
@@ -186,7 +258,20 @@ const match = ({ id, sides, left, right }) => `<li${attribute('match', id)}>${si
 const round = ({ rank, title, section, matches }) =>
     `<li${attribute('round', rank)}${attribute('section', section)}>${title === undefined ? '' : `<h3>${escapeHtml(title)}</h3>`}<ol>${matches.map(match).join('')}</ol></li>`;
 
+/** This match has its result: 2 to 1 for its first side, whose name goes on to the next matches. */
+export const play = (data, id) => {
+    const all = data.flatMap(({ matches }) => matches);
+    const [won, lost] = all.find((match) => match.id === id).sides;
+    won.winner = true;
+    won.right = '2';
+    lost.right = '1';
+    for (const side of all.flatMap(({ sides }) => sides)) {
+        if (side.winnerOf === id) side.name = won.name;
+        if (side.loserOf === id) side.name = lost.name;
+    }
+};
+
 /** What a page writes inside the tag. */
 export const list = (data) => `<ol>${data.map(round).join('')}</ol>`;
 
-export const write = (data, attributes = '') => `<klados-single-bracket${attributes && ` ${attributes}`}>${list(data)}</klados-single-bracket>`;
+export const write = (data, attributes = '', tag = 'klados-single-bracket') => `<${tag}${attributes && ` ${attributes}`}>${list(data)}</${tag}>`;

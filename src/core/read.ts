@@ -18,6 +18,8 @@ export interface Match {
 
 export interface Round {
     readonly rank: number;
+    /** The side of the bracket it belongs to; none for the winners' side, or for the only one. */
+    readonly section: string | undefined;
     readonly title: HTMLElement | undefined;
     readonly matches: Match[];
     column: number;
@@ -26,6 +28,9 @@ export interface Round {
 export interface Reading {
     readonly matches: readonly Match[];
     readonly rounds: readonly Round[];
+    /** How many columns each side of the bracket has, by its section. */
+    readonly sides: ReadonlyMap<string | undefined, number>;
+    /** Those of the longest one. */
     readonly columns: number;
 }
 
@@ -39,24 +44,29 @@ const TITLE = `:is(${HEADINGS}):not([data-match], [data-match] *)`;
 export function read(root: HTMLElement, sections: readonly string[], faults: Set<string>): Reading {
     const byElement = readRounds(root, sections, faults);
     const rounds = [...byElement.values()];
-    const ranks = [...new Set(rounds.map(({ rank }) => rank))].sort((a, b) => a - b);
-    for (const round of rounds) round.column = ranks.indexOf(round.rank);
+    const sides = new Map<string | undefined, number>();
+    for (const [section, own] of Map.groupBy(rounds, ({ section: name }) => name)) {
+        const ranks = [...new Set(own.map(({ rank }) => rank))].sort((a, b) => a - b);
+        for (const round of own) round.column = ranks.indexOf(round.rank);
+        sides.set(section, ranks.length);
+    }
     const matches = readMatches(root, byElement, faults);
     link(matches, faults);
-    return { matches, rounds, columns: ranks.length };
+    return { matches, rounds, sides, columns: Math.max(0, ...sides.values()) };
 }
 
 function readRounds(root: HTMLElement, sections: readonly string[], faults: Set<string>): Map<Element, Round> {
     const rounds = new Map<Element, Round>();
     for (const element of root.querySelectorAll<HTMLElement>('[data-round]')) {
         const { round: rank = '', section } = element.dataset;
-        if (section !== undefined && !sections.includes(section)) faults.add(`data-section="${section}" on round "${rank}" means nothing here, it is ignored`);
+        const known = section !== undefined && sections.includes(section);
+        if (section !== undefined && !known) faults.add(`data-section="${section}" on round "${rank}" means nothing here, it is ignored`);
         if (!/^[1-9]\d*$/.test(rank)) {
             faults.add(`data-round="${rank}" is not a whole number from 1, the round is left below the drawing`);
             continue;
         }
         const title = element.querySelector<HTMLElement>(TITLE) ?? undefined;
-        rounds.set(element, { rank: Number(rank), title, matches: [], column: 0 });
+        rounds.set(element, { rank: Number(rank), section: known ? section : undefined, title, matches: [], column: 0 });
     }
     return rounds;
 }
@@ -90,7 +100,9 @@ function link(matches: readonly Match[], faults: Set<string>): void {
             const from = byId.get(id);
             if (!from) continue;
             const result = `in match "${name}", the ${side.lost ? 'loser' : 'winner'} of match "${id}"`;
-            if (from.column >= match.column) faults.add(`${result} plays in the same round or an earlier one, the link is ignored`);
+            const crosses = from.round.section !== match.round.section;
+            if (crosses && !side.lost && match.round.section) faults.add(`${result} plays on the other side, the link is ignored`);
+            else if (!crosses && from.column >= match.column) faults.add(`${result} plays in the same round or an earlier one, the link is ignored`);
             else if (side.lost ? losers.has(from) : from.next) faults.add(`${result} is named twice, the second link is ignored`);
             else {
                 side.from = from;
