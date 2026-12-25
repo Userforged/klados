@@ -4,7 +4,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** Two drawings work in this repository, read from left to right, with their zoom, their arrows and their movements: `<klados-single-bracket>`, a single elimination, and `<klados-double-bracket>`, a double elimination. Nothing is on npm yet.
+> **Status: in development.** Two drawings work in this repository, read from left to right, with their zoom, their arrows and their movements: `<klados-single-classic>`, a single elimination, and `<klados-double-classic>`, a double elimination. Nothing is on npm yet.
 
 **[See it live](https://userforged.github.io/klados/)**: every kind of bracket these drawings can show, with the latest code of this repository.
 
@@ -22,7 +22,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 ## The HTML
 
 ```html
-<klados-single-bracket aria-label="Pool A">
+<klados-single-classic aria-label="Pool A">
   <ol>
     <li data-round="1">
       <h3>Semi-finals</h3>
@@ -44,7 +44,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
       </ol>
     </li>
   </ol>
-</klados-single-bracket>
+</klados-single-classic>
 ```
 
 What each attribute means, the match for third place, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
@@ -54,7 +54,7 @@ What each attribute means, the match for third place, the wrong cases, live upda
 Your matches are your elements: style them with your own CSS. The drawing has a few settings of its own, as custom properties:
 
 ```css
-klados-single-bracket {
+klados-single-classic {
   --klados-line-color: teal;
   --klados-line-radius: 0.5rem;
   --klados-match-width: 14rem;

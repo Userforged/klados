@@ -179,7 +179,7 @@ test.describe('B2: the look', () => {
 
         await open(page, write(bracket));
 
-        await expect(page.locator(TAG)).toHaveScreenshot('single-bracket.png');
+        await expect(page.locator(TAG)).toHaveScreenshot('single-classic.png');
     });
 });
 
@@ -1405,7 +1405,7 @@ test.describe('B12: faults that must not come back', () => {
                 .map(({ id, left, right, top, bottom }) => `${id}: ${[left, right, top, bottom].map((edge) => edge.toFixed(0)).join(' ')}`);
 
         test('B12c: the stylesheet of the drawing arrives after the script', async ({ page }) => {
-            const link = '<link rel="stylesheet" href="/dist/single/bracket.css">';
+            const link = '<link rel="stylesheet" href="/dist/single/classic.css">';
             await page.route('**/bare.html*', (route) =>
                 route.fulfill({
                     contentType: 'text/html',
@@ -1418,7 +1418,7 @@ test.describe('B12: faults that must not come back', () => {
             await page.goto('/bare.html');
             await draw(page);
 
-            await page.addStyleTag({ url: '/dist/single/bracket.css' });
+            await page.addStyleTag({ url: '/dist/single/classic.css' });
             await rest(page);
 
             expect(await drawn(page)).toEqual(expected);
@@ -1657,8 +1657,8 @@ test.describe('B15: corrections of the review', () => {
             });
             if (!aims) {
                 await page.evaluate(async (url) => {
-                    const { KladosSingleBracket } = await import(url);
-                    delete new KladosSingleBracket().theme.farPress; // one object, shared by every drawing of the page
+                    const { KladosSingleClassic } = await import(url);
+                    delete new KladosSingleClassic().theme.farPress; // one object, shared by every drawing of the page
                 }, MODULE);
             }
             await draw(page);

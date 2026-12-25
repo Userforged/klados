@@ -2,7 +2,7 @@
 
 What your page writes, what Klados does with it, what each side may count on. It is written for whoever produces the HTML: a server template, a framework component, or a person.
 
-Status: `<klados-single-bracket>` and `<klados-double-bracket>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
+Status: `<klados-single-classic>` and `<klados-double-classic>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
 
 ## 1. Who does what
 
@@ -18,17 +18,17 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 ## 2. The tag
 
-`<klados-<format>-<view>[-<theme>]>`, one tag per drawing: the format says who meets whom, the view how the matches are arranged, the theme how it looks and which buttons it offers.
+`<klados-<format>-<drawing>>`, one tag per drawing: the format says who meets whom, the drawing how the matches are arranged, how it looks and which buttons it offers. `classic` is the ordinary drawing of a format, the one to take when in doubt.
 
 | Tag | State |
 |---|---|
-| `<klados-single-bracket>` | now: single elimination, from left to right |
-| `<klados-double-bracket>` | now: double elimination, winners above, losers below, from left to right |
+| `<klados-single-classic>` | now: single elimination, from left to right |
+| `<klados-double-classic>` | now: double elimination, winners above, losers below, from left to right |
 
 - Give it an `aria-label` that names the bracket; Klados sets the role that goes with it.
 - `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them, zooms and scrolls.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
-- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-bracket>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
+- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
 ### The moves
 
@@ -79,7 +79,7 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
 **A match that opens a page** is a link that carries `data-match` itself: `<li><a data-match="5" href="/match/5"><p>Goku</p><p>Batman</p></a></li>`. The whole box can be pressed, with the keyboard too; where a press in the furthest view zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
 
 ```html
-<klados-single-bracket aria-label="Pool A">
+<klados-single-classic aria-label="Pool A">
   <ol>
     <li data-round="1">
       <h3>Semi-finals</h3>
@@ -104,7 +104,7 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
       </ol>
     </li>
   </ol>
-</klados-single-bracket>
+</klados-single-classic>
 ```
 
 ## 4. The rules of a bracket
@@ -172,7 +172,7 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
-- **The zoom goes by rounds.** The drawing opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds counted one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest view, pressing a spot may lead back there at 100 %: the theme chooses, those of `<klados-single-bracket>` and `<klados-double-bracket>` do.
+- **The zoom goes by rounds.** The drawing opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds counted one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest view, pressing a spot may lead back there at 100 %: the drawing chooses, `<klados-single-classic>` and `<klados-double-classic>` do.
 - **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds the drawing opens on, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the drawing scrolls.
 - `display` on the tag may be `block`, `flex` or `none`: the drawing is the same, or hidden.
 - The drawing scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
@@ -189,12 +189,12 @@ One module and one stylesheet per drawing, on npm once published:
 
 | File | Import |
 |---|---|
-| the single elimination | `@userforged/klados/dist/single/bracket.js` |
-| its CSS | `@userforged/klados/dist/single/bracket.css` |
-| the double elimination | `@userforged/klados/dist/double/bracket.js` |
-| its CSS | `@userforged/klados/dist/double/bracket.css` |
+| the single elimination | `@userforged/klados/dist/single/classic.js` |
+| its CSS | `@userforged/klados/dist/single/classic.css` |
+| the double elimination | `@userforged/klados/dist/double/classic.js` |
+| its CSS | `@userforged/klados/dist/double/classic.css` |
 
-Every drawing follows the same pattern: `dist/<format>/<view>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
+Every drawing follows the same pattern: `dist/<format>/<drawing>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
 
 - One shared file, `dist/core.js`, comes with each drawing: the module imports it by itself. If you host the files, keep the folders as they are.
 - Load only the drawing shown. Importing the module declares the tag; there is nothing to start.

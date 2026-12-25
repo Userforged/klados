@@ -1,4 +1,19 @@
-import { aside, define, KladosElement, type Layout, type Line, type Match, type Pen, type Place, type Point, type Screen, type Sector, type Spot, type Theme } from '../core.ts';
+import {
+    aside,
+    define,
+    forPlaces,
+    KladosElement,
+    type Layout,
+    type Line,
+    type Match,
+    type Pen,
+    type Place,
+    type Point,
+    type Screen,
+    type Sector,
+    type Spot,
+    type Theme,
+} from '../core.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */
@@ -11,11 +26,6 @@ export interface Rows {
 
 /** The next match on the same side of the bracket: the losers' final leads to the grand final without a line. */
 const after = ({ next, round }: Match): Match | undefined => (next?.round.section === round.section ? next : undefined);
-
-/** Third place, fifth place…: both sides lost, or come from such a match. */
-export function forPlaces({ sides, round }: Match): boolean {
-    return round.section === undefined && sides.length === 2 && sides.every(({ from, lost }) => lost || (from && forPlaces(from)));
-}
 
 type View = Pick<Screen, 'matches' | 'first' | 'count'>;
 
@@ -195,8 +205,8 @@ function stack(screen: Screen, sections: readonly (string | undefined)[]): reado
     });
 }
 
-export class KladosDoubleBracket extends KladosElement {
-    protected override readonly view = 'double-bracket';
+export class KladosDoubleClassic extends KladosElement {
+    protected override readonly drawing = 'double-classic';
     protected override readonly theme: Theme = classic;
     protected override readonly sections: readonly string[] = ['losers'];
 
@@ -288,8 +298,8 @@ export class KladosDoubleBracket extends KladosElement {
 
 declare global {
     interface HTMLElementTagNameMap {
-        'klados-double-bracket': KladosDoubleBracket;
+        'klados-double-classic': KladosDoubleClassic;
     }
 }
 
-define('klados-double-bracket', KladosDoubleBracket);
+define('klados-double-classic', KladosDoubleClassic);

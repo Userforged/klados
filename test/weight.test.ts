@@ -12,13 +12,13 @@ test('B6: the engine weighs at most 14.75 kB gzipped', () => {
 });
 
 test('B6: the single drawing alone weighs at most 2.5 kB gzipped', () => {
-    const bytes = weight('single/bracket.js');
+    const bytes = weight('single/classic.js');
 
     assert.ok(bytes <= 2500, `${bytes} bytes`);
 });
 
 test('B6: the double drawing alone weighs at most 3 kB gzipped', () => {
-    const bytes = weight('double/bracket.js');
+    const bytes = weight('double/classic.js');
 
     assert.ok(bytes <= 3000, `${bytes} bytes`);
 });

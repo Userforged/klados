@@ -1,27 +1,17 @@
 @import "../core.css";
 
 @layer klados {
-    :state(double-bracket) {
-        /* A round with no match still opens, so that its title reaches its column. */
-        :is(:has([data-match]), [data-round], [data-round] :has(h1, h2, h3, h4, h5, h6)):not([data-match], [data-match] *) {
-            /* biome-ignore lint/suspicious/useBaseline: every browser has it, but for elements that take the focus, which a wrapper does not. */
-            display: contents !important;
-        }
-
+    :state(single-classic) {
         /* Whatever has no place of its own, a match left out included, flows below the rows. */
         :not(:has([data-match]), [data-match] *) {
             grid-column: var(--_on-screen);
         }
 
         [data-match] {
-            position: relative !important;
-            inset: auto !important;
-            box-sizing: border-box !important;
             min-inline-size: var(--_width) !important;
             max-inline-size: var(--_width);
             margin: calc(var(--_match-gap) / 2) 0 !important;
             align-self: center;
-            list-style: none;
         }
         [data-round] :is(h1, h2, h3, h4, h5, h6):not([data-match] *) {
             position: sticky !important;

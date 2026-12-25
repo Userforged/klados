@@ -1,9 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
-export const SINGLE = 'klados-single-bracket';
-export const DOUBLE = 'klados-double-bracket';
+export const SINGLE = 'klados-single-classic';
+export const DOUBLE = 'klados-double-classic';
 
-export const dist = (tag: string, extension: 'css' | 'js'): string => `/dist/${tag.split('-')[1]}/bracket.${extension}`;
+export const dist = (tag: string, extension: 'css' | 'js'): string => `/dist/${tag.split('-').slice(1).join('/')}.${extension}`;
 
 export interface Box {
     left: number;

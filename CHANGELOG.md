@@ -6,8 +6,8 @@ What changes for the users of `@userforged/klados`. While the version is 0.x, a 
 
 First version, not on npm yet.
 
-- `<klados-single-bracket>`: a single elimination, from left to right, drawn from the matches in your HTML. Late entries, a cut bracket, matches for third place and beyond are drawn too.
-- `<klados-double-bracket>`: a double elimination, winners above, losers below, each side with its own rounds and titles. The grand final, and its second match if you write one, stand right after the winners' final. The drawing shows one side at a time until the whole bracket holds; a button leads to the other side, and so does `go('side')`.
+- `<klados-single-classic>`: a single elimination, from left to right, drawn from the matches in your HTML. Late entries, a cut bracket, matches for third place and beyond are drawn too.
+- `<klados-double-classic>`: a double elimination, winners above, losers below, each side with its own rounds and titles. The grand final, and its second match if you write one, stand right after the winners' final. The drawing shows one side at a time until the whole bracket holds; a button leads to the other side, and so does `go('side')`.
 - Lines from each match to the one its winner plays next.
 - A match box with places for a flag, a score and a team, and a colour for the winner; or your own box, with `box="own"`.
 - The drawing opens with each match at the size you gave it, on as many rounds as hold, and scrolls by whole groups, with a finger, a wheel or the keyboard. An edge lights up when nothing remains that way.

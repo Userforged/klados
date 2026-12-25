@@ -10,9 +10,9 @@ Klados places the matches of a tournament and draws the lines between them, from
 
 Update this section when it stops being true.
 
-- There: the engine and two drawings, `<klados-single-bracket>` and `<klados-double-bracket>`: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page.
+- There: the engine and two drawings, `<klados-single-classic>` and `<klados-double-classic>`: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page.
 - Not there: npm release, React component.
-- Order of work: 1. the single elimination as a circle, which also settles what belongs to the engine and what to the drawings, and the names of the files and tags; 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: round robin, Swiss, other drawings (mirrored to the centre, top-down, bottom-up…), a React wrapper.
+- Order of work: 1. the single elimination as a circle; 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: round robin, Swiss, other drawings (mirrored to the centre, top-down, bottom-up…), a React wrapper.
 - `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each on a machine of its own.
 - The look of a new drawing is chosen on images attached to its issue.
 
@@ -29,13 +29,13 @@ Update this section when it stops being true.
 
 ## Shape of the code
 
-Two floors: the engine, and the drawings, which hold a view and a theme. The engine knows no drawing, and no drawing knows another: that two of them look alike is a coincidence, not a debt, and a fix made in two files is fine. A page loads the engine and one drawing.
+Two floors: the engine, and the drawings, which hold an arrangement and a theme. The engine knows no drawing, and no drawing knows another: that two of them look alike is a coincidence, not a debt, and a fix made in two files is fine. A page loads the engine and one drawing.
 
 | Part | Decides | Where |
 |---|---|---|
-| Engine | reading the page, the rounds on screen, zoom, scroll, movements, edges, match box, font | `src/core.ts`, `src/core/`, `src/core.css` |
-| View, in a drawing | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/bracket.ts`, `src/<format>/bracket.css` |
-| Theme, in a drawing | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest view does | `classic` in each `bracket.ts`; what one may bring: `src/core/theme.ts` |
+| Engine | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, match box, font | `src/core.ts`, `src/core/`, `src/core.css` |
+| Arrangement, in a drawing | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<drawing>.ts`, `src/<format>/<drawing>.css` |
+| Theme, in a drawing | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest view does | `classic` in each `classic.ts`; what one may bring: `src/core/theme.ts` |
 
 The look of the match box, the font and the lit edge stay in the engine until a second theme redraws one of them (`REFACTOR-WHEN` in `src/core/theme.ts`).
 
@@ -55,25 +55,25 @@ src/core/scroll.ts         one direction of the scroll: where it is, when it res
 src/core/watch.ts          the observers: when to redraw
 src/core/gestures.ts       finger, wheel, keys; the edge they push past
 src/core/pinch.ts          two fingers
-src/core.css               on the page's elements: the match box, matches off screen
-src/<format>/<view>.ts     one drawing: its rows, its theme, its answers to the engine, its registration
-src/<format>/<view>.css    starts with @import "../core.css"; opened wrappers, centring, titles, leftovers
+src/core.css               on the page's elements: opened wrappers, the base of a match, the match box, matches off screen
+src/<format>/<drawing>.ts  one drawing: its rows, its theme, its answers to the engine, its registration
+src/<format>/<drawing>.css starts with @import "../core.css"; width of a match, centring, titles, leftovers
 demo/                      demo page; brackets.js writes brackets of any size for it and for the tests
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
 ```
 
-- Tag, source and import share their words: `klados-single-bracket`, `src/single/bracket.ts`, `@userforged/klados/dist/single/bracket.js`. A second theme of a view adds a third word to the tag.
+- Tag, source and import share their words: `klados-single-classic`, `src/single/classic.ts`, `@userforged/klados/dist/single/classic.js`. Another look of the same arrangement is another drawing, with a word of its own; `classic` is the ordinary one of a format.
 - A drawing extends `KladosElement` and answers:
-  - `view`: its name, which its stylesheet waits for: `:state(single-bracket)`, never the tag, or another theme under another tag would lose its places.
+  - `drawing`: its name, which its stylesheet waits for: `:state(single-classic)`, never the tag, or a page that extends the class under its own tag would lose its places.
   - `theme`: none by default, hence square lines and no button.
   - `sections`: the words of `data-section` it knows, none by default.
   - `layout(screen)`: CSS declarations, for the board, the whole drawing, each match and title shown, and for each side of the bracket on screen (`sectors`, one or two) the band behind its titles and its groups. A match it leaves out is hidden. With them, `groupOf` (the side and the group a match stands in) and `spot` (its left end, halfway up, in pixels and by arithmetic; that of a round already passed is the end of its line, where a movement begins or ends).
   - `lines(screen, at, pen)`: the points of each line, from where `at()` says a match shows, at rest as during a movement.
 - A theme is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest view, a press zooms back to 100 % on that spot; the engine does it, the theme only asks). `<button data-go="down" aria-label="Further down">` is enough: the engine wires the action, puts the page's `label-…` in place of the name and sets `aria-disabled` when it leads nowhere. A word shown on a button goes in `<span data-label="losers">Losers</span>`: `label-losers` replaces it, as text. `.all[data-side]` tells the theme which side is on screen. That HTML comes from the theme's code, never from the page.
 - The engine never knows a row: it sets marks where the drawing says a group stands, and measures them. A drawing never scrolls, animates nor listens to a gesture.
-- What places the matches is a pure function (`rows()` in each `bracket.ts`), without DOM: that is what lets Node test it.
-- `core.ts` is public: third parties build drawings on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match) and the types of what a drawing receives and answers. Keep it small, a change there is a breaking change.
+- What places the matches is a pure function (`rows()` in each `classic.ts`), without DOM: that is what lets Node test it.
+- `core.ts` is public: third parties build drawings on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match), `forPlaces()` (whether a match is for third place or beyond) and the types of what a drawing receives and answers. Keep it small, a change there is a breaking change.
 
 ### Placing an elimination tree
 
@@ -99,7 +99,7 @@ For the double elimination:
 - **Observers**: the one on the content ignores `style` and `hidden` on anything but matches and titles, and drops its own records at the end of a redraw (`takeRecords()`), or Klados reacts to itself. The one on sizes ignores a size the last drawing left, and redraws at the next frame, or Safari reports a loop to the site.
 - **Sizes against content**: once drawn, the tag has `contain: inline-size`, or it widens a flexible container. At zero width (closed tab) nothing is drawn; the size that comes back starts it.
 - **Measuring**: sizes come from `getComputedStyle`, which no `zoom`, no movement and no page that scales the drawing (a dialog that grows) changes. Only « where does it show » reads `getBoundingClientRect`, in `Parts.where()`, which divides by the computed width to find the scale. A computed size leaves the padding and border out when the page sets `box-sizing: content-box`: titles are therefore forced to `border-box`, and `watch.ts` compares padding and border too.
-- **The levels of the zoom** (`zoom.ts`): for each number of rounds, the largest scale at which they hold in the width and one group at least in the height. The opening is the most rounds that hold at 100 %; then one round more at a time down to 50 %, then the furthest, at 10 % or `min-zoom` at least. They are found by laying each one out, and measured again once scaled: borders do not shrink, and browsers round each row. They are found again when the width of the tag, its height, that of a match, a gap, `min-zoom` or the number of rounds or matches changes, or when the drawing's own stylesheet arrives late (the least width it gives a match tells it; `position` does not, a match that leaves the screen changes it); when only a match or a title changes size, as with a result, the opening keeps its rounds.
+- **The levels of the zoom** (`zoom.ts`): for each number of rounds, the largest scale at which they hold in the width and one group at least in the height. The opening is the most rounds that hold at 100 %; then one round more at a time down to 50 %, then the furthest, at 10 % or `min-zoom` at least. They are found by laying each one out, and measured again once scaled: borders do not shrink, and browsers round each row. They are found again when the width of the tag, its height, that of a match, a gap, `min-zoom` or the number of rounds or matches changes, or when the drawing's own stylesheet arrives late (the least width it gives a match tells it, hence it stays in the drawing's stylesheet; `position` does not, a match that leaves the screen changes it); when only a match or a title changes size, as with a result, the opening keeps its rounds.
 - **One side at a time**: until the whole bracket holds, the frame shows one side of a double elimination, whole groups only. `zoom.ts` measures where the scroll rests (`stops`, a list, and for each of the `sides` its first and its last) and leaves enough room after the last group of the first for the second to fill the frame. The rounds counted one by one are those of the first side; past them comes the furthest level (`far`).
 - **Sideways, each side has its own end**: `Screen.columns` is that of the side the visitor is on. Reaching the other side redraws only when it has another number of columns (`#turnSide()`), and at rest only: a redraw would stop a scroll halfway. A scroll that rests under a turning wheel or during a movement says nothing, so `#turnSide()` is asked again once they end. The visitor's place is a side and a rank, never a rank alone: a side may have titles and no match.
 - **Rounded rows**: browsers round each row of a scaled grid. What they leave of the drawing's height is cut off, or Firefox scrolls past the last group (1,024 players); the height is never enlarged, or Chromium cuts a match (128 players).
@@ -131,7 +131,7 @@ Known limits:
 
 ### Adding a drawing
 
-1. `src/<format>/<view>.ts`, which starts from a copy of the closest drawing if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
+1. `src/<format>/<drawing>.ts`, which starts from a copy of the closest drawing if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
 2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its brackets on the demo page, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
 `package.json` does not change: the export patterns cover new files. Keep exactly one folder between `dist/` and the drawing, or `sideEffects` misses it and bundlers drop the import.
@@ -172,7 +172,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - The engine ships as one file: the build joins `src/core.ts` and what it imports into `dist/core.js`, then deletes `dist/core/*.js`. A drawing imports `../core.ts` only: an import from `../core/` works in the tests on the source and is a dead link once built.
 - `minify.js` minifies what `tsc` and `esbuild` wrote: the CSS and the HTML found in the JavaScript first, then the JavaScript, with `oxc`. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
 - Between source files, import by relative path with the `.ts` extension. Importing `@userforged/klados/…` from inside the package breaks the plain script tag.
-- Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<view>.css`: the layout of `dist/` is public.
+- Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<drawing>.css`: the layout of `dist/` is public.
 - The modules must load in Node: extend `globalThis.HTMLElement ?? class {}`, touch no browser global at import time without a guard.
 
 ## Release

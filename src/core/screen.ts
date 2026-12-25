@@ -69,8 +69,8 @@ const shared = globalThis.CSSStyleSheet && styled(css);
 const Base: typeof HTMLElement = globalThis.HTMLElement ?? class {};
 
 export abstract class KladosElement extends Base {
-    /** The name of the view, for its stylesheet: `:state(single-bracket)`, whatever tag wears it. */
-    protected abstract readonly view: string;
+    /** The name of the drawing, for its stylesheet: `:state(single-classic)`, whatever tag wears it. */
+    protected abstract readonly drawing: string;
     protected readonly theme: Theme = {};
     /** The words of `data-section` that mean something to this drawing. */
     protected readonly sections: readonly string[] = [];
@@ -218,7 +218,7 @@ export abstract class KladosElement extends Base {
             }
             const first =
                 column ?? Math.min(reading.columns, ...reading.rounds.filter(({ rank, section }) => section === this.#section && rank >= this.#rank).map(({ column: own }) => own));
-            for (const state of ['drawn', this.view]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
+            for (const state of ['drawn', this.drawing]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
             const { room } = this.#parts;
             const from = this.#section;
             const { section } = (wanted && reading.matches.find(({ element }) => element.dataset.match === wanted)?.round) || this.#anchor;

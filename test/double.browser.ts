@@ -543,6 +543,6 @@ test.describe('B16: the look', () => {
         await start(page, data, 'style="height: 800px"');
         expect(await onScreen(page)).toHaveLength(14);
 
-        await expect(page.locator(DOUBLE)).toHaveScreenshot('double-bracket.png');
+        await expect(page.locator(DOUBLE)).toHaveScreenshot('double-classic.png');
     });
 });
