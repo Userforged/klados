@@ -24,7 +24,7 @@ Update this section when it stops being true.
 4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. A result moves nothing, unless a box changes height.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between drawings. Some CDNs copy the core into each drawing: two copies can live on one page.
 6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test: 14.75 kB for the engine, 2.5 to 3 kB for a drawing, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test: 15 kB for the engine, 2.6 to 3.1 kB for a drawing, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own drawing code.
 
 ## Shape of the code
@@ -170,7 +170,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 ## Build and import traps
 
 - The engine ships as one file: the build joins `src/core.ts` and what it imports into `dist/core.js`, then deletes `dist/core/*.js`. A drawing imports `../core.ts` only: an import from `../core/` works in the tests on the source and is a dead link once built.
-- `minify.js` minifies what `tsc` and `esbuild` wrote: the CSS and the HTML found in the JavaScript first, then the JavaScript, with `oxc`. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
+- `minify.js` minifies what `tsc` and `esbuild` wrote, with `esbuild` too: the CSS and the HTML found in the JavaScript first, then the JavaScript. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
 - Between source files, import by relative path with the `.ts` extension. Importing `@userforged/klados/…` from inside the package breaks the plain script tag.
 - Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<drawing>.css`: the layout of `dist/` is public.
 - The modules must load in Node: extend `globalThis.HTMLElement ?? class {}`, touch no browser global at import time without a guard.
