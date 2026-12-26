@@ -13,7 +13,7 @@ Update this section when it stops being true.
 - There: the engine and two views, `<klados-single-bracket>` and `<klados-double-bracket>`: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page.
 - Not there: npm release, React component.
 - Order of work: 1. the single elimination as a circle, which also settles what belongs to the engine and what to the views, and the names of the files and tags; 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: round robin, Swiss, other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
-- `main` is meant to take only pull requests whose `check` job is green.
+- `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each on a machine of its own.
 - The look of a new view is chosen on images attached to its issue.
 
 ## Rules
@@ -150,7 +150,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - Rootless Docker: no `-u` flag, the container's root is already you. With ordinary Docker, the files it creates belong to root.
 - Build before `npm test` and before the demo: weight, browsers, `publint` and the demo page read `dist/`. Geometry alone needs no build: `node --test test/rows.test.ts`.
 - `main` is built and put online at each merge, with the demo page: <https://userforged.github.io/klados/>.
-- When a browser test fails in CI, the run keeps its images: artifact `test-results`.
+- When a browser test fails in CI, the run keeps its images: one artifact per browser, `test-results-Chrome` for instance.
 - `npm run lint` only checks; `npx biome check --write` fixes. `tsc` covers `src/` only: a type error in a test goes unnoticed.
 - `@playwright/test` and the image tag in the workflow carry the same version: change both together. Dependabot leaves them out, and brings the rest in at most two pull requests a month, npm security fixes aside.
 - `.npmrc` refuses package versions less than 7 days old: that is usually why an install finds no matching version.
