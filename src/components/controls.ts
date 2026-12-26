@@ -1,9 +1,15 @@
-import type { Way } from './gestures.ts';
-import type { Look } from './look.ts';
 import type { Parts } from './parts.ts';
+
+export type Way = 'left' | 'right' | 'up' | 'down';
 
 /** What the view can do for whoever asks: a button of the look, or the page. */
 export type Go = 'in' | 'out' | Way;
+
+export interface Chrome {
+    readonly above?: string;
+    readonly below?: string;
+    readonly arrows?: { readonly back: string; readonly forward: string };
+}
 
 const NAMED = ['in', 'out', 'left', 'right', 'up', 'down', 'back', 'forward'] as const;
 const label = (name: string): string => `label-${name}`;
@@ -30,7 +36,7 @@ interface Answers {
 /** Wires the buttons a look brings: their action, their name in the language of the page, and whether they lead somewhere. */
 export class Controls {
     readonly #parts: Parts;
-    readonly #html: Look['arrows'];
+    readonly #html: Chrome['arrows'];
     readonly #answers: Answers;
     readonly #buttons: readonly { readonly button: HTMLElement; readonly way: string; readonly name: string | null }[];
     #arrows: readonly { readonly button: HTMLElement; readonly arrow: Arrow }[] = [];
@@ -39,7 +45,7 @@ export class Controls {
     /** The words a look shows on its buttons, `<span data-label="losers">Losers</span>`, and the attribute by which a page puts its own. */
     readonly #words: readonly { readonly word: HTMLElement; readonly name: string; readonly own: string | null }[];
 
-    constructor(parts: Parts, { above = '', below = '', arrows }: Look, answers: Answers) {
+    constructor(parts: Parts, { above = '', below = '', arrows }: Chrome, answers: Answers) {
         this.#parts = parts;
         this.#html = arrows;
         this.#answers = answers;

@@ -1,7 +1,4 @@
-import type { Point } from './motion.ts';
-
-/** The points a line goes through. */
-export type Line = readonly Point[];
+import type { Line } from '../components/lines.ts';
 
 // REFACTOR-WHEN: a second look redraws the match box, the font or the lit edge.
 // All three are settings of the contract, the same in both brackets: with a single look, nothing tells what a look would change there.
@@ -23,22 +20,4 @@ export interface Look {
     readonly farPress?: 'aim';
     /** The path of one line. */
     readonly stroke?: (line: Line, radius: number) => string;
-}
-
-/** Straight from point to point, corners rounded. */
-export function stroke(line: Line, radius: number): string {
-    const steps = line.map((corner, index) => {
-        const last = line[index - 1];
-        if (!last) return `M${corner.x} ${corner.y}`;
-        const next = line[index + 1] ?? corner;
-        const before = Math.hypot(corner.x - last.x, corner.y - last.y);
-        const after = Math.hypot(next.x - corner.x, next.y - corner.y);
-        const bend = Math.min(radius, before, after / 2);
-        const towards = (end: Point, length: number): string => {
-            const share = length && bend / length;
-            return `${corner.x + (end.x - corner.x) * share} ${corner.y + (end.y - corner.y) * share}`;
-        };
-        return `L${towards(last, before)}Q${corner.x} ${corner.y} ${towards(next, after)}`;
-    });
-    return steps.join('');
 }

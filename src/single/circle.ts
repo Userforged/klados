@@ -1,4 +1,7 @@
-import { define, forPlaces, hide, type Match, type Round, read, release, type Side, Watch } from '../core.ts';
+import { hide, release } from '../components/place.ts';
+import { Base, define } from '../element.ts';
+import { forPlaces, type Match, type Round, read, type Side } from '../reading/page.ts';
+import { Watch } from '../reading/watch.ts';
 
 /** The height of the buttons and of the title above the circle, in pixels. */
 const BAR = 52;
@@ -444,8 +447,6 @@ const pace = (time: number): number => {
     if (time < soft) return time ** 2 / slope;
     return time > 1 - soft ? 1 - (1 - time) ** 2 / slope : (time - soft / 2) / (1 - soft);
 };
-
-const Base: typeof HTMLElement = globalThis.HTMLElement ?? class {};
 
 /** A circle whose unit is the player: two neighbours on a ring are a match, and the winner moves inwards. */
 export class KladosSingleCircle extends Base {

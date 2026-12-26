@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { forPlaces, type Match, type Round, type Side } from '../src/core.ts';
 import * as double from '../src/double/classic.ts';
+import { forPlaces, type Match, type Round, type Side } from '../src/reading/page.ts';
 import * as single from '../src/single/classic.ts';
 
 const { rows } = single;

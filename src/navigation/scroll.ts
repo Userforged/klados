@@ -1,4 +1,4 @@
-export const calm: MediaQueryList | undefined = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+import { calm } from '../accessibility/calm.ts';
 
 interface Answers {
     /** A finger or a wheel holds it: it answers once released. */

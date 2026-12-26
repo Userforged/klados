@@ -1,6 +1,5 @@
-import { SLACK } from './sheet.ts';
-
-export type Way = 'left' | 'right' | 'up' | 'down';
+import type { Way } from '../components/controls.ts';
+import { SLACK } from '../components/sheet.ts';
 
 interface Boxes {
     readonly frame: HTMLElement;

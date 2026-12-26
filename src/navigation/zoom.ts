@@ -1,7 +1,7 @@
-import { type Groups, type Parts, type Tier, tall } from './parts.ts';
-import type { Match, Reading } from './read.ts';
-import type { Layout } from './screen.ts';
-import { EDGE } from './sheet.ts';
+import { type Groups, type Parts, type Tier, tall } from '../components/parts.ts';
+import type { Place } from '../components/place.ts';
+import { EDGE } from '../components/sheet.ts';
+import type { Match, Reading } from '../reading/page.ts';
 
 export interface Screen extends Reading {
     /** How many columns the scroll may reach: those of the side on screen. */
@@ -77,6 +77,11 @@ const LARGEST = 3;
 /** Of a pixel, below the last match: less is not seen. */
 const SLIVER = 0.1;
 
+interface Laid {
+    readonly places: ReadonlyMap<HTMLElement, Place>;
+    readonly groupOf: (element: HTMLElement) => readonly [side: number, group: number];
+}
+
 /** How many rounds the frame holds, and how large the matches show then. */
 export class Zoom {
     /** The level the visitor asked for; none until they do. */
@@ -88,7 +93,7 @@ export class Zoom {
     #start!: Step;
     readonly #parts: Parts;
     /** Lays a screen out at full size. */
-    readonly #lay: (screen: Screen) => Pick<Layout, 'places' | 'groupOf'>;
+    readonly #lay: (screen: Screen) => Laid;
     /** From the closest to the furthest: one match, then more and more rounds, then the furthest level, when it shows more. */
     #levels: readonly Step[] = [];
     /** What the opening was found for: a result never changes it; another width, a setting, a late stylesheet or other rounds do. */
@@ -103,7 +108,7 @@ export class Zoom {
     #asked = 0;
     #tag = 0;
 
-    constructor(parts: Parts, lay: (screen: Screen) => Pick<Layout, 'places' | 'groupOf'>) {
+    constructor(parts: Parts, lay: (screen: Screen) => Laid) {
         this.#parts = parts;
         this.#lay = lay;
     }

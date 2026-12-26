@@ -1,7 +1,7 @@
-import type { Way } from './gestures.ts';
-import { marks, type Parts } from './parts.ts';
+import type { Way } from '../components/controls.ts';
+import { marks, type Parts } from '../components/parts.ts';
+import { SLACK } from '../components/sheet.ts';
 import { Scroll } from './scroll.ts';
-import { SLACK } from './sheet.ts';
 import { NOTHING, type Screen } from './zoom.ts';
 
 interface Answers {

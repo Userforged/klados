@@ -1,30 +1,30 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 
-const weight = (file: string): number => gzipSync(readFileSync(new URL(`../dist/${file}`, import.meta.url)), { level: 9 }).length;
+const dist = new URL('../dist/', import.meta.url);
+const views = ['single', 'double'].flatMap((format) =>
+    readdirSync(new URL(`../src/${format}/`, import.meta.url))
+        .filter((file) => file.endsWith('.ts'))
+        .map((file) => `${format}/${file.replace(/ts$/, 'js')}`),
+);
 
-test('B6: the engine weighs at most 15.75 kB gzipped', () => {
-    const bytes = weight('core.js');
+test('B1: the only scripts of the package are the views, each without any import', () => {
+    const scripts = readdirSync(dist, { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.js'));
+    const importing = scripts.filter((file) => /\bimport\b\s*[\w${}*("'`]|\bfrom\s*["']/.test(readFileSync(new URL(file, dist), 'utf8')));
 
-    assert.ok(bytes <= 15750, `${bytes} bytes`);
+    assert.deepEqual(scripts.sort(), views.sort());
+    assert.deepEqual(importing, []);
 });
 
-test('B6: the single view alone weighs at most 2.6 kB gzipped', () => {
-    const bytes = weight('single/classic.js');
+const ceilings: Record<string, number> = { 'single/classic.js': 17800, 'double/classic.js': 18300, 'single/circle.js': 9400 };
 
-    assert.ok(bytes <= 2600, `${bytes} bytes`);
-});
+for (const view of views) {
+    const ceiling = ceilings[view] ?? 0;
+    test(`B2: ${view} weighs at most ${ceiling / 1000} kB gzipped`, () => {
+        const bytes = gzipSync(readFileSync(new URL(view, dist)), { level: 9 }).length;
 
-test('B6: the double view alone weighs at most 3.1 kB gzipped', () => {
-    const bytes = weight('double/classic.js');
-
-    assert.ok(bytes <= 3100, `${bytes} bytes`);
-});
-
-test('B6: the circle alone weighs at most 7.75 kB gzipped', () => {
-    const bytes = weight('single/circle.js');
-
-    assert.ok(bytes <= 7750, `${bytes} bytes`);
-});
+        assert.ok(bytes <= ceiling, `${bytes} bytes`);
+    });
+}

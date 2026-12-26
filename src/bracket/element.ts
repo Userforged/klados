@@ -1,57 +1,21 @@
-import { type Arrow, Controls, type Go } from './controls.ts';
-import { Gestures, type Way } from './gestures.ts';
-import { type Line, type Look, stroke } from './look.ts';
-import { type Kind, Motion, type Point, type Spot, type Spots } from './motion.ts';
-import { away, marks, Parts, tall } from './parts.ts';
-import { Pinch } from './pinch.ts';
-import { hide, OFF, type Place, release, reveal, setPlace, write } from './place.ts';
-import { type Match, type Reading, read } from './read.ts';
-import { CLOSE, Rounds } from './rounds.ts';
-import { calm, Scroll } from './scroll.ts';
-import { css } from './sheet.ts';
-import { Watch } from './watch.ts';
-import { crop, NOTHING, READABLE, type Rest, type Screen, type Step, Zoom } from './zoom.ts';
-
-/**
- * Where everything goes. Two properties are there to be used: `--_width`, the width of a match,
- * and `--_gap`, the space between two rounds. A view with two sides sets a third one in its stylesheet:
- * `--_section-gap`, the space between them.
- */
-export interface Layout {
-    /** The box that holds the matches. */
-    readonly board: Place;
-    /** The sides of the bracket on screen, one below the other: a single one in most formats, two at most. */
-    readonly sectors: readonly Sector[];
-    /** All that the view occupies: whatever the page holds besides goes below. */
-    readonly body: Place;
-    /** The matches and the titles; the others are hidden. */
-    readonly places: ReadonlyMap<HTMLElement, Place>;
-    /** The side and the group a match on screen stands in, from 0. */
-    readonly groupOf: (element: HTMLElement) => readonly [side: number, group: number];
-    /** The left end of a match, halfway up; that of a round already passed stands at the end of its line. */
-    readonly spot: (match: Match, pen: Pen) => Point | undefined;
-}
-
-/** One side of a bracket: the band behind its titles, which stays in sight, and its groups. */
-export interface Sector {
-    readonly section: string | undefined;
-    readonly head: Place;
-    readonly groups: readonly Place[];
-}
-
-/** Sizes in pixels, as the browser laid them out. */
-export interface Pen {
-    readonly width: number;
-    readonly gap: number;
-    /** Where the rows of each side begin. */
-    readonly starts: readonly number[];
-    /** The height of a group. */
-    readonly pitch: number;
-    /** What an arrow of the look takes between a box and its line. */
-    readonly reach: number;
-    /** Nothing moves: a line that leaves the screen stops at the edge of the frame. */
-    readonly still: boolean;
-}
+import { calm } from '../accessibility/calm.ts';
+import { type Kind, Motion, type Spots } from '../animation/motion.ts';
+import { type Arrow, Controls, type Go, type Way } from '../components/controls.ts';
+import { aside, type Line, stroke } from '../components/lines.ts';
+import { away, marks, Parts, tall } from '../components/parts.ts';
+import { hide, OFF, release, reveal, setPlace, write } from '../components/place.ts';
+import type { Spot } from '../components/point.ts';
+import { css } from '../components/sheet.ts';
+import { Base } from '../element.ts';
+import { Gestures } from '../navigation/gestures.ts';
+import { Pinch } from '../navigation/pinch.ts';
+import { CLOSE, Rounds } from '../navigation/rounds.ts';
+import { Scroll } from '../navigation/scroll.ts';
+import { crop, NOTHING, READABLE, type Rest, type Screen, type Step, Zoom } from '../navigation/zoom.ts';
+import { type Match, type Reading, read } from '../reading/page.ts';
+import { Watch } from '../reading/watch.ts';
+import type { Layout, Pen, Sector } from './layout.ts';
+import type { Look } from './look.ts';
 
 /** Where the visitor is. */
 interface Anchor {
@@ -69,9 +33,7 @@ interface Anchor {
 
 const shared = globalThis.CSSStyleSheet && styled(css);
 
-const Base: typeof HTMLElement = globalThis.HTMLElement ?? class {};
-
-export abstract class KladosElement extends Base {
+export abstract class KladosBracket extends Base {
     /** The name of the view, for its stylesheet: `:state(single-classic)`, whatever tag wears it. */
     protected abstract readonly view: string;
     protected readonly look: Look = {};
@@ -636,20 +598,8 @@ export abstract class KladosElement extends Base {
     }
 }
 
-/** How far the middle of a side is from the middle of its match, whatever scales the page. */
-export function aside(side: Element, match: HTMLElement): number {
-    const { offsetTop, offsetHeight, offsetParent } = side as HTMLElement;
-    let top = offsetTop;
-    for (let box = offsetParent as HTMLElement | null; box && box !== match; box = box.offsetParent as HTMLElement | null) top += box.offsetTop + box.clientTop;
-    return top + (offsetHeight - match.clientHeight) / 2;
-}
-
 function styled(own: string): CSSStyleSheet {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(own);
     return sheet;
-}
-
-export function define(name: string, element: CustomElementConstructor): void {
-    if (globalThis.customElements && !customElements.get(name)) customElements.define(name, element);
 }

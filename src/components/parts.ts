@@ -1,5 +1,5 @@
-import type { Point, Spot } from './motion.ts';
 import { type Place, write } from './place.ts';
+import type { Point, Spot } from './point.ts';
 import { BAND } from './sheet.ts';
 
 const shadow = `
