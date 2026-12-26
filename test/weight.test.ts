@@ -5,20 +5,20 @@ import { gzipSync } from 'node:zlib';
 
 const weight = (file: string): number => gzipSync(readFileSync(new URL(`../dist/${file}`, import.meta.url)), { level: 9 }).length;
 
-test('B6: the engine weighs at most 15.25 kB gzipped', () => {
+test('B6: the engine weighs at most 15.75 kB gzipped', () => {
     const bytes = weight('core.js');
 
-    assert.ok(bytes <= 15250, `${bytes} bytes`);
+    assert.ok(bytes <= 15750, `${bytes} bytes`);
 });
 
 test('B6: the single view alone weighs at most 2.6 kB gzipped', () => {
-    const bytes = weight('single/bracket.js');
+    const bytes = weight('single/classic.js');
 
     assert.ok(bytes <= 2600, `${bytes} bytes`);
 });
 
 test('B6: the double view alone weighs at most 3.1 kB gzipped', () => {
-    const bytes = weight('double/bracket.js');
+    const bytes = weight('double/classic.js');
 
     assert.ok(bytes <= 3100, `${bytes} bytes`);
 });

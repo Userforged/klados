@@ -1,5 +1,19 @@
 /* !important in a layer beats the site's own rules: it marks what Klados owns (CONTRACT.md § 7). */
 @layer klados {
+    :state(drawn) {
+        /* A round with no match still opens, so that its title reaches its column. */
+        :is(:has([data-match]), [data-round], [data-round] :has(h1, h2, h3, h4, h5, h6)):not([data-match], [data-match] *) {
+            /* biome-ignore lint/suspicious/useBaseline: every browser has it, but for elements that take the focus, which a wrapper does not. */
+            display: contents !important;
+        }
+        [data-match] {
+            position: relative !important;
+            inset: auto !important;
+            box-sizing: border-box !important;
+            list-style: none;
+        }
+    }
+
     /* Not visibility, which the browser's own search skips. */
     :state(drawn) [data-match][hidden] {
         opacity: 0 !important;

@@ -11,17 +11,9 @@ interface Answers {
     /** A movement is under way. */
     readonly moving: () => boolean;
     /** Another round has come: the screen must begin on this column. */
-    readonly arrives: (column: number) => void;
-    /** At rest on the round already on screen. */
-    readonly rests: () => void;
+    readonly arrives: (column: number, match?: string) => void;
     /** Whether the scroll stands still has changed: lines stop at the edge of the frame, or go past it. */
     readonly turns: () => void;
-}
-
-/** What a redraw must not undo: how far the scroll was from its round, and the column it was sent to. */
-interface Course {
-    readonly moved: number;
-    readonly heading: number;
 }
 
 /** The share of a round left to scroll from which the view no longer waits. */
@@ -42,6 +34,8 @@ export class Rounds {
     /** The share of a round left to scroll. */
     #remaining = 1;
     #still = true;
+    /** The width of the scroll, as last laid out. */
+    #room = 0;
 
     constructor(parts: Parts, answers: Answers) {
         this.#parts = parts;
@@ -50,7 +44,7 @@ export class Rounds {
             held: answers.held,
             moves: () => this.#scrolled(),
             rests: (way) => {
-                if (!this.#arrive()) this.slide(way);
+                if (!this.#isOutdated && !this.#arrive()) this.slide(way);
             },
         });
     }
@@ -60,9 +54,9 @@ export class Rounds {
         return this.#still;
     }
 
-    /** The column on screen, or the one on its way. */
-    get heading(): number {
-        return this.#column(this.#scroll.aim) ?? this.#answers.screen().first;
+    /** Wider, the browser moved the scroll back, and nobody asked for it: a redraw is coming. */
+    get #isOutdated(): boolean {
+        return this.#parts.across.clientWidth !== this.#room;
     }
 
     hasMore(way: Way): boolean {
@@ -70,27 +64,22 @@ export class Rounds {
         return (way === 'left' && first > 0) || (way === 'right' && first + count < columns);
     }
 
-    /** Asked before the next screen is laid out, which moves the scroll. */
-    leave(next: Screen, sameRound: boolean): Course {
+    /** Asked before the next screen is laid out, which moves the scroll: how far from its round it is, or is going. */
+    leave(sameRound: boolean): number {
         const screen = this.#answers.screen();
-        const course = {
-            moved: sameRound && !this.#still && screen !== NOTHING ? this.#scroll.position - this.#stop(screen.first) : 0,
-            heading: sameRound && this.#scroll.sent ? Math.min(this.heading, next.columns - next.count) : next.first,
-        };
+        const moved = sameRound && screen !== NOTHING && !this.#isOutdated ? this.#scroll.goal - this.#stop(screen.first) : 0;
         if (!this.#landing) this.#scroll.loosen();
-        return course;
+        return moved;
     }
 
     /** The screen is laid out at this scale. */
-    show(scale: number, { moved, heading }: Course): void {
+    show(scale: number, moved: number): void {
         const { first } = this.#answers.screen();
         if (scale !== this.#scale) this.#landing = false;
         this.#scale = scale;
         this.#place();
-        if (!this.#landing) {
-            this.#scroll.jump(this.#stop(first) + moved);
-            if (heading !== first) this.#scroll.glide(this.#stop(heading)); // Safari would stop there
-        }
+        this.#room = this.#parts.across.clientWidth;
+        if (!this.#landing) this.#scroll.jump(this.#stop(first) + moved);
         this.#still = this.#column() === first;
     }
 
@@ -100,21 +89,10 @@ export class Rounds {
         this.#still = true;
     }
 
-    /** One round that way, from where it is going. */
-    step(way: number): void {
-        const { columns, count } = this.#answers.screen();
-        const column = this.heading + way;
-        if (column >= 0 && column <= columns - count) this.turnTo(column);
-    }
-
-    /** The scroll leads there by itself when it is beside; further, or while a round still comes in, the view goes there at once. */
-    turnTo(column: number): void {
-        if (!this.#landing && this.#stops[column - this.#before]) this.#scroll.glide(this.#stop(column));
-        else {
-            this.#landing = false;
-            this.#scroll.stop();
-            this.#answers.arrives(column);
-        }
+    /** At once, whatever scroll is under way. */
+    turnTo(column: number, match?: string): void {
+        this.#landing = false;
+        this.#answers.arrives(column, match);
     }
 
     /** Ends a slide on the round that way, when there is one. */
@@ -155,7 +133,6 @@ export class Rounds {
         board.style.marginInlineStart = `${-start / this.#scale}px`;
 
         if (this.#landing) return;
-        across.classList.toggle('last', end === columns);
         const places = [first - 1, first, first + 1].filter((column) => column >= 0 && column <= columns - count).map((column) => ({ left: `${left(column) - start}px` }));
         marks(across, 'stop', places);
     }
@@ -200,11 +177,8 @@ export class Rounds {
     #arrive(): boolean {
         const column = this.#column();
         if (column === undefined) return false;
-        if (column !== this.#answers.screen().first) {
-            this.#landing = false;
-            this.#answers.arrives(column);
-        } else if (this.#landing) this.recentre();
-        else this.#answers.rests();
+        if (column === this.#answers.screen().first) this.recentre();
+        else this.turnTo(column);
         return true;
     }
 }

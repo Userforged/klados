@@ -1,15 +1,10 @@
-import { aside, define, KladosElement, type Layout, type Line, type Look, type Match, type Pen, type Place, type Point, type Screen, type Spot } from '../core.ts';
+import { aside, define, forPlaces, KladosElement, type Layout, type Line, type Look, type Match, type Pen, type Place, type Point, type Screen, type Spot } from '../core.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */
     readonly at: ReadonlyMap<Match, number>;
     readonly groups: number;
     readonly pitch: number;
-}
-
-/** Third place, fifth place…: both sides lost, or come from such a match. */
-export function forPlaces({ sides }: Match): boolean {
-    return sides.length === 2 && sides.every(({ from, lost }) => lost || (from && forPlaces(from)));
 }
 
 type Scene = Pick<Screen, 'matches' | 'first' | 'count'>;
@@ -145,8 +140,8 @@ function spot(laid: Rows, match: Match, pen: Pen): Point | undefined {
     return to && side && !element.contains(side) ? { x: x - pen.width - pen.gap, y: to.y + aside(side, next.element) } : undefined;
 }
 
-export class KladosSingleBracket extends KladosElement {
-    protected override readonly view = 'single-bracket';
+export class KladosSingleClassic extends KladosElement {
+    protected override readonly view = 'single-classic';
     protected override readonly look: Look = classic;
 
     protected override layout(screen: Screen): Layout {
@@ -234,8 +229,8 @@ export class KladosSingleBracket extends KladosElement {
 
 declare global {
     interface HTMLElementTagNameMap {
-        'klados-single-bracket': KladosSingleBracket;
+        'klados-single-classic': KladosSingleClassic;
     }
 }
 
-define('klados-single-bracket', KladosSingleBracket);
+define('klados-single-classic', KladosSingleClassic);

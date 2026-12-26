@@ -22,10 +22,10 @@ export class Scroll {
     #aim = 0;
     #last = 0;
     #way = 0;
-    /** On its way to `#aim`, and nobody took it over: a browser that goes back to the nearest stop at the same time may win. */
+    /** Sent to `#aim`, and nobody took it over: whatever the browser does meanwhile, it rests there. */
     #sent = false;
-    /** Stopped halfway, then sent elsewhere: Chromium adds what the glide still covered meanwhile, which is no gesture. */
-    #stopped = false;
+    /** Led back once where it was sent, and beside it again: the next time, at once. */
+    #corrected = false;
     #resting = true;
     /** Since it last rested. Asked again after a glide that could move nothing, `rests` would ask for the same glide, endlessly. */
     #moved = false;
@@ -36,7 +36,7 @@ export class Scroll {
         this.#side = side;
         this.#answers = answers;
         box.addEventListener('scroll', () => {
-            if (answers.held()) this.#sent = this.#stopped = false;
+            if (answers.held()) this.#sent = false;
             if (!this.#sent) this.#way = Math.sign(this.position - this.#last) || this.#way;
             this.#last = this.position;
             this.#moved = true;
@@ -46,7 +46,7 @@ export class Scroll {
         });
         box.addEventListener('scrollend', () => this.#rest());
         box.addEventListener('keydown', () => {
-            this.#sent = this.#stopped = false;
+            this.#sent = false;
         });
     }
 
@@ -54,8 +54,9 @@ export class Scroll {
         return this.#resting;
     }
 
-    get sent(): boolean {
-        return this.#sent;
+    /** Where it is, or where it is going. */
+    get goal(): number {
+        return this.#sent ? this.#aim : this.position;
     }
 
     get aim(): number {
@@ -71,24 +72,19 @@ export class Scroll {
         const rested = this.#resting;
         this.#moved = true;
         this.#resting = false;
-        if (this.#go(position, 'instant')) return;
+        const went = this.#go(position);
+        this.#sent ||= went; // already there, a scroll of the visitor's stays theirs
+        if (went) return;
         if (rested) queueMicrotask(() => this.#rest());
         else this.#wait();
     }
 
-    /** Where it is, for good: a jump to that very place would let a glide go on. */
-    stop(): void {
-        this.#sent = false;
-        this.#stopped = true;
-        this.#box.scrollTo({ [this.#side]: this.position, behavior: 'instant' });
-    }
-
     glide(position: number): void {
         this.#way = Math.sign(position - this.position) || this.#way;
-        const wasSent = this.#sent;
-        this.#stopped = false;
-        this.#sent = this.#go(position, calm?.matches ? 'instant' : 'smooth');
-        if (wasSent && !this.#sent) this.stop(); // called back before it left
+        const went = this.#go(position, true);
+        if (this.#sent && !went) this.#box.scrollTo({ [this.#side]: position, behavior: 'instant' }); // called back before it left
+        this.#sent ||= went;
+        this.#answers.moves(); // where it goes has changed: the page may be replaced before the first pixel
     }
 
     /** A scroll under way ignores the stops until it rests: when they change, browsers send it to the nearest one. */
@@ -101,7 +97,8 @@ export class Scroll {
     }
 
     /** Already there, it asks for nothing: asking would stop a scroll under way. */
-    #go(wanted: number, behavior: ScrollBehavior): boolean {
+    #go(wanted: number, smooth = false): boolean {
+        const behavior = smooth && !calm?.matches ? 'smooth' : 'instant';
         const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.#box;
         const position = Math.min(wanted, this.#side === 'left' ? scrollWidth - clientWidth : scrollHeight - clientHeight); // further, it would never arrive
         this.#aim = position;
@@ -109,6 +106,7 @@ export class Scroll {
         this.#resting = false;
         this.#box.scrollTo({ [this.#side]: position, behavior });
         this.#last = this.position; // a jump is no direction
+        if (behavior === 'instant') this.#aim = this.#last; // a stop may hold it beside
         this.#wait();
         return true;
     }
@@ -124,17 +122,10 @@ export class Scroll {
         if (this.#resting) return;
         this.#resting = true;
         const moved = this.#moved;
-        this.#moved = false;
-        const short = this.#sent && (this.#aim - this.position) * this.#way > ROUNDED;
-        const drifted = this.#stopped && Math.abs(this.#aim - this.position) > ROUNDED;
-        this.#sent = false;
-        this.#stopped = false;
-        if (moved && !this.#answers.held()) {
-            if (drifted) this.#go(this.#aim, 'instant');
-            else if (short)
-                this.#go(this.#aim, 'smooth'); // once: it is no longer « sent »
-            else this.#answers.rests(this.#way);
-        }
+        const lost = this.#sent && !this.#answers.held() && Math.abs(this.#aim - this.position) > ROUNDED;
+        this.#moved = this.#sent = lost && this.#go(this.#aim, !this.#corrected); // browsers may tell of a jump only after its end
+        this.#corrected = lost;
+        if (moved && !this.#sent && !this.#answers.held()) this.#answers.rests(this.#way);
         if (this.#resting) this.#aim = this.position;
         this.tighten();
     }

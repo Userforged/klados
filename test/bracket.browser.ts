@@ -179,7 +179,7 @@ test.describe('B2: the look', () => {
 
         await open(page, write(bracket));
 
-        await expect(page.locator(TAG)).toHaveScreenshot('single-bracket.png');
+        await expect(page.locator(TAG)).toHaveScreenshot('single-classic.png');
     });
 });
 
@@ -856,6 +856,16 @@ test.describe('B7: the page around the view', () => {
         expect(await page.locator('h3').evaluateAll((titles) => titles.map((title) => title.getAttribute('style') ?? '').join(''))).toBe('');
     });
 
+    test('B7: hidden on the tag hides the view', async ({ page }) => {
+        await open(page, write(rounds(8)));
+
+        await page.locator(TAG).evaluate((host: HTMLElement) => {
+            host.hidden = true;
+        });
+
+        await expect(page.locator(TAG)).toBeHidden();
+    });
+
     test('B7: the matches taken out of the tag read as a list again', async ({ page }) => {
         await open(page, write(rounds(16)));
         await further(page);
@@ -1049,6 +1059,153 @@ test.describe('B8: the zoom', () => {
     });
 });
 
+test.describe('B8: the steps of the zoom', () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+    const SHARES = [1, 2, 4, 10, 20, 40];
+    const isOn = (scale: number, share: number): boolean => Math.abs(scale * share - Math.round(scale * share)) < 0.02;
+
+    for (const [players, width, height] of [
+        [64, 1000, 800],
+        [8, 390, 844],
+    ] as const) {
+        test(`B8: ${players} players at ${width} x ${height}, every step is a round size that costs a tenth at most`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await open(page, write(rounds(players), 'style="--klados-match-width: 200px"'));
+            const see = async () => {
+                const { on, rounds: count, width: shown } = await whole(page);
+                const scale = shown / 200;
+                const sizes = await page.locator(TAG).evaluate((host, id) => {
+                    const frame = ((host.shadowRoot as ShadowRoot).querySelector('.frame') as Element).getBoundingClientRect();
+                    const tall = (selector: string): number => (host.querySelector(selector) as Element).getBoundingClientRect().height;
+                    return { wide: frame.width, high: frame.height, match: tall(`[data-match="${id}"]`), title: tall('h3:not([hidden])') };
+                }, on[0] as string);
+                // What a complete bracket needs at full size: its rounds side by side, and the matches that feed one match of the last one.
+                const across = count * 224 - 24 + 2 * 24; // a column and its gap each, and the 24 pixels left at both ends
+                const down = sizes.title / scale + 2 + 2 ** (count - 1) * (sizes.match / scale + 12);
+                return { scale, allowed: Math.min(sizes.wide / across, sizes.high / down) };
+            };
+            const opening = await see();
+            await through(page, 'in', () => Promise.resolve());
+            const steps = [await see(), ...(await through(page, 'out', see))];
+
+            const faults = steps.flatMap(({ scale, allowed }) => {
+                const most = Math.min(scale > opening.scale + 0.001 ? 3 : 1, allowed);
+                const family = SHARES.findIndex((share) => isOn(scale, share));
+                const rounder = SHARES.slice(0, family < 0 ? SHARES.length : family)
+                    .map((share) => Math.floor(most * 0.98 * share) / share)
+                    .filter((other) => other >= most * 0.91 && Math.abs(other - scale) > 0.001);
+                const sound = (family >= 0 || scale < 0.25) && scale >= most * 0.88 && scale <= most * 1.01 && !rounder.length;
+                return sound ? [] : [`${scale} where the frame allows ${most}, rounder: ${rounder}`];
+            });
+            expect(faults).toEqual([]);
+        });
+    }
+
+    test('B8: a phone turned keeps the number of matches, then gives the step back', async ({ page }) => {
+        const upright = { width: 390, height: 844 };
+        const turned = { width: 844, height: 390 };
+        const count = async (): Promise<number> => (await whole(page)).on.length;
+        const every = async (): Promise<number[]> => {
+            await through(page, 'in', () => Promise.resolve());
+            return [await count(), ...(await through(page, 'out', count))];
+        };
+        await page.setViewportSize(turned);
+        await open(page, write(rounds(32)));
+        const offered = await every();
+        await page.setViewportSize(upright);
+        await open(page, write(rounds(32)));
+        await press(page, 'out');
+        const chosen = await whole(page);
+
+        await page.setViewportSize(turned);
+        await rest(page);
+        const after = await count();
+        await page.setViewportSize(upright);
+        await rest(page);
+
+        const off = (matches: number): number => Math.abs(matches - chosen.on.length);
+        expect(off(after), `${after} of ${offered}, after ${chosen.on.length}`).toBe(Math.min(...offered.map(off)));
+        expect((await whole(page)).on).toEqual(chosen.on);
+    });
+
+    test('B8: a result on 16 players keeps the rounds of the opening, and gives the level back', async ({ page }) => {
+        await page.setViewportSize({ width: 800, height: 800 });
+        await open(page, write(rounds(16)));
+        const before = await whole(page);
+        const side = page.locator('[data-match="1"] > :first-child');
+
+        await side.evaluate((element) => element.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await rest(page);
+        const taller = await whole(page);
+        await side.locator('[data-place]').evaluate((element) => element.remove());
+        await rest(page);
+        const after = await whole(page);
+
+        expect(taller.rounds).toBe(before.rounds);
+        expect({ on: after.on, width: after.width }).toEqual({ on: before.on, width: before.width });
+    });
+
+    test('B8: one round of several matches, in brings a single one closer', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await open(page, write(rounds(8).slice(0, 1)));
+        const before = await whole(page);
+        expect(before.on).toHaveLength(4);
+
+        await through(page, 'in', () => Promise.resolve());
+        const after = await whole(page);
+
+        expect(after.on).toHaveLength(1);
+        expect(after.width).toBeGreaterThan(before.width);
+    });
+
+    test('B8: a step chosen, the phone turned, then a result: the view stays within a round of it', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, write(rounds(64)));
+        await press(page, 'out');
+        await page.setViewportSize({ width: 844, height: 390 });
+        await rest(page);
+        const before = (await look(page)).rounds;
+
+        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await rest(page);
+
+        expect(Math.abs((await look(page)).rounds - before)).toBeLessThanOrEqual(1);
+    });
+
+    test('B8: on the last rounds, a wider window keeps the final', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await open(page, write(rounds(16)));
+        while (!(await look(page)).on.includes('15')) await move(page, 'go', 'right');
+
+        for (const width of [500, 844]) {
+            await page.setViewportSize({ width, height: 844 });
+            await rest(page);
+            expect((await look(page)).on, `${width} wide`).toContain('15');
+        }
+    });
+
+    test('B8: 8 players replaced by 2, the frame of a new view of 2', async ({ page }) => {
+        const height = (): Promise<number> =>
+            page.locator(TAG).evaluate((host) => ((host.shadowRoot as ShadowRoot).querySelector('.frame') as Element).getBoundingClientRect().height);
+        await page.setViewportSize({ width: 1000, height: 800 });
+        await open(page, write(rounds(2)));
+        const fresh = await height();
+        await open(page, write(rounds(8)));
+        expect(await height()).toBeGreaterThan(fresh);
+
+        await page.locator(TAG).evaluate(
+            (host, html) => {
+                host.innerHTML = html;
+            },
+            list(rounds(2)),
+        );
+        await rest(page);
+
+        expect(await height()).toBeCloseTo(fresh, 0);
+    });
+});
+
 test.describe('B9: the frame', () => {
     test.use({ viewport: { width: 1000, height: 700 } });
 
@@ -1198,6 +1355,7 @@ test.describe('B10: the moves', () => {
         for (const [method, ...args] of [
             ['go', 'left'],
             ['go', 'up'],
+            ['go', 'side'],
             ['back', '1', 1],
             ['back', '31', 3],
             ['back', 'nowhere'],
@@ -1405,7 +1563,7 @@ test.describe('B12: faults that must not come back', () => {
                 .map(({ id, left, right, top, bottom }) => `${id}: ${[left, right, top, bottom].map((edge) => edge.toFixed(0)).join(' ')}`);
 
         test('B12c: the stylesheet of the view arrives after the script', async ({ page }) => {
-            const link = '<link rel="stylesheet" href="/dist/single/bracket.css">';
+            const link = '<link rel="stylesheet" href="/dist/single/classic.css">';
             await page.route('**/bare.html*', (route) =>
                 route.fulfill({
                     contentType: 'text/html',
@@ -1418,7 +1576,7 @@ test.describe('B12: faults that must not come back', () => {
             await page.goto('/bare.html');
             await draw(page);
 
-            await page.addStyleTag({ url: '/dist/single/bracket.css' });
+            await page.addStyleTag({ url: '/dist/single/classic.css' });
             await rest(page);
 
             expect(await drawn(page)).toEqual(expected);
@@ -1657,8 +1815,8 @@ test.describe('B15: corrections of the review', () => {
             });
             if (!aims) {
                 await page.evaluate(async (url) => {
-                    const { KladosSingleBracket } = await import(url);
-                    delete new KladosSingleBracket().look.farPress; // one object, shared by every view of the page
+                    const { KladosSingleClassic } = await import(url);
+                    delete new KladosSingleClassic().look.farPress; // one object, shared by every view of the page
                 }, MODULE);
             }
             await draw(page);

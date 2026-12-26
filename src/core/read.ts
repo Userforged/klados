@@ -25,6 +25,11 @@ export interface Round {
     column: number;
 }
 
+/** Third place, fifth place…: both sides lost, or come from such a match. */
+export function forPlaces({ sides, round }: Match): boolean {
+    return round.section === undefined && sides.length === 2 && sides.every(({ from, lost }) => lost || (from && forPlaces(from)));
+}
+
 export interface Reading {
     readonly matches: readonly Match[];
     readonly rounds: readonly Round[];

@@ -19,7 +19,7 @@ export interface Look {
         /** How far from the box a line begins or ends, in pixels, to leave them room. */
         readonly reach: number;
     };
-    /** What a press in the frame does in the furthest level: `aim` zooms back to 100 % on that spot. Nothing by default. */
+    /** What a press in the frame does in the furthest level: `aim` zooms back on that spot, to the level its side opens at. Nothing by default. */
     readonly farPress?: 'aim';
     /** The path of one line. */
     readonly stroke?: (line: Line, radius: number) => string;

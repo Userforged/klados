@@ -2,7 +2,7 @@
 
 What your page writes, what Klados does with it, what each side may count on. It is written for whoever produces the HTML: a server template, a framework component, or a person.
 
-Status: `<klados-single-bracket>` and `<klados-double-bracket>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
+Status: `<klados-single-classic>` and `<klados-double-classic>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
 
 ## 1. Who does what
 
@@ -18,17 +18,17 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 ## 2. The tag
 
-`<klados-<format>-<arrangement>[-<look>]>`, one tag per view: the format says who meets whom, the arrangement how the matches are placed, the look how it looks and which buttons it offers.
+`<klados-<format>-<view>>`, one tag per view: the format says who meets whom, the view how the matches are arranged, how it looks and which buttons it offers. `classic` is the ordinary view of a format, the one to take when in doubt.
 
 | Tag | State |
 |---|---|
-| `<klados-single-bracket>` | now: single elimination, from left to right |
-| `<klados-double-bracket>` | now: double elimination, winners above, losers below, from left to right |
+| `<klados-single-classic>` | now: single elimination, from left to right |
+| `<klados-double-classic>` | now: double elimination, winners above, losers below, from left to right |
 
 - Give it an `aria-label` that names the bracket; Klados sets the role that goes with it.
 - `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them, zooms and scrolls.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
-- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-bracket>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
+- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
 ### The moves
 
@@ -36,12 +36,12 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 
 | Method | Does |
 |---|---|
-| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups, `'side'` for the other side of a double elimination |
+| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
 - `match` is the identifier you wrote in `data-match`. Players are counted from 1, in the order of the page, those without an origin included.
-- `go('side')` keeps the rounds on screen when the other side has some there, and goes to its last match otherwise.
+- `<klados-double-classic>` alone also takes `go('side')`: to the other side of the bracket. It keeps the rounds on screen when that side has some there, and goes to its last match otherwise.
 - A match several rounds away is reached in one movement. A move that leads nowhere does nothing.
 
 ## 3. The attributes
@@ -79,7 +79,7 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
 **A match that opens a page** is a link that carries `data-match` itself: `<li><a data-match="5" href="/match/5"><p>Goku</p><p>Batman</p></a></li>`. The whole box can be pressed, with the keyboard too; where a press in the furthest level zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
 
 ```html
-<klados-single-bracket aria-label="Pool A">
+<klados-single-classic aria-label="Pool A">
   <ol>
     <li data-round="1">
       <h3>Semi-finals</h3>
@@ -104,7 +104,7 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
       </ol>
     </li>
   </ol>
-</klados-single-bracket>
+</klados-single-classic>
 ```
 
 ## 4. The rules of a bracket
@@ -147,23 +147,23 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 Thirteen custom properties, set on the tag or above it. All are optional.
 
-| Custom property | Sets | Default |
-|---|---|---|
-| `--klados-line-color` | the colour of the lines | `currentColor` |
-| `--klados-line-width` | their thickness | `1px` |
-| `--klados-line-radius` | the rounding of their corners | `0px` |
-| `--klados-match-width` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
-| `--klados-match-gap` | the smallest space between two matches of a round | `0.75rem` |
-| `--klados-column-gap` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
-| `--klados-title-gap` | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
-| `--klados-section-gap` | the space between the winners' side and the losers' side | `2rem` |
-| `--klados-font` | the font of the view | the fixed-width font of the device |
-| `--klados-limit-color` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
-| `--klados-winner-color` | in Klados' box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
-| `--klados-box-line` | in Klados' box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
-| `--klados-box-fill` | in Klados' box, the background of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
+| Custom property | For | Sets | Default |
+|---|---|---|---|
+| `--klados-line-color` | every view | the colour of the lines | `currentColor` |
+| `--klados-line-width` | every view | their thickness | `1px` |
+| `--klados-line-radius` | every view | the rounding of their corners | `0px` |
+| `--klados-match-width` | every view | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
+| `--klados-match-gap` | every view | the smallest space between two matches of a round | `0.75rem` |
+| `--klados-column-gap` | every view | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
+| `--klados-title-gap` | every view | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
+| `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
+| `--klados-font` | every view | the font of the view | the fixed-width font of the device |
+| `--klados-limit-color` | every view | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
+| `--klados-winner-color` | every view | in Klados' box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
+| `--klados-box-line` | every view | in Klados' box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
+| `--klados-box-fill` | every view | in Klados' box, the background of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
 
-- They mean the same in every view. A view that has no use for one ignores it; one that needs its own adds it to this table.
+- A view offers only the settings that act on it: the second column says which. One made for several views means the same in all of them; a view that needs its own adds it to this table.
 - They change with the page: in a media or container query, a theme, a hover. Klados draws again by itself.
 - The colours of Klados' box follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
@@ -172,11 +172,13 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
-- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds counted one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest level, pressing a spot may lead back there at 100 %: the look chooses, those of `<klados-single-bracket>` and `<klados-double-bracket>` do.
-- **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds the view opens on, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
-- `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden.
+- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds that come one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column.
+- **One ladder of steps, the same in and out.** Each step takes the roundest size that costs at most a tenth of what the frame allows: a multiple of 100 %, else of 50 %, 25 %, 10 %, 5 % or 2.5 %, else the exact one. Each one changes what one sees: a step that shows nothing more of the side on screen than a closer one, only smaller, is left out, and so is one, further back than 100 %, that shows fewer matches than the step before it. The step that shows the most is always offered. Two fingers go through the same steps on a touch screen; on a trackpad, they zoom the page.
+- **The view always stands on one of these steps.** It opens on the one described above, or on a closer one that shows as much of the first side: larger than 100 %, then. When the frame, a setting or the bracket changes, a step the visitor chose gives way to the one that shows the nearest number of matches. When only the height of the matches changes, as a result may do, the view keeps its number of rounds, or the nearest one still offered. In the furthest level, pressing a spot may lead back there, at the size the view opens at on that side: the view chooses, `<klados-single-classic>` and `<klados-double-classic>` do.
+- **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds that hold at 100 %, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
+- `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden. `hidden` on the tag hides it too.
 - The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
-- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. With a single round on each side, it shows one match at a time. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
+- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
 - Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
@@ -189,10 +191,10 @@ One module and one stylesheet per view, on npm once published:
 
 | File | Import |
 |---|---|
-| the single elimination | `@userforged/klados/dist/single/bracket.js` |
-| its CSS | `@userforged/klados/dist/single/bracket.css` |
-| the double elimination | `@userforged/klados/dist/double/bracket.js` |
-| its CSS | `@userforged/klados/dist/double/bracket.css` |
+| the single elimination | `@userforged/klados/dist/single/classic.js` |
+| its CSS | `@userforged/klados/dist/single/classic.css` |
+| the double elimination | `@userforged/klados/dist/double/classic.js` |
+| its CSS | `@userforged/klados/dist/double/classic.css` |
 
 Every view follows the same pattern: `dist/<format>/<view>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
 

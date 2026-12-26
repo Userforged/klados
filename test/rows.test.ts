@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Match, Round, Side } from '../src/core.ts';
-import * as double from '../src/double/bracket.ts';
-import * as single from '../src/single/bracket.ts';
+import { forPlaces, type Match, type Round, type Side } from '../src/core.ts';
+import * as double from '../src/double/classic.ts';
+import * as single from '../src/single/classic.ts';
 
-const { forPlaces, rows } = single;
+const { rows } = single;
 type View = typeof single | typeof double;
 
 const column = (index: number, title = false, section?: string): Round => ({
@@ -28,8 +28,7 @@ function match(page: Match[], round: Round, feeders: Match[] = [], lost = false)
 }
 
 function faults(view: View, matches: Match[], first: number, count: number): string[] {
-    const { forPlaces, rows } = view;
-    const { at, groups, pitch } = rows({ matches, first, count });
+    const { at, groups, pitch } = view.rows({ matches, first, count });
     const top = (of: Match): number => at.get(of) ?? Number.NaN;
     const onScreen = (of: number): boolean => of < first + count;
     const found: string[] = [];
