@@ -1,4 +1,3 @@
-import { LABELS } from './controls.ts';
 import { HEADINGS } from './read.ts';
 
 /** What the drawing writes on: the style of anything else is the page's affair. */
@@ -23,9 +22,9 @@ export class Watch {
     }
 
     /** What was written since the last call is taken as our own, and never calls back. */
-    follow(elements: Set<Element>): void {
+    follow(elements: Set<Element>, labels: readonly string[]): void {
         this.#content.takeRecords();
-        const attributeFilter = ['min-zoom', ...LABELS, 'data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'data-place', 'box', 'style', 'hidden'];
+        const attributeFilter = ['min-zoom', ...labels, 'data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'data-place', 'box', 'style', 'hidden'];
         this.#content.observe(this.#host, { subtree: true, childList: true, attributes: true, attributeFilter });
         for (const old of new Set(this.#sizes.keys()).difference(elements)) this.#resize.unobserve(old);
         for (const element of elements.difference(this.#sizes)) this.#resize.observe(element, { box: 'border-box' });

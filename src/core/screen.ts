@@ -1,7 +1,7 @@
 import { type Arrow, Controls, type Go } from './controls.ts';
 import { Gestures, type Way } from './gestures.ts';
 import { type Kind, Motion, type Point, type Spot, type Spots } from './motion.ts';
-import { away, marks, Parts } from './parts.ts';
+import { away, marks, Parts, tall } from './parts.ts';
 import { Pinch } from './pinch.ts';
 import { hide, OFF, type Place, release, reveal, setPlace, write } from './place.ts';
 import { type Match, type Reading, read } from './read.ts';
@@ -10,7 +10,7 @@ import { calm, Scroll } from './scroll.ts';
 import { css } from './sheet.ts';
 import { type Line, stroke, type Theme } from './theme.ts';
 import { Watch } from './watch.ts';
-import { crop, type Fit, NOTHING, READABLE, type Screen, Zoom } from './zoom.ts';
+import { crop, type Level, NOTHING, READABLE, type Rest, type Screen, Zoom } from './zoom.ts';
 
 /**
  * Where everything goes. Two properties are there to be used: `--_width`, the width of a match,
@@ -19,25 +19,31 @@ import { crop, type Fit, NOTHING, READABLE, type Screen, Zoom } from './zoom.ts'
 export interface Layout {
     /** The box that holds the matches. */
     readonly board: Place;
-    /** The band behind the titles, which stays in sight. */
-    readonly head: Place;
+    /** The sides of the bracket on screen, one below the other: a single one in most formats, two at most. */
+    readonly sectors: readonly Sector[];
     /** All that the drawing occupies: whatever the page holds besides goes below. */
     readonly body: Place;
     /** The matches and the titles; the others are hidden. */
     readonly places: ReadonlyMap<HTMLElement, Place>;
-    readonly groups: readonly Place[];
-    /** The group a match on screen stands in, from 0. */
-    readonly groupOf: (element: HTMLElement) => number;
+    /** The side and the group a match on screen stands in, from 0. */
+    readonly groupOf: (element: HTMLElement) => readonly [side: number, group: number];
     /** The left end of a match, halfway up; that of a round already passed stands at the end of its line. */
     readonly spot: (match: Match, pen: Pen) => Point | undefined;
+}
+
+/** One side of a bracket: the band behind its titles, which stays in sight, and its groups. */
+export interface Sector {
+    readonly section: string | undefined;
+    readonly head: Place;
+    readonly groups: readonly Place[];
 }
 
 /** Sizes in pixels, as the browser laid them out. */
 export interface Pen {
     readonly width: number;
     readonly gap: number;
-    /** The height of the titles. */
-    readonly head: number;
+    /** Where the rows of each side begin. */
+    readonly starts: readonly number[];
     /** The height of a group. */
     readonly pitch: number;
     /** What an arrow of the theme takes between a box and its line. */
@@ -54,6 +60,8 @@ interface Anchor {
     readonly index: number;
     /** How far the scroll is from its group: a gesture is under way, or the visitor reads below the drawing. */
     readonly offset: number;
+    /** The side of the bracket: it may have no match yet. */
+    readonly section: string | undefined;
 }
 
 const shared = globalThis.CSSStyleSheet && styled(css);
@@ -75,7 +83,7 @@ export abstract class KladosElement extends Base {
     #controls!: Controls;
     #motion!: Motion;
     /** The zoom before two fingers took hold. */
-    #held: { readonly chosen: number; readonly first: number; readonly id: string | undefined } | undefined;
+    #held: { readonly chosen: Level | undefined; readonly first: number; readonly id: string | undefined } | undefined;
     /** The match an arrow leads to, until its round is on screen. */
     #aim: string | undefined;
     /** Matches on their way out, shown until the movement ends. */
@@ -87,11 +95,13 @@ export abstract class KladosElement extends Base {
     #screen: Screen = NOTHING;
     /** The rank of the first round on screen: a page may add or remove the rounds before it. */
     #rank = 0;
-    #anchor: Anchor = { id: undefined, index: 0, offset: 0 };
-    #fit: Fit = { scale: 1, holds: true, head: 0, pitch: 1, groups: 1, last: 0, all: 1 };
+    /** The side it belongs to, whose columns the scroll may reach: ranks are never compared from one side to the other. */
+    #section: string | undefined;
+    #anchor: Anchor = { id: undefined, index: 0, offset: 0, section: undefined };
+    #fit: Rest = { scale: 1, head: 0, pitch: 1, stops: [0], together: false, sides: [{ start: 0, first: 0, last: 0 }] };
     /** The page's elements this drawing wrote on. */
     #placed = new Set<HTMLElement>();
-    #laid: Pick<Layout, 'groupOf' | 'spot'> = { groupOf: () => 0, spot: () => undefined };
+    #laid: Pick<Layout, 'groupOf' | 'spot' | 'sectors'> = { sectors: [], groupOf: () => [0, 0], spot: () => undefined };
 
     protected abstract layout(screen: Screen): Layout;
     /** The points each line goes through, given where the matches show. */
@@ -121,7 +131,6 @@ export abstract class KladosElement extends Base {
         this.#zoom = new Zoom(this.#parts, (screen) => this.#layOut(screen));
         this.#controls = new Controls(this.#parts, this.theme, {
             go: (way) => this.go(way),
-            can: (way) => this.#can(way),
             follow: ({ way, match, number }) => this[way](match, number),
             arrows: () => this.#arrows(),
         });
@@ -138,7 +147,7 @@ export abstract class KladosElement extends Base {
             const { detail, target, clientX, clientY } = event;
             // Too small to be read, a link is no more than a spot; the keyboard, which clicks without a pointer, still follows it.
             const pressed = this.#fit.scale < READABLE ? 'button' : 'a, button';
-            if (this.theme.farPress !== 'aim' || !detail || !this.#zoom.isFurthest(this.#screen.count) || (target as Element).closest(pressed)) return;
+            if (this.theme.farPress !== 'aim' || !detail || !this.#zoom.isFurthest || (target as Element).closest(pressed)) return;
             event.preventDefault();
             this.#zoomTo(this.#zoom.opening, 'camera', this.#nearest(clientX, clientY));
         });
@@ -158,9 +167,12 @@ export abstract class KladosElement extends Base {
             held,
             moves: () => {
                 this.#rememberAnchor();
-                this.#controls.update();
+                this.#update();
             },
-            rests: (way) => this.#settle(way),
+            rests: (way) => {
+                this.#settle(way);
+                this.#turnSide();
+            },
         });
         this.addEventListener('beforematch', ({ target }) => this.#goTo(target));
         // Not on focus: it also comes back with the window, and the page would move under the reader.
@@ -178,6 +190,7 @@ export abstract class KladosElement extends Base {
                 if (turned) this.#finishTurn(turned);
                 this.#rounds.tighten();
                 this.#upright.tighten();
+                this.#turnSide(); // the scroll may have come to rest under the gesture
             },
         });
     }
@@ -199,12 +212,24 @@ export abstract class KladosElement extends Base {
         this.#placed = written;
         if (!reading.matches.length) this.#clear();
         else if (this.#parts.room > 0) {
-            const first = column ?? Math.min(reading.columns, ...reading.rounds.filter(({ rank }) => rank >= this.#rank).map(({ column: own }) => own));
+            if (!reading.sides.has(this.#section)) {
+                this.#section = reading.matches[0]?.round.section; // the side the visitor was on has left the page, or was never there
+                this.#rank = 0;
+            }
+            const first =
+                column ?? Math.min(reading.columns, ...reading.rounds.filter(({ rank, section }) => section === this.#section && rank >= this.#rank).map(({ column: own }) => own));
             for (const state of ['drawn', this.view]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
             const { room } = this.#parts;
-            this.#show(crop(reading, first, this.#zoom.count(reading, stale)), id);
+            const from = this.#section;
+            const { section } = (wanted && reading.matches.find(({ element }) => element.dataset.match === wanted)?.round) || this.#anchor;
+            if (reading.sides.has(section)) this.#section = section;
+            const show = (again: boolean): void => {
+                this.#zoom.refresh(reading, again);
+                this.#show(crop(reading, first, this.#zoom.level.count, reading.sides.get(this.#section)), id, from);
+            };
+            show(stale);
             // The drawing may have brought the page's own scrollbar, which takes its share of the width.
-            if (this.#parts.room !== room) this.#show(crop(reading, first, this.#zoom.count(reading, false)), id);
+            if (this.#parts.room !== room) show(false);
         }
         this.#follow(reading);
     }
@@ -218,9 +243,9 @@ export abstract class KladosElement extends Base {
         for (const own of [this.#parts.frame, this.#parts.down, this.#parts.board]) own.removeAttribute('style');
     }
 
-    #show(screen: Screen, id: string | undefined): void {
-        const rank = screen.rounds.find(({ column }) => column === screen.first)?.rank ?? 0;
-        const sameRound = rank === this.#rank;
+    #show(screen: Screen, id: string | undefined, from: string | undefined): void {
+        const rank = this.#rankOf(screen);
+        const sameRound = from === this.#section ? rank === this.#rank : screen.first === this.#screen.first;
         const course = this.#rounds.leave(screen, sameRound);
         // On its way up or down, the scroll goes on from there, in another round too.
         const offset = id === this.#anchor.id && (sameRound || !this.#upright.resting) ? this.#anchor.offset : 0;
@@ -237,21 +262,21 @@ export abstract class KladosElement extends Base {
         this.#rememberAnchor();
         this.#drawLines();
         this.#gestures.updateOverscroll();
-        this.#controls.update();
+        this.#controls.rename();
+        this.#update();
         this.#controls.point(id);
     }
 
-    /** Lays the screen out at full size, and says how many groups it has. */
-    #layOut(screen: Screen): number {
+    /** Lays the screen out at full size. */
+    #layOut(screen: Screen): void {
         const layout = this.layout(screen);
-        const { board, head: band, body, places, groups } = layout;
-        const { room } = this.#parts; // measured before anything is written
+        const { sectors, body, places } = layout;
+        const { room, board } = this.#parts; // measured before anything is written
         this.#laid = layout;
         this.#internals.states[screen.count === 1 ? 'add' : 'delete']('alone');
         this.#parts.body.removeAttribute('style');
-        this.#parts.board.style.cssText = `--_count: ${screen.count}; --_inline: ${room}px`;
-        write(this.#parts.board, board);
-        write(this.#parts.head, band);
+        board.style.cssText = `--_count: ${screen.count}; --_inline: ${room}px`;
+        write(board, layout.board);
         write(this.#parts.body, body);
         for (const { element } of screen.matches) {
             const place = places.get(element);
@@ -259,30 +284,62 @@ export abstract class KladosElement extends Base {
             else hide(element);
         }
         for (const { title } of screen.rounds) if (title) setPlace(title, places.get(title) ?? { display: 'none' });
-        marks(this.#parts.board, 'group', groups);
-        return groups.length;
+        const heads = marks(
+            board,
+            'head',
+            sectors.map(({ head }) => head),
+        );
+        const groups = marks(
+            board,
+            'group',
+            sectors.flatMap(({ groups: own }) => own),
+        );
+        let from = 0;
+        this.#parts.heads = heads;
+        this.#parts.sides = sectors.map(({ groups: own }) => {
+            from += own.length;
+            return groups.slice(from - own.length, from);
+        });
+        // The titles of one side cover those of the other, and keep their height whatever space is left above them.
+        const tallest = Math.max(...heads.map(tall));
+        if (heads.length > 1) for (const head of heads) head.style.minBlockSize = `${tallest}px`;
     }
 
-    /** Where the scroll rests on the group of this match. */
+    /** Where the scroll rests on the group of this match; on the first one of the visitor's side when it has none. */
     #stepOf(element: HTMLElement | undefined): number {
-        return element ? this.#laid.groupOf(element) * this.#step : 0;
+        const [side, group] = element ? this.#laid.groupOf(element) : [this.#laid.sectors.findIndex(({ section }) => section === this.#section), 0];
+        const { first, last } = this.#fit.sides[side] ?? { first: 0, last: 0 };
+        return this.#stop(Math.min(first + group, last));
     }
 
-    /** From one group to the next, as the scroll counts it. */
-    get #step(): number {
-        return this.#fit.pitch * this.#fit.scale;
+    #stop(index: number): number {
+        return this.#fit.stops[index] ?? 0;
     }
 
+    get #last(): number {
+        return this.#fit.stops.length - 1;
+    }
+
+    /** The stop nearest to this position. */
     #group(position = this.#upright.position): number {
-        return Math.round(position / this.#step);
+        const far = this.#fit.stops.map((stop) => Math.abs(stop - position));
+        return far.indexOf(Math.min(...far));
     }
 
     /** Ends a scroll on the next whole group that way, the last one at most: below, the visitor reads what the drawing left out. */
-    #settle(way: number, least = way > 0 ? 0 : this.#fit.last): void {
+    #settle(way: number, least = way > 0 ? 0 : this.#last): void {
         const { position } = this.#upright;
-        if (this.#isOutdated() || position > this.#fit.last * this.#step) return;
-        const group = way > 0 ? Math.max(least, Math.ceil((position - CLOSE) / this.#step)) : Math.min(least, Math.floor((position + CLOSE) / this.#step));
-        this.#upright.glide(Math.max(0, Math.min(group, this.#fit.last)) * this.#step);
+        if (this.#isOutdated() || position > this.#stop(this.#last)) return;
+        const { stops } = this.#fit;
+        const next = stops.findIndex((stop) => stop >= position - CLOSE);
+        const group =
+            way > 0
+                ? Math.max(least, next)
+                : Math.min(
+                      least,
+                      stops.findLastIndex((stop) => stop <= position + CLOSE),
+                  );
+        this.#upright.glide(this.#stop(Math.max(0, Math.min(group, this.#last))));
     }
 
     /** Chromium brings a small turn of the wheel back to where it began: a turn always leads one step further. */
@@ -299,36 +356,43 @@ export abstract class KladosElement extends Base {
         const { first } = this.#screen;
         let match = this.#named(id);
         while (match && match.column < first) match = match.next;
-        if (match && !match.element.hidden) return match.element;
-        const others = this.#onScreen();
+        const isHere = (section: string | undefined): boolean => this.#fit.together || section === this.#section;
+        if (match && !match.element.hidden && isHere(match.round.section)) return match.element;
+        const others = this.#onScreen(isHere);
         return others[Math.min(this.#anchor.index, others.length - 1)];
     }
 
     #rememberAnchor(): void {
         if (this.#motion.running) return;
-        const matches = this.#onScreen();
-        if (!matches[0]?.isConnected || !this.clientWidth) return; // replaced or closed, they no longer say where the visitor is
+        const here = this.#sector();
+        const matches = this.#onScreen((section) => !here || section === here.section);
+        if (matches[0]?.isConnected === false || !this.clientWidth) return; // replaced or closed, they no longer say where the visitor is
         if (this.#isOutdated()) return;
+        if (!matches[0]) {
+            this.#anchor = { ...this.#anchor, offset: 0, section: here ? here.section : this.#section };
+            return;
+        }
         const { bottom } = this.#parts.head.getBoundingClientRect();
         const index = Math.max(
             0,
             matches.findIndex((element) => element.getBoundingClientRect().top > bottom - CLOSE),
         );
         const element = matches[index];
-        this.#anchor = { id: element?.dataset.match, index, offset: this.#upright.position - this.#stepOf(element) };
+        const id = element?.dataset.match;
+        const { section } = here ?? this.#named(id)?.round ?? {};
+        this.#anchor = { id, index, offset: this.#upright.position - this.#stepOf(element), section };
     }
 
     /** The page changed a size and the browser moved the scroll: a redraw is coming. */
     #isOutdated(): boolean {
-        const { head, pitch } = this.#parts.groups;
-        return Math.abs(head - this.#fit.head) + Math.abs(pitch - this.#fit.pitch) > 1;
+        return Math.abs(this.#parts.band - this.#fit.head) + Math.abs(this.#parts.pitch - this.#fit.pitch) > 1;
     }
 
     /** The matches of the rounds on screen, from top to bottom. */
-    #onScreen(): HTMLElement[] {
+    #onScreen(isHere: (section: string | undefined) => boolean = () => true): HTMLElement[] {
         const { matches, first, count } = this.#screen;
         return matches
-            .filter(({ column, element }) => column >= first && column < first + count && !element.hidden)
+            .filter(({ column, element, round }) => column >= first && column < first + count && !element.hidden && isHere(round.section))
             .map(({ element }) => ({ element, top: element.getBoundingClientRect().top }))
             .sort((a, b) => a.top - b.top)
             .map(({ element }) => element);
@@ -352,7 +416,8 @@ export abstract class KladosElement extends Base {
 
     #pen(): Pen {
         const { width, gap } = this.#parts.columns;
-        return { ...this.#parts.groups, width, gap, reach: this.theme.arrows?.reach ?? 0, still: this.#rounds.still && !this.#motion.running };
+        const { pitch, sides } = this.#fit;
+        return { pitch, starts: sides.map(({ start }) => start), width, gap, reach: this.theme.arrows?.reach ?? 0, still: this.#rounds.still && !this.#motion.running };
     }
 
     /** What shows now, and where a match out of sight would. */
@@ -403,24 +468,24 @@ export abstract class KladosElement extends Base {
         this.#drawLines();
         this.#follow(this.#screen);
         this.#rounds.recentre();
+        this.#turnSide();
     }
 
     /** The match to keep stays there: the first on screen, unless told otherwise. */
-    #zoomTo(count: number, kind: Kind = 'camera', keep = this.#find(this.#anchor.id)): number {
+    #zoomTo(level: Level, kind: Kind = 'camera', keep = this.#find(this.#anchor.id)): number {
         const { matches, first } = this.#screen;
         const { column = first } = matches.find(({ element }) => element === keep) ?? {};
         const redraw = (): void => {
-            this.#zoom.chosen = count;
-            this.#draw(Math.max(first, column - count + 1), keep?.dataset.match);
+            this.#zoom.chosen = level;
+            this.#draw(Math.max(first, column - level.count + 1), keep?.dataset.match);
         };
         return this.#move(kind, redraw, kind === 'held' ? keep : undefined);
     }
 
     #take(way: number, x: number, y: number): number | undefined {
-        const { first, count } = this.#screen;
-        const next = this.#zoom.beside(way, count);
+        const next = this.#zoom.beside(way);
         if (!next) return;
-        this.#held = { chosen: this.#zoom.chosen, first, id: this.#anchor.id };
+        this.#held = { chosen: this.#zoom.chosen, first: this.#screen.first, id: this.#anchor.id };
         const ratio = this.#zoomTo(next, 'held', this.#nearest(x, y));
         this.#motion.seek(0);
         return ratio;
@@ -448,15 +513,15 @@ export abstract class KladosElement extends Base {
     go(way: Go): void {
         if (this.#screen === NOTHING) return;
         if (way === 'in' || way === 'out') {
-            const count = this.#level(way);
-            if (count) this.#zoomTo(count);
-        } else if (way === 'left' || way === 'right') this.#rounds.turnTo(this.#rounds.heading + (way === 'right' ? 1 : -1));
+            const level = this.#zoom.beside(way === 'in' ? -1 : 1);
+            if (level) this.#zoomTo(level);
+        } else if (way === 'left' || way === 'right') this.#rounds.step(way === 'right' ? 1 : -1);
         else if (way === 'up' || way === 'down') {
             // From where it is going: asked twice in a row, it moves by two.
             const group = this.#group(this.#upright.aim);
-            const to = way === 'down' ? group + 1 : Math.min(group - 1, this.#fit.last);
-            if (to >= 0 && to <= this.#fit.last) this.#upright.glide(to * this.#step);
-        }
+            const to = way === 'down' ? group + 1 : group - 1;
+            if (to >= 0 && to <= this.#last) this.#upright.glide(this.#stop(to));
+        } else if (way === 'side') this.#cross();
     }
 
     /** To the match this player comes from. Players are counted from 1, in the order of the page. */
@@ -479,7 +544,8 @@ export abstract class KladosElement extends Base {
         const { first, count } = this.#screen;
         if (!to) return;
         const from = this.#rounds.heading;
-        const column = Math.max(Math.min(from, to.column), to.column - count + 1);
+        const last = Math.max(0, (this.#screen.sides.get(to.round.section) ?? 0) - count);
+        const column = Math.min(last, Math.max(Math.min(from, to.column), to.column - count + 1));
         this.#aim = to.element.dataset.match;
         if (column !== from) this.#rounds.turnTo(column);
         else if (column === first) this.#reach();
@@ -487,32 +553,81 @@ export abstract class KladosElement extends Base {
 
     /** Its round is on screen: up or down to the match an arrow leads to. */
     #reach(): void {
-        if (this.#aim) this.#upright.glide(this.#stepOf(this.#find(this.#aim)));
+        const { first, count } = this.#screen;
+        const to = this.#named(this.#aim); // it may be on the other side, or off screen after all, when the visitor turned back on the way
+        if (to && to.column >= first && to.column < first + count) this.#upright.glide(this.#stepOf(to.element));
         this.#aim = undefined;
     }
 
-    #level(way: 'in' | 'out'): number | undefined {
-        return this.#zoom.beside(way === 'in' ? -1 : 1, this.#screen.count);
+    /** The side of the bracket on screen, unless both are. */
+    #sector(group = this.#group()): Sector | undefined {
+        const { together, sides } = this.#fit;
+        return together ? undefined : this.#laid.sectors[sides.findIndex(({ first, last }) => group >= first && group <= last)];
     }
 
-    #can(way: Go): boolean {
-        if (way === 'in' || way === 'out') return this.#level(way) !== undefined;
-        if (way === 'up' || way === 'down') return way === 'up' ? this.#group() > 0 : this.#group() < this.#fit.last;
-        return this.#rounds.hasMore(way);
+    /** The matches of the other side, unless both are on screen. */
+    #across(here = this.#sector()): readonly Match[] {
+        return here ? this.#screen.matches.filter(({ round }) => round.section !== here.section) : [];
+    }
+
+    /** At rest on the other side: the scroll now ends on the last column of that one. */
+    #turnSide(): void {
+        const here = this.#sector();
+        if (!here || here.section === this.#section || !this.#upright.resting || this.#motion.running) return;
+        const { sides, first, count, columns } = this.#screen;
+        const own = sides.get(here.section) ?? columns;
+        if (own === columns) {
+            this.#section = here.section;
+            this.#rank = this.#rankOf(this.#screen);
+        } else if (first + count > own) this.#arriveOn(first);
+        else this.#draw(first);
+    }
+
+    /** The rank of the first round on screen, on the side where the visitor is. */
+    #rankOf({ rounds, first }: Screen): number {
+        const here = rounds.filter(({ column }) => column === first);
+        return (here.find(({ section }) => section === this.#section) ?? here[0])?.rank ?? 0;
+    }
+
+    /** Tells the theme which side is on screen, and which ways lead somewhere. */
+    #update(): void {
+        const group = this.#group();
+        const here = this.#sector(group);
+        this.#parts.frame.parentElement?.setAttribute('data-side', here?.section ?? '');
+        this.#controls.update({
+            in: this.#zoom.beside(-1) !== undefined,
+            out: this.#zoom.beside(1) !== undefined,
+            left: this.#rounds.hasMore('left'),
+            right: this.#rounds.hasMore('right'),
+            up: group > 0,
+            down: group < this.#last,
+            side: this.#across(here).length > 0,
+        });
+    }
+
+    /** To the other side, in the same rounds when it has some there, else to its last match. */
+    #cross(): void {
+        const here = this.#sector(this.#group(this.#upright.aim));
+        if (!here) return;
+        const beside = this.#fit.sides[this.#laid.sectors.findIndex((sector) => sector !== here)];
+        if (beside) this.#upright.glide(this.#stop(beside.first));
+        else this.#visit([...this.#across(here)].sort((a, b) => b.column - a.column)[0]);
     }
 
     /** Beside each player who comes from a round off screen, an arrow to that match; beside each match whose next one is off screen, an arrow to it. */
     #arrows(): readonly Arrow[] {
         const { matches, first, count } = this.#screen;
-        return matches.flatMap(({ element, column, sides, next }): Arrow[] => {
-            const end = first + count;
+        const end = first + count;
+        const isOff = (own: Match, { column, round }: Match): boolean => column < first || column >= end || (!this.#fit.together && round.section !== own.round.section);
+        return matches.flatMap((own): Arrow[] => {
+            const { element, column, sides, next } = own;
             if (element.hidden || column >= end) return [];
             const area = element.style.gridArea;
             const { match = '' } = element.dataset;
             const back = sides.flatMap(({ element: side, from, lost }, index): Arrow[] =>
-                from && !lost && from.column < first ? [{ way: 'back', match, number: index + 1, beside: side, area, shift: aside(side, element) }] : [],
+                from && !lost && isOff(own, from) ? [{ way: 'back', match, number: index + 1, beside: side, area, shift: aside(side, element) }] : [],
             );
-            return next && next.column >= end ? [...back, { way: 'forward', match, number: 1, beside: element, area, shift: 0 }] : back;
+            return next && isOff(own, next) ? [...back, { way: 'forward', match, number: 1, beside: element, area, shift: 0 }] : back;
         });
     }
 
@@ -556,7 +671,7 @@ export abstract class KladosElement extends Base {
         const { first, end } = this.#screen;
         const titles = rounds.filter(({ column }) => column >= first && column < end).flatMap(({ title }) => title ?? []);
         const shown = matches.map(({ element }) => element).filter(({ hidden }) => !hidden);
-        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]));
+        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), this.#controls.labels);
     }
 }
 

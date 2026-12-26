@@ -15,13 +15,13 @@ export function forPlaces({ sides }: Match): boolean {
 type View = Pick<Screen, 'matches' | 'first' | 'count'>;
 
 /** Every group has the height of the tallest, the last one holding the matches for places that follow it. */
-export function rows(view: View): Rows {
-    const { last, ...tight } = arrange(view);
-    const over = last - tight.groups * tight.pitch;
-    return over > 0 ? arrange(view, tight.pitch + over) : tight;
+export function rows(view: View, least = 2): Rows {
+    const { last, ...laid } = arrange(view, least);
+    const over = last - laid.groups * laid.pitch;
+    return over > 0 ? rows(view, laid.pitch + over) : laid; // taller groups may hold more trees each, and be fewer
 }
 
-function arrange({ matches, first, count }: View, least = 2): Rows & { readonly last: number } {
+function arrange({ matches, first, count }: View, least: number): Rows & { readonly last: number } {
     const at = new Map<Match, number>();
     const row = (match: Match): number => at.get(match) ?? 0;
     const bottom: number[] = [];
@@ -54,12 +54,18 @@ function arrange({ matches, first, count }: View, least = 2): Rows & { readonly 
     const titleOf = (match: Match): number => (match.round.title && forPlaces(match) ? 1 : 0); // half a row above
     const heads = tied.filter((match) => shown(match) && !shown(match.next));
     const margin = alone ? Math.max(0, ...heads.map(titleOf)) : 0;
-    const pitch = Math.max(least, ...heads.map(need)) + 2 * margin;
-    const lastGroup = Math.max(0, heads.length - 1) * pitch;
-    heads.forEach((head, index) => {
-        put(head, index * pitch + margin, need(head));
+    const pitch = Math.max(least, ...heads.map((head) => need(head) + 2 * margin));
+    // As many trees to a group as it holds.
+    let next = 0;
+    for (const head of heads) {
+        const span = need(head) + 2 * margin;
+        if ((next % pitch) + span > pitch) next = Math.ceil(next / pitch) * pitch;
+        put(head, next + margin, need(head));
         tree(head).forEach(hold);
-    });
+        next += span;
+    }
+    const groups = Math.max(1, Math.ceil(next / pitch));
+    const lastGroup = (groups - 1) * pitch;
     for (const match of tied.filter((other) => !at.has(other))) {
         const feeders = fed(match).map(row);
         const mean = feeders.length ? Math.floor(feeders.reduce((sum, top) => sum + top, 0) / feeders.length) : 0;
@@ -81,7 +87,7 @@ function arrange({ matches, first, count }: View, least = 2): Rows & { readonly 
         all.forEach(hold);
     }
     const last = Math.max(...[...at.keys()].filter(shown).map(row)) + 2;
-    return { at, groups: heads.length || 1, pitch, last };
+    return { at, groups, pitch, last };
 }
 
 const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></svg>';
@@ -132,7 +138,7 @@ function spot(laid: Rows, match: Match, pen: Pen): Point | undefined {
     const { column, next, element } = match;
     const row = laid.at.get(match);
     const x = column * (pen.width + pen.gap);
-    if (row !== undefined) return { x, y: pen.head + ((row + 1) * pen.pitch) / laid.pitch };
+    if (row !== undefined) return { x, y: (pen.starts[0] ?? 0) + ((row + 1) * pen.pitch) / laid.pitch };
     const to = next && laid.at.has(next) && spot(laid, next, pen);
     const side = next?.sides.find(({ from }) => from === match)?.element;
     // A round already passed: out of sight, level with its player.
@@ -178,11 +184,16 @@ export class KladosSingleBracket extends KladosElement {
                 'column-gap': 'var(--_gap)',
                 '--_on-screen': onScreen,
             },
-            head: { 'grid-area': '1 / 1 / auto / -1' },
             body: { 'grid-area': '1 / 1 / -1 / -1' },
             places,
-            groups: Array.from({ length: groups }, (_, group) => ({ 'grid-area': `${group * pitch + 2} / 1 / span ${pitch}` })),
-            groupOf: (element) => Math.floor((rowOf.get(element) ?? 0) / pitch),
+            sectors: [
+                {
+                    section: undefined,
+                    head: { 'grid-area': '1 / 1 / auto / -1' },
+                    groups: Array.from({ length: groups }, (_, group) => ({ 'grid-area': `${group * pitch + 2} / 1 / span ${pitch}` })),
+                },
+            ],
+            groupOf: (element) => [0, Math.floor((rowOf.get(element) ?? 0) / pitch)],
             spot: (match, pen) => spot(laid, match, pen),
         };
     }

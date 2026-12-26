@@ -5,7 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klados demo</title>
 <link rel="stylesheet" href="../dist/single/bracket.css">
+<link rel="stylesheet" href="../dist/double/bracket.css">
 <script type="module" src="../dist/single/bracket.js"></script>
+<script type="module" src="../dist/double/bracket.js"></script>
 <style>
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { box-sizing: border-box; max-inline-size: 1240px; margin: 0 auto; padding: 1rem; line-height: 1.5; }
@@ -23,7 +25,7 @@ klados-single-bracket[box="own"] [data-match] > p { margin: 0; padding: .25rem .
 </style>
 <script type="module">
 import { KladosSingleBracket } from '../dist/single/bracket.js';
-import { draw, list, rounds } from './brackets.js';
+import { double, draw, list, play, rounds } from './brackets.js';
 
 const LONG = 'Monkey D. Luffy, Captain of Straw Hats!!';
 const JA = {
@@ -32,18 +34,6 @@ const JA = {
 };
 
 const fill = (tag, data) => { tag.innerHTML = list(data); };
-
-const play = (data, id) => {
-    const all = data.flatMap(({ matches }) => matches);
-    const [won, lost] = all.find((match) => match.id === id).sides;
-    won.winner = true;
-    won.right = '2';
-    lost.right = '1';
-    for (const side of all.flatMap(({ sides }) => sides)) {
-        if (side.winnerOf === id) side.name = won.name;
-        if (side.loserOf === id) side.name = lost.name;
-    }
-};
 
 const decide = (data, count) => data.find(({ rank }) => rank === 1).matches.slice(0, count).forEach(({ id }) => { play(data, id); });
 
@@ -196,6 +186,90 @@ document.getElementById('busy-toggle').addEventListener('change', ({ target }) =
     clearInterval(timer);
     if (target.checked) timer = setInterval(() => { changing.textContent = busyNames[(busyNames.indexOf(changing.textContent) + 1) % busyNames.length]; }, 300);
 });
+
+const ready = (match) => match.sides.every(({ name }) => name !== 'to come') && !match.sides.some(({ winner }) => winner);
+const nextOn = (data, section) => data.filter((round) => round.section === section).flatMap(({ matches }) => matches).find(ready);
+const playOn = (data, section, count) => {
+    for (let index = 0; index < count; index++) {
+        const match = nextOn(data, section);
+        if (!match) return;
+        play(data, match.id);
+    }
+};
+const arriveOn = (data, tag, section) => {
+    const match = nextOn(data, section);
+    if (!match) return;
+    play(data, match.id);
+    fill(tag, data);
+};
+const nextAny = (data) => nextOn(data, undefined) ?? nextOn(data, 'losers');
+const playAll = (data) => {
+    for (let match = nextAny(data); match; match = nextAny(data)) play(data, match.id);
+};
+const sixteen = () => {
+    const data = double(16);
+    playOn(data, undefined, 8);
+    playOn(data, 'losers', 4);
+    return data;
+};
+const doubleFull = () => {
+    const data = double(128);
+    playOn(data, undefined, 40);
+    return data;
+};
+const losersOnly = () => {
+    const data = double(16);
+    playAll(data);
+    return data.filter(({ section }) => section === 'losers');
+};
+const crossed = () => {
+    const data = double(8);
+    data.flatMap(({ matches }) => matches).find(({ id }) => id === '8').sides[1] = { name: 'to come', winnerOf: '2' };
+    playOn(data, undefined, 4);
+    return data;
+};
+const byWinner = (id) => ({ name: 'to come', winnerOf: id });
+const byLoser = (id) => ({ name: 'to come', loserOf: id });
+const known = (name) => ({ name });
+const game = (id, sides) => ({ id, sides });
+const late = () => [
+    { rank: 1, title: 'Winners Semi-Final', matches: [game('1', [known('Goku'), known('Batman')]), game('2', [known('Pikachu'), known('Zelda')])] },
+    { rank: 2, title: 'Winners Final', matches: [game('3', [byWinner('1'), byWinner('2')])] },
+    { rank: 1, section: 'losers', title: 'Losers Round 1', matches: [game('4', [known('Naruto'), known('Ripley')]), game('5', [known('Totoro'), known('Sailor Moon')]), game('6', [known('Luffy'), known('Lupin')]), game('7', [known('Conan'), known('Link')])] },
+    { rank: 2, section: 'losers', title: 'Losers Round 2', matches: [game('8', [byWinner('4'), known('Frieren')]), game('9', [byWinner('5'), known('Mario')]), game('10', [byWinner('6'), known('Sonic')]), game('11', [byWinner('7'), known('Kirby')])] },
+    { rank: 3, section: 'losers', title: 'Losers Round 3', matches: [game('12', [byWinner('8'), byWinner('9')]), game('13', [byWinner('10'), byWinner('11')])] },
+    { rank: 4, section: 'losers', title: 'Losers Quarter-Final', matches: [game('14', [byLoser('1'), byWinner('12')]), game('15', [byLoser('2'), byWinner('13')])] },
+    { rank: 5, section: 'losers', title: 'Losers Semi-Final', matches: [game('16', [byWinner('14'), byWinner('15')])] },
+    { rank: 6, section: 'losers', title: 'Losers Final', matches: [game('17', [byLoser('3'), byWinner('16')])] },
+    { rank: 3, title: 'Grand Final', matches: [game('18', [byWinner('3'), byWinner('17')])] },
+];
+const GERMAN = { 'Winners Round 1': 'Sieger-Runde 1', 'Winners Quarter-Final': 'Sieger-Viertelfinale', 'Winners Semi-Final': 'Sieger-Halbfinale', 'Winners Final': 'Sieger-Finale', 'Losers Round 1': 'Verlierer-Runde 1', 'Losers Round 2': 'Verlierer-Runde 2', 'Losers Round 3': 'Verlierer-Runde 3', 'Losers Quarter-Final': 'Verlierer-Viertelfinale', 'Losers Semi-Final': 'Verlierer-Halbfinale', 'Losers Final': 'Verlierer-Finale', 'Grand Final': 'Großes Finale' };
+const JAPANESE = { 'Winners Round 1': '勝者側1回戦', 'Winners Quarter-Final': '勝者側準々決勝', 'Winners Semi-Final': '勝者側準決勝', 'Winners Final': '勝者側決勝', 'Losers Round 1': '敗者側1回戦', 'Losers Round 2': '敗者側2回戦', 'Losers Round 3': '敗者側3回戦', 'Losers Quarter-Final': '敗者側準々決勝', 'Losers Semi-Final': '敗者側準決勝', 'Losers Final': '敗者側決勝', 'Grand Final': 'グランドファイナル' };
+const translate = (data, titles, pending) => JSON.parse(JSON.stringify(data), (key, value) => (key === 'title' ? titles[value] ?? value : key === 'name' && value === 'to come' ? pending : value));
+
+const sixteenTag = document.getElementById('double-sixteen-bracket');
+const sixteenData = sixteen();
+fill(sixteenTag, sixteenData);
+document.getElementById('double-sixteen-winners').addEventListener('click', () => arriveOn(sixteenData, sixteenTag));
+document.getElementById('double-sixteen-losers').addEventListener('click', () => arriveOn(sixteenData, sixteenTag, 'losers'));
+document.getElementById('double-sixteen-side').addEventListener('click', () => sixteenTag.go('side'));
+
+const resetTag = document.getElementById('double-reset-bracket');
+fill(resetTag, double(8, { second: true }));
+document.getElementById('double-reset-remove').addEventListener('click', () => fill(resetTag, double(8)));
+document.getElementById('double-reset-add').addEventListener('click', () => fill(resetTag, double(8, { second: true })));
+
+fill(document.getElementById('double-small-bracket'), double(4));
+fill(document.getElementById('double-large-bracket'), double(32));
+fill(document.getElementById('double-full-bracket'), doubleFull());
+fill(document.getElementById('double-odd-bracket'), double(11));
+fill(document.getElementById('double-late-losers-bracket'), late());
+fill(document.getElementById('double-pool-bracket'), double(16).filter(({ section, rank }) => rank <= (section === 'losers' ? 4 : 3)));
+fill(document.getElementById('double-losers-only-bracket'), losersOnly());
+fill(document.getElementById('double-duel-bracket'), double(2));
+fill(document.getElementById('double-crossed-bracket'), crossed());
+fill(document.getElementById('double-translated-de-bracket'), translate(double(16), GERMAN, 'noch offen'));
+fill(document.getElementById('double-translated-ja-bracket'), translate(double(16), JAPANESE, '未定'));
 </script>
 </head>
 <body>
@@ -228,6 +302,21 @@ document.getElementById('busy-toggle').addEventListener('change', ({ target }) =
 <li><a href="#moves">Moves</a></li>
 <li><a href="#themes">Themes</a></li>
 <li><a href="#busy">Busy</a></li>
+</ul>
+<ul>
+<li><a href="#double">Double elimination</a></li>
+<li><a href="#double-small">Double: Small</a></li>
+<li><a href="#double-sixteen">Double: Sixteen</a></li>
+<li><a href="#double-reset">Double: Reset</a></li>
+<li><a href="#double-large">Double: Large</a></li>
+<li><a href="#double-full">Double: Full</a></li>
+<li><a href="#double-odd">Double: Odd</a></li>
+<li><a href="#double-late-losers">Double: Late losers</a></li>
+<li><a href="#double-pool">Double: Pool</a></li>
+<li><a href="#double-losers-only">Double: Losers only</a></li>
+<li><a href="#double-duel">Double: Duel</a></li>
+<li><a href="#double-crossed">Double: Crossed</a></li>
+<li><a href="#double-translated">Double: Translated</a></li>
 </ul>
 </header>
 
@@ -528,6 +617,95 @@ document.getElementById('busy-toggle').addEventListener('change', ({ target }) =
 <p>Full, where one name changes every 300 ms while the box is ticked.</p>
 <p><label><input type="checkbox" id="busy-toggle"> A name keeps changing</label></p>
 <klados-single-bracket id="busy-bracket" aria-label="Full bracket, one name changing"></klados-single-bracket>
+</section>
+
+<section id="double">
+<h2>Double elimination</h2>
+<p>The winners' side is drawn above and the losers' side below, from left to right; each player who loses on the winners' side goes to the losers' side.</p>
+
+<section id="double-small">
+<h3>Double: Small</h3>
+<p>Four players: two rounds on each side, then the grand final on the right.</p>
+<klados-double-bracket id="double-small-bracket" aria-label="Double elimination bracket, four players"></klados-double-bracket>
+</section>
+
+<section id="double-sixteen">
+<h3>Double: Sixteen</h3>
+<p>The first round of each side is already played. The buttons make the next result arrive on one side, or move the drawing to the other.</p>
+<p>
+<button type="button" id="double-sixteen-winners">A result arrives, winners</button>
+<button type="button" id="double-sixteen-losers">A result arrives, losers</button>
+<button type="button" id="double-sixteen-side">Go to the other side</button>
+</p>
+<klados-double-bracket id="double-sixteen-bracket" aria-label="Double elimination bracket, 16 players"></klados-double-bracket>
+</section>
+
+<section id="double-reset">
+<h3>Double: Reset</h3>
+<p>Eight players, and a second grand final, played only when the winner of the losers' side wins the first one.</p>
+<p>
+<button type="button" id="double-reset-remove">Remove the second match</button>
+<button type="button" id="double-reset-add">Add it back</button>
+</p>
+<klados-double-bracket id="double-reset-bracket" aria-label="Double elimination bracket, eight players, with the reset"></klados-double-bracket>
+</section>
+
+<section id="double-large">
+<h3>Double: Large</h3>
+<p>Thirty-two players, no result yet: five rounds on the winners' side, and the losers' side under it.</p>
+<klados-double-bracket id="double-large-bracket" aria-label="Double elimination bracket, 32 players"></klados-double-bracket>
+</section>
+
+<section id="double-full">
+<h3>Double: Full</h3>
+<p>One hundred and twenty-eight players, about forty matches played: the losers' side already holds its first losers.</p>
+<klados-double-bracket id="double-full-bracket" aria-label="Double elimination bracket, 128 players"></klados-double-bracket>
+</section>
+
+<section id="double-odd">
+<h3>Double: Odd</h3>
+<p>Eleven players: five of them have no first match, and none is written.</p>
+<klados-double-bracket id="double-odd-bracket" aria-label="Double elimination bracket, 11 players"></klados-double-bracket>
+</section>
+
+<section id="double-late-losers">
+<h3>Double: Late losers</h3>
+<p>Four players start on the winners' side; twelve more start on the losers' side, Frieren among them, in its second round.</p>
+<klados-double-bracket id="double-late-losers-bracket" aria-label="Double elimination bracket, 16 players, twelve of them late"></klados-double-bracket>
+</section>
+
+<section id="double-pool">
+<h3>Double: Pool</h3>
+<p>Sixteen players in a pool: each side stops after its last two matches, which lead nowhere.</p>
+<klados-double-bracket id="double-pool-bracket" aria-label="Double elimination pool, 16 players"></klados-double-bracket>
+</section>
+
+<section id="double-losers-only">
+<h3>Double: Losers only</h3>
+<p>Sixteen players, all matches played, and only the losers' side kept: from its first round to its final.</p>
+<klados-double-bracket id="double-losers-only-bracket" aria-label="Double elimination losers' side, 16 players"></klados-double-bracket>
+</section>
+
+<section id="double-duel">
+<h3>Double: Duel</h3>
+<p>Two players: their match, then the grand final, which the loser of the match may win.</p>
+<klados-double-bracket id="double-duel-bracket" aria-label="Double elimination bracket, two players"></klados-double-bracket>
+</section>
+
+<section id="double-crossed">
+<h3>Double: Crossed</h3>
+<p>Match 8, Totoro against Frieren, takes the winner of match 2 where it should take its loser; the console warns about it.</p>
+<klados-double-bracket id="double-crossed-bracket" aria-label="Double elimination bracket, eight players, one wrong origin"></klados-double-bracket>
+</section>
+
+<section id="double-translated">
+<h3>Double: Translated</h3>
+<p>Sixteen players, with the titles and the labels in German, then in Japanese.</p>
+<h4>German</h4>
+<klados-double-bracket id="double-translated-de-bracket" lang="de" label-in="Vergrößern" label-out="Verkleinern" label-up="Nach oben" label-down="Nach unten" label-left="Vorherige Runde" label-right="Nächste Runde" label-back="Vorheriges Spiel, Spieler" label-forward="Nächstes Spiel" label-winners="Sieger" label-losers="Verlierer" aria-label="Doppelte Eliminierung, 16 Spieler"></klados-double-bracket>
+<h4>Japanese</h4>
+<klados-double-bracket id="double-translated-ja-bracket" lang="ja" label-in="拡大" label-out="縮小" label-up="上へ" label-down="下へ" label-left="前のラウンド" label-right="次のラウンド" label-back="前の試合、プレイヤー" label-forward="次の試合" label-winners="勝者側" label-losers="敗者側" aria-label="ダブルエリミネーション、16人"></klados-double-bracket>
+</section>
 </section>
 </main>
 </body>

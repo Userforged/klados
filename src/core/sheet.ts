@@ -69,6 +69,7 @@ export const css: string = `
     --_width: var(--klados-match-width, clamp(8rem, var(--_half), 11.25rem));
     --_match-gap: var(--klados-match-gap, .75rem);
     --_title-gap: var(--klados-title-gap, .5rem);
+    --_section-gap: var(--klados-section-gap, 2rem);
     --_least: var(--klados-column-gap, 1.5rem);
     --_spread: calc((var(--_room, 0px) - var(--_count, 1) * var(--_width)) / max(1, var(--_count, 1) - 1));
     --_gap: clamp(var(--_least), var(--_spread), 3 * var(--_least));
@@ -90,7 +91,7 @@ export const css: string = `
     margin: 0 -${EDGE}px ${BAND}px;
     background: inherit;
 }
-
+.head ~ .head { z-index: 3 } /* over the titles above it */
 .group, .stop { pointer-events: none }
 .group { scroll-snap-align: start }
 .stop {
@@ -105,10 +106,11 @@ export const css: string = `
     position: absolute;
     visibility: hidden;
     inline-size: var(--klados-line-radius, 0px);
-    block-size: calc(var(--_match-gap) + var(--_title-gap));
+    block-size: calc(var(--_match-gap) + var(--_title-gap) + var(--_section-gap));
     padding-inline: var(--_width) var(--_gap);
     padding-block: var(--_title-gap) var(--_match-gap);
     margin-inline-end: var(--_least);
+    margin-block-end: var(--_section-gap);
 }
 
 button {
