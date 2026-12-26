@@ -60,7 +60,8 @@ src/core.css               on the page's elements: opened wrappers, the base of 
 src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosElement`, keeps it from a circle on the same page
 src/<format>/<view>.ts     one view: its rows, its look, its answers to the engine, its registration
 src/<format>/<view>.css    starts with @import "../core.css", then the match box if it takes it; width of a match, centring, titles, leftovers
-demo/                      demo page; brackets.js writes brackets of any size for it and for the tests
+demo/index.html            every case; brackets.js writes brackets of any size for it and for the tests
+demo/<format>-<view>.html  a view to try: its settings, its HTML; playground.js and page.css serve them all
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
 ```
@@ -150,7 +151,13 @@ Known limits:
 ### Adding a view
 
 1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
-2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its brackets on the demo page, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
+2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its brackets in `demo/index.html`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
+
+**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others.
+
+- Each page writes its own fields: only the settings that change this view. A setting added, removed or given another default in the contract changes them too.
+- `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.
+- Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
 `package.json` does not change: the export patterns cover new files. Keep exactly one folder between `dist/` and the view, or `sideEffects` misses it and bundlers drop the import.
 
@@ -183,7 +190,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
 - A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-go]`, `.back` and `.forward`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
 - **Faster**: the browser suite takes about 7 minutes with `npm test`, about 3 with two shards per engine, in containers side by side: `npx playwright test --project='Desktop Chrome' --fully-parallel --shard=1/2 --workers=2 --output=/tmp/results`, and so on. Without `--output`, they erase each other's `test-results`.
-- Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players.
+- Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players. National teams stand in the page to try of the single elimination.
 
 ## Build and import traps
 
