@@ -67,7 +67,7 @@ textarea {
     font-family: ui-monospace, monospace;
     font-size: 0.875rem;
 }
-:is(a, input, button, textarea, summary):focus-visible {
+:is(a, input, select, button, textarea, summary):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
@@ -120,7 +120,7 @@ textarea {
     display: block;
     opacity: 0.75;
 }
-.panel input {
+.panel :is(input, select) {
     inline-size: 100%;
     min-block-size: 2.25rem;
     padding: 0.25rem 0.5rem;

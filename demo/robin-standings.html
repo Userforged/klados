@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados: round robin, standings</title>
+<meta name="description" content="Try Klados, a web component that draws tournaments from plain HTML: change the settings and the HTML of the standings of a round robin, and see it follow.">
+<link rel="stylesheet" href="../dist/robin/standings.css">
+<link rel="stylesheet" href="page.css">
+<style>klados-robin-standings::part(play-offs) { background: light-dark(#fff1d6, #4a3510) }</style>
+<script type="module" blocking="render" src="../dist/robin/standings.js"></script>
+<script type="module" blocking="render" src="playground.js"></script>
+</head>
+<body>
+<header>
+    <a href="https://github.com/Userforged/klados">Klados</a>
+    <nav aria-label="Views">
+        <a href="single-classic.html">Single elimination</a>
+        <a href="double-classic.html">Double elimination</a>
+        <a href="single-circle.html">Circle</a>
+        <a href="robin-crosstable.html">Cross table</a>
+        <a href="robin-standings.html" aria-current="page">Standings</a>
+    </nav>
+</header>
+<main>
+    <h1>Round robin, standings</h1>
+    <details class="panel">
+        <summary>Settings</summary>
+        <form>
+            <fieldset>
+                <legend>On the tag</legend>
+                <label><span><code>short-place</code><small>The heading of the places</small></span><input name="short-place" placeholder="#"></label>
+                <label><span><code>short-player</code><small>The heading of the names</small></span><input name="short-player" placeholder="none"></label>
+                <label><span><code>short-played</code><small>The heading of « played »</small></span><input name="short-played" placeholder="P"></label>
+                <label><span><code>short-won</code><small>The heading of « won »</small></span><input name="short-won" placeholder="W"></label>
+                <label><span><code>short-drawn</code><small>The heading of « drawn »</small></span><input name="short-drawn" placeholder="D"></label>
+                <label><span><code>short-lost</code><small>The heading of « lost »</small></span><input name="short-lost" placeholder="L"></label>
+                <label><span><code>short-for</code><small>The heading of « for »</small></span><input name="short-for" placeholder="F"></label>
+                <label><span><code>short-against</code><small>The heading of « against »</small></span><input name="short-against" placeholder="A"></label>
+                <label><span><code>short-difference</code><small>The heading of « difference »</small></span><input name="short-difference" placeholder="+/−"></label>
+                <label><span><code>short-points</code><small>The heading of « points »</small></span><input name="short-points" placeholder="Pts"></label>
+                <details>
+                    <summary>Accessibility</summary>
+                    <p>What screen readers say; the names of the columns also show under the pointer.</p>
+                    <label><span><code>aria-label</code><small>The name of the table</small></span><input name="aria-label" value="2026 World Cup, European qualifiers, group G"></label>
+                    <label><span><code>label-place</code><small>The places, in full</small></span><input name="label-place" placeholder="Place"></label>
+                    <label><span><code>label-player</code><small>The heading of the names</small></span><input name="label-player" placeholder="Player"></label>
+                    <label><span><code>label-played</code><small>The heading of « played », in full</small></span><input name="label-played" placeholder="Played"></label>
+                    <label><span><code>label-won</code><small>The heading of « won », in full</small></span><input name="label-won" placeholder="Won"></label>
+                    <label><span><code>label-drawn</code><small>The heading of « drawn », in full</small></span><input name="label-drawn" placeholder="Drawn"></label>
+                    <label><span><code>label-lost</code><small>The heading of « lost », in full</small></span><input name="label-lost" placeholder="Lost"></label>
+                    <label><span><code>label-for</code><small>The heading of « for », in full</small></span><input name="label-for" placeholder="For"></label>
+                    <label><span><code>label-against</code><small>The heading of « against », in full</small></span><input name="label-against" placeholder="Against"></label>
+                    <label><span><code>label-difference</code><small>The heading of « difference », in full</small></span><input name="label-difference" placeholder="Difference"></label>
+                    <label><span><code>label-points</code><small>The heading of « points », in full</small></span><input name="label-points" placeholder="Points"></label>
+                </details>
+            </fieldset>
+            <fieldset>
+                <legend>In CSS</legend>
+                <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="monospace"></label>
+                <datalist id="fonts"><option value="system-ui"></option><option value="Georgia, serif"></option><option value="Impact, sans-serif"></option></datalist>
+                <label><span><code>--klados-winner-color</code><small>The mark of the qualified, and the line after them</small></span><input type="color" value="#000000" name="--klados-winner-color" data-default="light-dark(#1f2328, #e6e8eb)"></label>
+                <label><span><code>--klados-box-line</code><small>The lines</small></span><input type="color" value="#000000" name="--klados-box-line" data-default="light-dark(#c4cad1, #4b535c)"></label>
+                <label><span><code>--klados-box-fill</code><small>The headings, and the rows of the qualified</small></span><input type="color" value="#000000" name="--klados-box-fill" data-default="light-dark(#eef0f2, #2a2f36)"></label>
+            </fieldset>
+            <button type="reset">Back to the defaults</button>
+        </form>
+    </details>
+    <klados-robin-standings data-demo aria-label="2026 World Cup, European qualifiers, group G"></klados-robin-standings>
+    <section class="source">
+        <h2><label for="html">HTML inside <code>&lt;klados-robin-standings&gt;</code></label></h2>
+        <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+<section>
+  <h3>Teams</h3>
+  <ol>
+    <li data-player="nl" data-qualified>
+      <span data-figure="place">1</span> <span data-name data-short="NED"><img src="flags/nl.svg" alt=""> Netherlands</span>:
+      <span data-figure="points">20</span> points, <span data-figure="played">8</span> played, <span data-figure="won">6</span> won, <span data-figure="drawn">2</span> drawn, <span data-figure="lost">0</span> lost,
+      <span data-figure="for">27</span> goals for, <span data-figure="against">4</span> against, difference <span data-figure="difference">+23</span>
+    </li>
+    <li data-player="pl" data-qualified="play-offs">
+      <span data-figure="place">2</span> <span data-name data-short="POL"><img src="flags/pl.svg" alt=""> Poland</span>:
+      <span data-figure="points">17</span> points, <span data-figure="played">8</span> played, <span data-figure="won">5</span> won, <span data-figure="drawn">2</span> drawn, <span data-figure="lost">1</span> lost,
+      <span data-figure="for">14</span> goals for, <span data-figure="against">7</span> against, difference <span data-figure="difference">+7</span>
+    </li>
+    <li data-player="fi">
+      <span data-figure="place">3</span> <span data-name data-short="FIN"><img src="flags/fi.svg" alt=""> Finland</span>:
+      <span data-figure="points">10</span> points, <span data-figure="played">8</span> played, <span data-figure="won">3</span> won, <span data-figure="drawn">1</span> drawn, <span data-figure="lost">4</span> lost,
+      <span data-figure="for">8</span> goals for, <span data-figure="against">14</span> against, difference <span data-figure="difference">−6</span>
+    </li>
+    <li data-player="mt">
+      <span data-figure="place">4</span> <span data-name data-short="MLT"><img src="flags/mt.svg" alt=""> Malta</span>:
+      <span data-figure="points">5</span> points, <span data-figure="played">8</span> played, <span data-figure="won">1</span> won, <span data-figure="drawn">2</span> drawn, <span data-figure="lost">5</span> lost,
+      <span data-figure="for">4</span> goals for, <span data-figure="against">19</span> against, difference <span data-figure="difference">−15</span>
+    </li>
+    <li data-player="lt">
+      <span data-figure="place">5</span> <span data-name data-short="LTU"><img src="flags/lt.svg" alt=""> Lithuania</span>:
+      <span data-figure="points">3</span> points, <span data-figure="played">8</span> played, <span data-figure="won">0</span> won, <span data-figure="drawn">3</span> drawn, <span data-figure="lost">5</span> lost,
+      <span data-figure="for">6</span> goals for, <span data-figure="against">15</span> against, difference <span data-figure="difference">−9</span>
+    </li>
+  </ol>
+</section>
+<section>
+  <h3>Matches</h3>
+  <ol>
+    <li data-match="1">
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">0</span></p>
+      <p data-player="fi" data-winner><img src="flags/fi.svg" alt=""> Finland <span data-place="right">1</span></p>
+    </li>
+    <li data-match="2">
+      <p data-player="pl" data-winner><img src="flags/pl.svg" alt=""> Poland <span data-place="right">1</span></p>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">0</span></p>
+    </li>
+    <li data-match="3" data-draw>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">2</span></p>
+      <p data-player="fi"><img src="flags/fi.svg" alt=""> Finland <span data-place="right">2</span></p>
+    </li>
+    <li data-match="4">
+      <p data-player="pl" data-winner><img src="flags/pl.svg" alt=""> Poland <span data-place="right">2</span></p>
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">0</span></p>
+    </li>
+    <li data-match="5" data-draw>
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">0</span></p>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">0</span></p>
+    </li>
+    <li data-match="6">
+      <p data-player="fi"><img src="flags/fi.svg" alt=""> Finland <span data-place="right">0</span></p>
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">2</span></p>
+    </li>
+    <li data-match="7">
+      <p data-player="fi" data-winner><img src="flags/fi.svg" alt=""> Finland <span data-place="right">2</span></p>
+      <p data-player="pl"><img src="flags/pl.svg" alt=""> Poland <span data-place="right">1</span></p>
+    </li>
+    <li data-match="8">
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">8</span></p>
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">0</span></p>
+    </li>
+    <li data-match="9" data-draw>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">1</span></p>
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">1</span></p>
+    </li>
+    <li data-match="10" data-draw>
+      <p data-player="nl"><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">1</span></p>
+      <p data-player="pl"><img src="flags/pl.svg" alt=""> Poland <span data-place="right">1</span></p>
+    </li>
+    <li data-match="11">
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">2</span></p>
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">3</span></p>
+    </li>
+    <li data-match="12">
+      <p data-player="pl" data-winner><img src="flags/pl.svg" alt=""> Poland <span data-place="right">3</span></p>
+      <p data-player="fi"><img src="flags/fi.svg" alt=""> Finland <span data-place="right">1</span></p>
+    </li>
+    <li data-match="13">
+      <p data-player="fi" data-winner><img src="flags/fi.svg" alt=""> Finland <span data-place="right">2</span></p>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">1</span></p>
+    </li>
+    <li data-match="14">
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">0</span></p>
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">4</span></p>
+    </li>
+    <li data-match="15">
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">4</span></p>
+      <p data-player="fi"><img src="flags/fi.svg" alt=""> Finland <span data-place="right">0</span></p>
+    </li>
+    <li data-match="16">
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">0</span></p>
+      <p data-player="pl" data-winner><img src="flags/pl.svg" alt=""> Poland <span data-place="right">2</span></p>
+    </li>
+    <li data-match="17">
+      <p data-player="fi"><img src="flags/fi.svg" alt=""> Finland <span data-place="right">0</span></p>
+      <p data-player="mt" data-winner><img src="flags/mt.svg" alt=""> Malta <span data-place="right">1</span></p>
+    </li>
+    <li data-match="18" data-draw>
+      <p data-player="pl"><img src="flags/pl.svg" alt=""> Poland <span data-place="right">1</span></p>
+      <p data-player="nl"><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">1</span></p>
+    </li>
+    <li data-match="19">
+      <p data-player="mt"><img src="flags/mt.svg" alt=""> Malta <span data-place="right">2</span></p>
+      <p data-player="pl" data-winner><img src="flags/pl.svg" alt=""> Poland <span data-place="right">3</span></p>
+    </li>
+    <li data-match="20">
+      <p data-player="nl" data-winner><img src="flags/nl.svg" alt=""> Netherlands <span data-place="right">4</span></p>
+      <p data-player="lt"><img src="flags/lt.svg" alt=""> Lithuania <span data-place="right">0</span></p>
+    </li>
+  </ol>
+</section>
+</textarea>
+    </section>
+</main>
+</body>
+</html>
