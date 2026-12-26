@@ -232,7 +232,7 @@ One module and one stylesheet per view, on npm once published:
 
 Every view follows the same pattern: `dist/<format>/<view>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
 
-- One shared file, `dist/core.js`, comes with each view: the module imports it by itself. If you host the files, keep the folders as they are.
+- **One script and one stylesheet per view, complete**: neither asks for another file. If you host them, you may put them where you like.
 - Load only the view shown. Importing the module declares the tag; there is nothing to start.
 - **The CSS goes in the `<head>`**. So does the module, named by the page itself: found through another script, it arrives later.
 - To avoid any jump while the page appears, let the module hold the first paint: `<script type="module" blocking="render" src="…">`.

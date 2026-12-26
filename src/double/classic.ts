@@ -1,20 +1,13 @@
-import {
-    aside,
-    define,
-    forPlaces,
-    type Go,
-    KladosElement,
-    type Layout,
-    type Line,
-    type Look,
-    type Match,
-    type Pen,
-    type Place,
-    type Point,
-    type Screen,
-    type Sector,
-    type Spot,
-} from '../core.ts';
+import { KladosBracket } from '../bracket/element.ts';
+import type { Layout, Pen, Sector } from '../bracket/layout.ts';
+import type { Look } from '../bracket/look.ts';
+import type { Go } from '../components/buttons.ts';
+import { aside, type Line } from '../components/lines.ts';
+import type { Place } from '../components/place.ts';
+import type { Point, Spot } from '../components/point.ts';
+import { define } from '../element.ts';
+import type { Screen } from '../navigation/screen.ts';
+import { forPlaces, type Match } from '../reading/page.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */
@@ -206,7 +199,7 @@ function stack(screen: Screen, sections: readonly (string | undefined)[]): reado
     });
 }
 
-export class KladosDoubleClassic extends KladosElement {
+export class KladosDoubleClassic extends KladosBracket {
     protected override readonly view = 'double-classic';
     protected override readonly look: Look = classic;
     protected override readonly sections: readonly string[] = ['losers'];

@@ -1,4 +1,4 @@
-import { HEADINGS } from './read.ts';
+import { HEADINGS } from './page.ts';
 
 interface Follow {
     /** What the view writes on: the style of anything else is the page's affair. */

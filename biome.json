@@ -1,6 +1,7 @@
 {
     "files": { "includes": ["src/**", "test/**", "demo/**", "!demo/flags", "*.js", "*.json"] },
     "formatter": { "indentStyle": "space", "indentWidth": 4, "lineWidth": 180 },
+    "linter": { "rules": { "suspicious": { "noImportCycles": { "level": "error", "options": { "ignoreTypes": false } } } } },
     "javascript": { "formatter": { "quoteStyle": "single" } },
     "overrides": [
         {

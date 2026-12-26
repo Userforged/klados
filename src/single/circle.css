@@ -1,4 +1,4 @@
-@import "../core.css";
+@import "../components/page.css";
 
 /*
  * --_as and --_none are written on what the view places: a match it leaves out flows below, readable.

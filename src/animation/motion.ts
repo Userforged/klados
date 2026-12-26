@@ -1,12 +1,4 @@
-export interface Point {
-    readonly x: number;
-    readonly y: number;
-}
-
-/** A point, and the size of what shows there. */
-export interface Spot extends Point {
-    readonly scale: number;
-}
+import type { Point, Spot } from '../components/point.ts';
 
 /** What shows at one moment, in pixels of the screen, from the corner of the frame. */
 export type Spots = ReadonlyMap<HTMLElement, Spot>;

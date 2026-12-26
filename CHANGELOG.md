@@ -21,4 +21,5 @@ First version, not on npm yet.
 - It follows every change of your HTML, and the visitor stays on the same matches.
 - The browser's own search and links reach the matches that are off screen, where the browser knows `hidden="until-found"`.
 - Wrong HTML never loses a match: the console says what is wrong.
+- One script and one stylesheet per view, each complete: nothing else to load.
 - Fifteen custom properties for the colours, the lines, the gaps, the width of a match and the font. The contract says which view each one is for.

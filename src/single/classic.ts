@@ -1,4 +1,12 @@
-import { aside, define, forPlaces, KladosElement, type Layout, type Line, type Look, type Match, type Pen, type Place, type Point, type Screen, type Spot } from '../core.ts';
+import { KladosBracket } from '../bracket/element.ts';
+import type { Layout, Pen } from '../bracket/layout.ts';
+import type { Look } from '../bracket/look.ts';
+import { aside, type Line } from '../components/lines.ts';
+import type { Place } from '../components/place.ts';
+import type { Point, Spot } from '../components/point.ts';
+import { define } from '../element.ts';
+import type { Screen } from '../navigation/screen.ts';
+import { forPlaces, type Match } from '../reading/page.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */
@@ -140,7 +148,7 @@ function spot(laid: Rows, match: Match, pen: Pen): Point | undefined {
     return to && side && !element.contains(side) ? { x: x - pen.width - pen.gap, y: to.y + aside(side, next.element) } : undefined;
 }
 
-export class KladosSingleClassic extends KladosElement {
+export class KladosSingleClassic extends KladosBracket {
     protected override readonly view = 'single-classic';
     protected override readonly look: Look = classic;
 
