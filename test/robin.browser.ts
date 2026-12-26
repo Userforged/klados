@@ -216,18 +216,19 @@ test.describe('the look', () => {
         `<li data-match="${id}" ${mine && mine === theirs ? 'data-draw' : ''}>${side(one, mine, mine > theirs)}${side(other, theirs, theirs > mine)}</li>`;
     const matches = [
         match('1', 'goku', '2', 'batman', '1'),
-        match('2', 'goku', '1', 'pikachu', '1'),
-        match('3', 'goku', '3', 'frieren', '0'),
-        match('4', 'batman', '0', 'pikachu', '0'),
-        match('5', 'batman', '2', 'frieren', '1'),
-        match('6', 'pikachu', '', 'frieren', ''),
+        match('2', 'pikachu', '', 'frieren', ''),
+        match('3', 'goku', '1', 'pikachu', '1'),
+        match('4', 'batman', '2', 'frieren', '1'),
+        match('5', 'goku', '3', 'frieren', '0'),
+        match('6', 'batman', '0', 'pikachu', '0'),
     ];
 
     for (const tag of [CROSS, STANDINGS]) {
         test(`${tag}: 4 players, a few results`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'one screenshot, in one browser');
 
-            await open(page, pool(tag, players, matches), tag);
+            const rounds = [0, 1, 2].map((round) => `<li data-round="${round + 1}"><h4>Round ${round + 1}</h4><ol>${matches.slice(2 * round, 2 * round + 2).join('')}</ol></li>`);
+            await open(page, pool(tag, players, rounds), tag);
 
             await expect(page.locator(tag)).toHaveScreenshot(`${tag.replace('klados-', '')}.png`);
         });
@@ -290,4 +291,28 @@ test('B8: in a table taller than the window, the headings stay in sight, a chang
     await page.locator('a[href="#bout"]').evaluate((link) => (link as HTMLElement).click());
     await rest(page, CROSS);
     expect(await sight()).toMatchObject({ headings: true, clear: true });
+});
+
+test('B9: under the standings, the matches of a round share a line, whatever holds them, and a page without rounds has one grid', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 700 });
+    const match = (id: string, isLink = false): string => {
+        const sides = `${side('goku', '112', true)}${side('batman', '98')}`;
+        return isLink ? `<li><a data-match="${id}" href="/match/${id}">${sides}</a></li>` : `<li data-match="${id}">${sides}</li>`;
+    };
+    const players = [player('goku', 'Goku'), player('batman', 'Batman')];
+    const list = `<ol>${players.join('')}</ol>`;
+    const rows = () =>
+        page.locator(STANDINGS).evaluate((host) => {
+            const byLine = Map.groupBy(host.querySelectorAll('[data-match]'), (match) => Math.round(match.getBoundingClientRect().top));
+            return [...byLine.values()].map((line) => line.map((match) => match.getAttribute('data-match')).join(' '));
+        });
+
+    const rounds = `<ol><li data-round="1"><h4>Round 1</h4><ol>${match('1', true)}${match('2', true)}</ol></li><li data-round="2"><ol>${match('3', true)}</ol></li></ol>
+        <section data-round="3"><h4>Round 3</h4><div data-match="4">${side('goku', '1')}${side('batman', '2')}</div></section>`;
+    await open(page, `<${STANDINGS}>${list}${rounds}</${STANDINGS}>`, STANDINGS);
+    expect(await rows()).toEqual(['1 2', '3', '4']);
+
+    await page.locator(STANDINGS).evaluate((host, html) => host.setHTMLUnsafe(html), `${list}<ol>${match('1')}${match('2', true)}${match('3')}</ol>`);
+    await rest(page, STANDINGS);
+    expect(await rows()).toEqual(['1 2 3']);
 });

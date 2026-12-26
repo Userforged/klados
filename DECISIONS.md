@@ -47,6 +47,7 @@ One line per decision: what, why, what was discarded. Newest at the end of each 
 - **2026-12-26, a table is made again whole at each change.** The scroll, both ways, and the keyboard's place are then put back. Discarded: updating the changed cell alone, more code, and a table that may drift from the page.
 - **2026-12-26, the cross table is 85 % of the window high at most, and scrolls inside itself past that.** The names across the top then stay in sight, as those down the side do, and a small table never scrolls. Discarded: the table at its full height, whose names leave the screen as the page scrolls.
 - **2026-12-26, the columns of the standings leave by container queries.** One rule per figure, written for the figures the pool has. Discarded: measuring the width in JavaScript, which redraws at each resize what CSS follows by itself.
+- **2026-12-26, under the standings, one line per round, in the match box of the brackets.** `data-round` says it already, and CSS alone lays the matches out. Discarded: the bare list of the page, sad to read; a column per round, which scrolls sideways from seven rounds on and makes the eye look for a path from match to match, where there is none.
 
 ## Contract
 

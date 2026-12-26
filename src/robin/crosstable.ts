@@ -62,7 +62,7 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 
 /** The players down the side and across the top, and each match where its two players cross. */
 export class KladosRobinCrosstable extends KladosTable {
-    protected override readonly view = 'robin-crosstable';
+    protected override readonly states: readonly string[] = ['robin-crosstable'];
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet];
     protected override readonly tabStop = 0;
 

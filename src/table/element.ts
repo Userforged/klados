@@ -19,11 +19,11 @@ const css = `
     position: relative;
     overflow-x: auto;
     overscroll-behavior-x: contain;
-    font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace);
     font-size: .875rem;
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
+.frame, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
 .frame:focus-visible, a:focus-visible { outline: 2px solid }
 a:focus-visible { outline-offset: -2px }
 table { border-collapse: separate; border-spacing: 0; background: Canvas; color: CanvasText }
@@ -46,8 +46,8 @@ export interface Built {
 }
 
 export abstract class KladosTable extends Base {
-    /** The name of the view, for its stylesheet: `:state(robin-standings)`, whatever tag wears it. */
-    protected abstract readonly view: string;
+    /** What the stylesheet of the view waits for: its name, `:state(robin-standings)`, whatever tag wears it; `boxed` if it takes the match box. */
+    protected abstract readonly states: readonly string[];
     protected abstract readonly sheets: readonly CSSStyleSheet[];
     /** Whether the keyboard stops on the frame by itself: it does where the frame may scroll. */
     protected abstract readonly tabStop: 0 | -1;
@@ -119,7 +119,7 @@ export abstract class KladosTable extends Base {
     #show({ table, places }: Built): void {
         const { scrollLeft, scrollTop } = this.#frame;
         const focused = this.shadowRoot?.activeElement as HTMLElement | null;
-        for (const state of ['tabled', this.view]) this.#internals.states.add(state);
+        for (const state of ['tabled', ...this.states]) this.#internals.states.add(state);
         this.#frame.replaceChildren(table);
         this.#hide(places);
         this.#frame.style.scrollPaddingBlockStart = `${table.tHead?.offsetHeight}px`; // or what the keyboard reaches stops under the headings

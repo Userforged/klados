@@ -44,7 +44,7 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 
 /** The players from first to last, with their place and their figures. */
 export class KladosRobinStandings extends KladosTable {
-    protected override readonly view = 'robin-standings';
+    protected override readonly states: readonly string[] = ['robin-standings', 'boxed'];
     readonly #drops = new CSSStyleSheet();
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, this.#drops];
     protected override readonly tabStop = -1;

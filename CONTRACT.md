@@ -150,17 +150,17 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 ## 7. Style
 
-Fifteen custom properties, set on the tag or above it. All are optional. A round robin takes four of them and adds three of its own (§ 9).
+Fifteen custom properties, set on the tag or above it. All are optional. A round robin takes seven of them and adds three of its own (§ 9).
 
 | Custom property | For | Sets | Default |
 |---|---|---|---|
 | `--klados-line-color` | every bracket | the colour of the lines | `currentColor`; in the circle, a grey, `light-dark(#7d8790, #8b949e)` |
 | `--klados-line-width` | every bracket | their thickness | `1px`; in the circle, `2px` |
 | `--klados-line-radius` | the two `classic` | the rounding of their corners | `0px` |
-| `--klados-match-width` | the two `classic` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
-| `--klados-match-gap` | the two `classic` | the smallest space between two matches of a round | `0.75rem` |
+| `--klados-match-width` | the two `classic`, `<klados-robin-standings>` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow; in the standings, `11.25rem` at least, the room of a line being shared |
+| `--klados-match-gap` | the two `classic`, `<klados-robin-standings>` | the smallest space between two matches of a round | `0.75rem` |
 | `--klados-column-gap` | the two `classic` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
-| `--klados-title-gap` | the two `classic` | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
+| `--klados-title-gap` | the two `classic`, `<klados-robin-standings>` | the space between the title of a round and the first match below it; in a bracket, never less than half of `--klados-match-gap` | `0.5rem` |
 | `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
 | `--klados-font` | every view | the font of the view | the fixed-width font of the device; in the circle, that of the page |
 | `--klados-limit-color` | the two `classic` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
@@ -231,7 +231,7 @@ Everyone plays everyone. No match leads to another, so nothing of § 4 applies, 
 | Tag | Shows |
 |---|---|
 | `<klados-robin-crosstable>` | the players down the side and across the top, and each match where its two players cross |
-| `<klados-robin-standings>` | the players from first to last, with their place and their figures, and the matches as you wrote them below |
+| `<klados-robin-standings>` | the players from first to last, with their place and their figures, and the matches below, round by round |
 
 ```html
 <klados-robin-standings aria-label="Pool A">
@@ -252,13 +252,23 @@ Everyone plays everyone. No match leads to another, so nothing of § 4 applies, 
   <section>
     <h3>Matches</h3>
     <ol>
-      <li><a data-match="1" href="/match/1">
-        <p data-player="goku" data-winner>Goku <span data-place="right">2</span></p>
-        <p data-player="batman">Batman <span data-place="right">1</span></p>
-      </a></li>
-      <li data-match="2" data-draw>
-        <p data-player="goku">Goku <span data-place="right">1</span></p>
-        <p data-player="pikachu">Pikachu <span data-place="right">1</span></p>
+      <li data-round="1">
+        <h4>Round 1</h4>
+        <ol>
+          <li><a data-match="1" href="/match/1">
+            <p data-player="goku" data-winner>Goku <span data-place="right">2</span></p>
+            <p data-player="batman">Batman <span data-place="right">1</span></p>
+          </a></li>
+        </ol>
+      </li>
+      <li data-round="2">
+        <h4>Round 2</h4>
+        <ol>
+          <li data-match="2" data-draw>
+            <p data-player="goku">Goku <span data-place="right">1</span></p>
+            <p data-player="pikachu">Pikachu <span data-place="right">1</span></p>
+          </li>
+        </ol>
       </li>
     </ol>
   </section>
@@ -281,7 +291,7 @@ A name that is a link, that holds one or that stands in one is a link everywhere
 
 ### The matches
 
-Written as in a bracket (§ 3), rounds or not, with these:
+Written as in a bracket (§ 3), inside an element with `data-round` for each round or matchday, titled as you like, or without rounds; and with these:
 
 | Attribute | On | Says |
 |---|---|---|
@@ -292,7 +302,7 @@ Written as in a bracket (§ 3), rounds or not, with these:
 
 - A match is over once it has a winner or a draw, with a score or without. Until then, its score shows without the look of a result; without a score either, it is still to play. Marked with both, it is a draw.
 - A match that opens a page is a link that carries `data-match` itself, as in § 3: its cells are links.
-- The standings do without the matches: leave them out if you like.
+- The standings do without the matches: leave them out if you like. The cross table does without the rounds, and shows nothing of their titles.
 
 ### The settings
 
@@ -319,6 +329,8 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 - **When the room is short**, figures leave one at a time: `against`, `for`, `lost`, `drawn`, `won`, `played`, `difference`. The place and the points stay; so do the wins, in a game without points.
 - **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave.
 
+- **The matches** stand below, in the match box of the brackets (§ 3), one round under the other, those of a round side by side as long as there is room. Without `data-round`, they all share one grid. They are your elements: your CSS reaches them, and their order is yours. A score holds three characters there, rather than two.
+
 ```css
 klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) }
 ```
@@ -336,7 +348,7 @@ klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) 
 | `--klados-robin-draw` | the cross table | that of a draw | `light-dark(#f3ecc8, #494120)` |
 | `--klados-robin-loss` | the cross table | that of a loss | `light-dark(#f9dcdc, #54272a)` |
 
-Of the properties of § 7, these act here too: `--klados-font`, `--klados-box-line` for the lines, `--klados-box-fill` for the headings and the rows of the qualified, and, in the standings, `--klados-winner-color` for the mark of the qualified and the line after them.
+Of the properties of § 7, these act here too: `--klados-font`, `--klados-box-line` for the lines, `--klados-box-fill` for the headings and the rows of the qualified, and, in the standings, `--klados-winner-color` for the mark of the qualified and the line after them, `--klados-match-width`, `--klados-match-gap` and `--klados-title-gap` for the matches.
 
 ### When this HTML is wrong
 

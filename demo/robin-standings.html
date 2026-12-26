@@ -68,9 +68,12 @@
                 <legend>CSS variables</legend>
                 <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="monospace"></label>
                 <datalist id="fonts"><option value="system-ui"></option><option value="Georgia, serif"></option><option value="Impact, sans-serif"></option></datalist>
-                <label><span><code>--klados-winner-color</code><small>The mark of the qualified, and the line after them</small></span><input type="color" value="#000000" name="--klados-winner-color" data-default="light-dark(#1f2328, #e6e8eb)"></label>
-                <label><span><code>--klados-box-line</code><small>The lines</small></span><input type="color" value="#000000" name="--klados-box-line" data-default="light-dark(#c4cad1, #4b535c)"></label>
-                <label><span><code>--klados-box-fill</code><small>The headings, and the rows of the qualified</small></span><input type="color" value="#000000" name="--klados-box-fill" data-default="light-dark(#eef0f2, #2a2f36)"></label>
+                <label><span><code>--klados-match-width</code><small>The width of a match, in pixels</small></span><input type="number" min="0" name="--klados-match-width" data-unit="px" placeholder="shared"></label>
+                <label><span><code>--klados-match-gap</code><small>The space between two matches, in pixels</small></span><input type="number" min="0" name="--klados-match-gap" data-unit="px" placeholder="12"></label>
+                <label><span><code>--klados-title-gap</code><small>The space below the title of a round, in pixels</small></span><input type="number" min="0" name="--klados-title-gap" data-unit="px" placeholder="8"></label>
+                <label><span><code>--klados-winner-color</code><small>The mark of the qualified, the line after them, and the score of a winner</small></span><input type="color" value="#000000" name="--klados-winner-color" data-default="light-dark(#1f2328, #e6e8eb)"></label>
+                <label><span><code>--klados-box-line</code><small>The lines, and the border of a match</small></span><input type="color" value="#000000" name="--klados-box-line" data-default="light-dark(#c4cad1, #4b535c)"></label>
+                <label><span><code>--klados-box-fill</code><small>The headings, the rows of the qualified, and the scores</small></span><input type="color" value="#000000" name="--klados-box-fill" data-default="light-dark(#eef0f2, #2a2f36)"></label>
             </fieldset>
             <button type="reset">Back to the defaults</button>
         </form>
@@ -107,29 +110,44 @@
 <section>
   <h3>Matches</h3>
   <ol>
-    <li data-match="1" data-draw>
-      <p data-player="es"><img src="flags/es.svg" alt=""> Spain <span data-place="right">0</span></p>
-      <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
+    <li data-round="1">
+      <h4>Matchday 1</h4>
+      <ol>
+        <li data-match="1" data-draw>
+          <p data-player="es"><img src="flags/es.svg" alt=""> Spain <span data-place="right">0</span></p>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
+        </li>
+        <li data-match="2" data-draw>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">1</span></p>
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">1</span></p>
+        </li>
+      </ol>
     </li>
-    <li data-match="2" data-draw>
-      <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">1</span></p>
-      <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">1</span></p>
+    <li data-round="2">
+      <h4>Matchday 2</h4>
+      <ol>
+        <li data-match="3">
+          <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">4</span></p>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
+        </li>
+        <li data-match="4" data-draw>
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">2</span></p>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">2</span></p>
+        </li>
+      </ol>
     </li>
-    <li data-match="3">
-      <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">4</span></p>
-      <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
-    </li>
-    <li data-match="4" data-draw>
-      <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">2</span></p>
-      <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">2</span></p>
-    </li>
-    <li data-match="5" data-draw>
-      <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
-      <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
-    </li>
-    <li data-match="6">
-      <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">0</span></p>
-      <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">1</span></p>
+    <li data-round="3">
+      <h4>Matchday 3</h4>
+      <ol>
+        <li data-match="5" data-draw>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
+        </li>
+        <li data-match="6">
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">0</span></p>
+          <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">1</span></p>
+        </li>
+      </ol>
     </li>
   </ol>
 </section>

@@ -59,7 +59,7 @@ src/components/lines.ts    the path of the lines, the default stroke, square cor
 src/components/place.ts    the only code of the brackets and the tables that writes on the page's elements: places, `hidden`; the circle has its own, `circle/drawing.ts`
 src/components/point.ts    a point, and the size of what shows there
 src/components/page.css    on the page's elements: opened wrappers, the base of a match, matches off screen
-src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosBracket`, keeps it from a circle on the same page
+src/components/box.css     the match box, taken by the two brackets and the standings; the build copies it into their stylesheets; `:state(boxed)`, set by the views that take it, keeps it from a circle on the same page
 src/navigation/screen.ts   what is on screen: the rounds, the matches, how many columns the scroll may reach
 src/navigation/fit.ts      at what size a screen holds in the frame, where its scroll rests on each side; the height of the frame
 src/navigation/levels.ts   the levels of the zoom: those on offer, the one it opens on, the one the visitor chose
@@ -79,7 +79,7 @@ src/table/words.ts         the words of a table, short and in full, in English
 src/table/page.css         on the page's elements: what the table shows leaves the list; imported by the stylesheet of each table
 src/<format>/<view>.ts     one view: its rows or its cells, its look, its answers to the engine or to `KladosTable`, its registration
 src/<format>/<view>/       the parts of a view too long for one file: they ship inside it, never as scripts of their own
-src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css" and nothing else
+src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css"; the standings add the match box and the grid of their matches
 demo/<format>-<view>.html  a view to try: its settings, its HTML; playground.js and page.css serve them all
 test/*.test.ts             geometry, cells and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
@@ -131,11 +131,12 @@ For the double elimination:
 
 ### The tables
 
-`KladosTable` (`src/table/element.ts`) is the base of the two views of the round robin. They share it because they obey one contract for one HTML, `CONTRACT.md` § 9: a fix in one alone would make them contradict each other. A view answers `view`, `sheets`, `tabStop` and `table(pool, faults)`: the table, and `places`. Of « Keeping the contract in the browser », only `!important`, the observers and the settings concern them.
+`KladosTable` (`src/table/element.ts`) is the base of the two views of the round robin. They share it because they obey one contract for one HTML, `CONTRACT.md` § 9: a fix in one alone would make them contradict each other. A view answers `states`, `sheets`, `tabStop` and `table(pool, faults)`: the table, and `places`. Of « Keeping the contract in the browser », only `!important`, the observers and the settings concern them.
 
 - **`:state(tabled)`, never `:state(drawn)`**: the stylesheet of a bracket opens the wrappers of every match inside a `drawn` element, and may be on the same page.
 - **`places`**, one map from an element of the page to its row or cell, serves everything: what is in it is hidden, what is not stays readable below, a direct link follows it. A match missing from it shows twice; one put there without a cell is lost.
 - **The table is made again whole at each redraw.** A link is found again by its `data-key`, else the frame takes the focus. Every link copied from the page goes through `keyed()`, which also takes off the `hidden` and the style that the last draw wrote on the original.
+- **The matches under the standings are the page's own, laid out by CSS alone**: `src/robin/standings.css` makes a grid of whatever directly holds matches, and `reading/pool.ts` knows no round.
 - **Copies are cloned nodes or text**, never HTML put together.
 - **Any text and any attribute redraws, no size does**: CSS alone follows the width, hence a container query per figure in the standings. `follow()` ends the redraw: it drops our own records (`takeRecords()`), or Klados reacts to itself.
 - **A direct link** acts two frames after `beforematch`: the browser scrolls and drops the focus after its announcement, and the table has been made again meanwhile, so `places` is read then, not before. Firefox announces nothing when the page opens on the link: `:target` is looked for at the first connection.
@@ -222,7 +223,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - **Cells** (`robin.test.ts`): on 2,000 random pools, one to four meetings, home and away or not, each match stands in the cells the contract says, beside the right number of open places.
 - **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 11 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
 - **Browser** (`bracket.browser.ts`), in three engines: the boxes really drawn, round by round; list readable without JavaScript; nothing written but `style` and `hidden`; each row of the contract's table of wrong HTML that the view can meet; content added or replaced; a result that moves nothing; panels, scales and settings of the page around; every level of the zoom up to 1,024 players; the frame's height; the methods, the arrows and the names of the buttons; each movement ends where a view made at once stands; two fingers; one screenshot per view.
-- **Tables** (`robin.browser.ts`), in the same three: every player and every match in the table or readable below, wrong HTML included; markup in a name, a heading or a group shows as written; after a change, the keyboard on the same link, the scroll where it was, and no redraw by itself; a direct link; no stop of the keyboard on a hidden match; one screenshot per view.
+- **Tables** (`robin.browser.ts`), in the same three: every player and every match in the table or readable below, wrong HTML included; markup in a name, a heading or a group shows as written; after a change, the keyboard on the same link, the scroll where it was, and no redraw by itself; a direct link; no stop of the keyboard on a hidden match; the matches of a round on one line under the standings; one screenshot per view.
 - **Nothing cut**: a view 0.02 px too short erased the bottom border of its last matches while every overlap check was green. The height of the frame is rounded up: keep it so.
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
 - A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-go]`, `.back` and `.forward`, and a table by its rows, its cells and `[part]`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
