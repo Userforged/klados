@@ -8,7 +8,7 @@ on:
 permissions: {}
 
 jobs:
-  check:
+  package:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -22,18 +22,45 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run lint
       - run: npm run build
-      - run: npm test
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results
-          path: test-results
-          if-no-files-found: ignore
+      - run: node --test 'test/*.test.ts' && npx publint
       - run: npm pack
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: package
           path: '*.tgz'
+
+  browsers:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [Chrome, Firefox, Safari]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npx playwright test --project='Desktop ${{ matrix.browser }}' --fully-parallel
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.browser }}
+          path: test-results
+          if-no-files-found: ignore
+
+  # The one job main waits for. always(): GitHub skips a job whose needs failed, and counts a skipped one as green.
+  check:
+    if: always()
+    needs: [package, browsers]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.package.result }} ${{ needs.browsers.result }}" = 'success success'
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
