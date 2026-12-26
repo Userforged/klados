@@ -32,7 +32,7 @@
                 <details>
                     <summary>Accessibility</summary>
                     <p>What screen readers say, never shown.</p>
-                    <label><span><code>aria-label</code><small>The name of the bracket</small></span><input name="aria-label" value="Evo 2014, Ultra Street Fighter IV, top 8"></label>
+                    <label><span><code>aria-label</code><small>The name of the bracket</small></span><input name="aria-label" value="Evo 2014, Ultra Street Fighter IV, top 32"></label>
                     <label><span><code>label-in</code><small>The name of « + »</small></span><input name="label-in" placeholder="Zoom in"></label>
                     <label><span><code>label-out</code><small>The name of « − »</small></span><input name="label-out" placeholder="Zoom out"></label>
                     <label><span><code>label-up</code><small>The name of the arrow above the view</small></span><input name="label-up" placeholder="Further up"></label>
@@ -49,7 +49,7 @@
                 <label><span><code>--klados-match-width</code><small>The width of a match, in pixels</small></span><input type="number" min="0" name="--klados-match-width" data-unit="px" placeholder="128 to 180"></label>
                 <label><span><code>--klados-match-gap</code><small>Between two matches of a round, in pixels</small></span><input type="number" min="0" name="--klados-match-gap" data-unit="px" placeholder="12"></label>
                 <label><span><code>--klados-column-gap</code><small>Between two rounds, at least, in pixels</small></span><input type="number" min="0" name="--klados-column-gap" data-unit="px" placeholder="24"></label>
-                <label><span><code>--klados-section-gap</code><small>Between the winners' side and the losers' side, in pixels</small></span><input type="number" min="0" name="--klados-section-gap" data-unit="px" placeholder="32"></label>
+                <label><span><code>--klados-section-gap</code><small>Between the two sides, when both show, in pixels</small></span><input type="number" min="0" name="--klados-section-gap" data-unit="px" placeholder="32"></label>
                 <label><span><code>--klados-title-gap</code><small>Between a title and its first match, in pixels</small></span><input type="number" min="0" name="--klados-title-gap" data-unit="px" placeholder="8"></label>
                 <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="monospace"></label>
                 <datalist id="fonts"><option value="system-ui"></option><option value="Georgia, serif"></option><option value="Impact, sans-serif"></option></datalist>
@@ -61,92 +61,266 @@
             <button type="reset">Back to the defaults</button>
         </form>
     </details>
-    <klados-double-classic data-demo aria-label="Evo 2014, Ultra Street Fighter IV, top 8"></klados-double-classic>
+    <klados-double-classic data-demo aria-label="Evo 2014, Ultra Street Fighter IV, top 32"></klados-double-classic>
     <section class="source">
         <h2><label for="html">HTML inside <code>&lt;klados-double-classic&gt;</code></label></h2>
         <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 <ol>
   <li data-round="1">
-    <h3>Winners Semis</h3>
+    <h3>Winners Round 1</h3>
     <ol>
       <li data-match="1">
-        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">1</span></p>
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Dieminion <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Haitani <span data-place="right">0</span></p>
       </li>
       <li data-match="2">
-        <p><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">1</span></p>
-        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">3</span></p>
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/sg.svg" alt=""></span> Xian <span data-place="right">1</span></p>
+      </li>
+      <li data-match="3">
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Taiga <span data-place="right">1</span></p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Pugera <span data-place="right">2</span></p>
+      </li>
+      <li data-match="4">
+        <p><span data-place="left"><img src="flags/tw.svg" alt=""></span> GamerBee <span data-place="right">1</span></p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">2</span></p>
+      </li>
+      <li data-match="5">
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> KojiKOG <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Sako <span data-place="right">2</span></p>
+      </li>
+      <li data-match="6">
+        <p data-winner><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Mago <span data-place="right">0</span></p>
+      </li>
+      <li data-match="7">
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Justin Wong <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">2</span></p>
+      </li>
+      <li data-match="8">
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Filipino Champ <span data-place="right">0</span></p>
       </li>
     </ol>
   </li>
   <li data-round="2">
-    <h3>Winners Final</h3>
+    <h3>Winners Quarters</h3>
     <ol>
-      <li data-match="3">
-        <p data-winner-of="1"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">1</span></p>
-        <p data-winner-of="2" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">3</span></p>
+      <li data-match="9">
+        <p data-winner-of="1"><span data-place="left"><img src="flags/us.svg" alt=""></span> Dieminion <span data-place="right">0</span></p>
+        <p data-winner-of="2" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">2</span></p>
+      </li>
+      <li data-match="10">
+        <p data-winner-of="3"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Pugera <span data-place="right">0</span></p>
+        <p data-winner-of="4" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">2</span></p>
+      </li>
+      <li data-match="11">
+        <p data-winner-of="5"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Sako <span data-place="right">1</span></p>
+        <p data-winner-of="6" data-winner><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">2</span></p>
+      </li>
+      <li data-match="12">
+        <p data-winner-of="7" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">2</span></p>
+        <p data-winner-of="8"><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">0</span></p>
       </li>
     </ol>
   </li>
   <li data-round="3">
-    <h3>Grand Final</h3>
+    <h3>Winners Semis</h3>
     <ol>
-      <li data-match="10">
-        <p data-winner-of="3"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">1</span></p>
-        <p data-winner-of="9" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      <li data-match="13">
+        <p data-winner-of="9"><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">1</span></p>
+        <p data-winner-of="10" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">3</span></p>
+      </li>
+      <li data-match="14">
+        <p data-winner-of="11"><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">1</span></p>
+        <p data-winner-of="12" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
   <li data-round="4">
-    <h3>Reset</h3>
+    <h3>Winners Final</h3>
     <ol>
-      <li data-match="11">
-        <p data-loser-of="10"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">1</span></p>
-        <p data-winner-of="10" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      <li data-match="15">
+        <p data-winner-of="13"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">1</span></p>
+        <p data-winner-of="14" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
   <li data-round="1" data-section="losers">
     <h3>Losers Round 1</h3>
     <ol>
-      <li data-match="4">
-        <p data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">0</span></p>
+      <li data-match="16">
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Eita <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/kr.svg" alt=""></span> Infiltration <span data-place="right">0</span></p>
       </li>
-      <li data-match="5">
-        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Sako <span data-place="right">1</span></p>
+      <li data-match="17">
+        <p data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">W</span></p>
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Misse</p>
+      </li>
+      <li data-match="18">
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Kazunoko <span data-place="right">2</span></p>
+        <p><span data-place="left"><img src="flags/gb.svg" alt=""></span> Prodigal Son <span data-place="right">0</span></p>
+      </li>
+      <li data-match="19">
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Hoodaman</p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">W</span></p>
+      </li>
+      <li data-match="20">
+        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Yossan <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Filipinoman <span data-place="right">2</span></p>
+      </li>
+      <li data-match="21">
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Hungbee</p>
+        <p data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Itabashi Zangief <span data-place="right">W</span></p>
+      </li>
+      <li data-match="22">
+        <p><span data-place="left"><img src="flags/sa.svg" alt=""></span> Latif <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Mike Ross <span data-place="right">2</span></p>
+      </li>
+      <li data-match="23">
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Ludovic</p>
+        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> NuckleDu <span data-place="right">W</span></p>
       </li>
     </ol>
   </li>
   <li data-round="2" data-section="losers">
-    <h3>Losers Quarters</h3>
+    <h3>Losers Round 2</h3>
     <ol>
-      <li data-match="6">
-        <p data-loser-of="2"><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">0</span></p>
-        <p data-winner-of="4" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      <li data-match="24">
+        <p data-loser-of="5"><span data-place="left"><img src="flags/jp.svg" alt=""></span> KojiKOG <span data-place="right">1</span></p>
+        <p data-winner-of="16" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Eita <span data-place="right">2</span></p>
       </li>
-      <li data-match="7">
-        <p data-loser-of="1" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">3</span></p>
-        <p data-winner-of="5"><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">0</span></p>
+      <li data-match="25">
+        <p data-loser-of="6"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Mago <span data-place="right">0</span></p>
+        <p data-winner-of="17" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">2</span></p>
+      </li>
+      <li data-match="26">
+        <p data-loser-of="7"><span data-place="left"><img src="flags/us.svg" alt=""></span> Justin Wong <span data-place="right">1</span></p>
+        <p data-winner-of="18" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Kazunoko <span data-place="right">2</span></p>
+      </li>
+      <li data-match="27">
+        <p data-loser-of="8"><span data-place="left"><img src="flags/us.svg" alt=""></span> Filipino Champ <span data-place="right">1</span></p>
+        <p data-winner-of="19" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">2</span></p>
+      </li>
+      <li data-match="28">
+        <p data-loser-of="1"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Haitani</p>
+        <p data-winner-of="20" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Filipinoman <span data-place="right">W</span></p>
+      </li>
+      <li data-match="29">
+        <p data-loser-of="2"><span data-place="left"><img src="flags/sg.svg" alt=""></span> Xian <span data-place="right">1</span></p>
+        <p data-winner-of="21" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Itabashi Zangief <span data-place="right">2</span></p>
+      </li>
+      <li data-match="30">
+        <p data-loser-of="3" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Taiga <span data-place="right">2</span></p>
+        <p data-winner-of="22"><span data-place="left"><img src="flags/us.svg" alt=""></span> Mike Ross <span data-place="right">1</span></p>
+      </li>
+      <li data-match="31">
+        <p data-loser-of="4" data-winner><span data-place="left"><img src="flags/tw.svg" alt=""></span> GamerBee <span data-place="right">2</span></p>
+        <p data-winner-of="23"><span data-place="left"><img src="flags/us.svg" alt=""></span> NuckleDu <span data-place="right">0</span></p>
       </li>
     </ol>
   </li>
   <li data-round="3" data-section="losers">
-    <h3>Losers Semis</h3>
+    <h3>Losers Round 3</h3>
     <ol>
-      <li data-match="8">
-        <p data-winner-of="6" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
-        <p data-winner-of="7"><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">2</span></p>
+      <li data-match="32">
+        <p data-winner-of="24"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Eita <span data-place="right">1</span></p>
+        <p data-winner-of="25" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">2</span></p>
+      </li>
+      <li data-match="33">
+        <p data-winner-of="26"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Kazunoko <span data-place="right">0</span></p>
+        <p data-winner-of="27" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">2</span></p>
+      </li>
+      <li data-match="34">
+        <p data-winner-of="28"><span data-place="left"><img src="flags/us.svg" alt=""></span> Filipinoman <span data-place="right">1</span></p>
+        <p data-winner-of="29" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Itabashi Zangief <span data-place="right">2</span></p>
+      </li>
+      <li data-match="35">
+        <p data-winner-of="30"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Taiga <span data-place="right">0</span></p>
+        <p data-winner-of="31" data-winner><span data-place="left"><img src="flags/tw.svg" alt=""></span> GamerBee <span data-place="right">2</span></p>
       </li>
     </ol>
   </li>
   <li data-round="4" data-section="losers">
+    <h3>Losers Round 4</h3>
+    <ol>
+      <li data-match="36">
+        <p data-loser-of="10"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Pugera <span data-place="right">1</span></p>
+        <p data-winner-of="32" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">2</span></p>
+      </li>
+      <li data-match="37">
+        <p data-loser-of="9"><span data-place="left"><img src="flags/us.svg" alt=""></span> Dieminion <span data-place="right">0</span></p>
+        <p data-winner-of="33" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">2</span></p>
+      </li>
+      <li data-match="38">
+        <p data-loser-of="12" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">2</span></p>
+        <p data-winner-of="34"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Itabashi Zangief <span data-place="right">0</span></p>
+      </li>
+      <li data-match="39">
+        <p data-loser-of="11" data-winner><span data-place="left"><img src="flags/jp.svg" alt=""></span> Sako <span data-place="right">2</span></p>
+        <p data-winner-of="35"><span data-place="left"><img src="flags/tw.svg" alt=""></span> GamerBee <span data-place="right">1</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="5" data-section="losers">
+    <h3>Losers Round 5</h3>
+    <ol>
+      <li data-match="40">
+        <p data-winner-of="36" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+        <p data-winner-of="37"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Momochi <span data-place="right">0</span></p>
+      </li>
+      <li data-match="41">
+        <p data-winner-of="38" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">3</span></p>
+        <p data-winner-of="39"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Sako <span data-place="right">1</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="6" data-section="losers">
+    <h3>Losers Quarters</h3>
+    <ol>
+      <li data-match="42">
+        <p data-loser-of="14"><span data-place="left"><img src="flags/sg.svg" alt=""></span> Gackt <span data-place="right">0</span></p>
+        <p data-winner-of="40" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      </li>
+      <li data-match="43">
+        <p data-loser-of="13" data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">3</span></p>
+        <p data-winner-of="41"><span data-place="left"><img src="flags/us.svg" alt=""></span> Ricky Ortiz <span data-place="right">0</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="7" data-section="losers">
+    <h3>Losers Semis</h3>
+    <ol>
+      <li data-match="44">
+        <p data-winner-of="42" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+        <p data-winner-of="43"><span data-place="left"><img src="flags/us.svg" alt=""></span> Snake Eyez <span data-place="right">2</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="8" data-section="losers">
     <h3>Losers Final</h3>
     <ol>
-      <li data-match="9">
-        <p data-loser-of="3"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">0</span></p>
-        <p data-winner-of="8" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      <li data-match="45">
+        <p data-loser-of="15"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Fuudo <span data-place="right">0</span></p>
+        <p data-winner-of="44" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="5">
+    <h3>Grand Final</h3>
+    <ol>
+      <li data-match="46">
+        <p data-winner-of="15"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">1</span></p>
+        <p data-winner-of="45" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="6">
+    <h3>Reset</h3>
+    <ol>
+      <li data-match="47">
+        <p data-loser-of="46"><span data-place="left"><img src="flags/jp.svg" alt=""></span> Bonchan <span data-place="right">1</span></p>
+        <p data-winner-of="46" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> Luffy <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
