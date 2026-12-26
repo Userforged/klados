@@ -1,7 +1,7 @@
 import { calm } from '../accessibility/calm.ts';
 import { reach } from '../accessibility/reach.ts';
 import { Base, define } from '../element.ts';
-import { type Match, type Round, read } from '../reading/page.ts';
+import { type Match, READ, type Round, read } from '../reading/page.ts';
 import { Watch } from '../reading/watch.ts';
 import { Drawing, type Way, WRITTEN } from './circle/drawing.ts';
 import { type Arrangement, arrange, between, type Piece, type Scene, unwind, type Wheel, wheel } from './circle/wheel.ts';
@@ -189,7 +189,7 @@ export class KladosSingleCircle extends Base {
             if (still) this.#drawing.show(this.#laid.pieces, this.#laid.pieces, this.#laid.pieces);
             else this.#move(new Map(matches.map((match) => [match, before.get(match.element.dataset.match) as Piece])));
         }
-        this.#watch.follow(new Set([this]), SETTINGS);
+        this.#watch.follow(new Set([this]), [...READ, ...SETTINGS]);
     }
 
     #scene(): Scene {
