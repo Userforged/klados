@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { list, rounds, write } from '../demo/brackets.js';
+import { list, rounds, write } from './brackets.js';
 import {
     arrow,
     type Box,

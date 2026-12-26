@@ -173,7 +173,3 @@ textarea {
     block-size: auto;
     vertical-align: middle;
 }
-[data-winner] > .tick {
-    color: light-dark(#166534, #4ade80);
-    background: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36));
-}

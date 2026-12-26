@@ -15,7 +15,8 @@
     <a href="https://github.com/Userforged/klados">Klados</a>
     <nav aria-label="Views">
         <a href="single-classic.html" aria-current="page">Single elimination</a>
-        <a href="./">Every case</a>
+        <a href="double-classic.html">Double elimination</a>
+        <a href="single-circle.html">Circle</a>
     </nav>
 </header>
 <main>
@@ -29,7 +30,7 @@
                 <details>
                     <summary>Accessibility</summary>
                     <p>What screen readers say, never shown.</p>
-                    <label><span><code>aria-label</code><small>The name of the bracket</small></span><input name="aria-label" value="2026 World Cup, knockout stage"></label>
+                    <label><span><code>aria-label</code><small>The name of the bracket</small></span><input name="aria-label" value="Roland-Garros 2020, men's singles, from the round of 16"></label>
                     <label><span><code>label-in</code><small>The name of « + »</small></span><input name="label-in" placeholder="Zoom in"></label>
                     <label><span><code>label-out</code><small>The name of « − »</small></span><input name="label-out" placeholder="Zoom out"></label>
                     <label><span><code>label-up</code><small>The name of the arrow above the view</small></span><input name="label-up" placeholder="Further up"></label>
@@ -57,166 +58,88 @@
             <button type="reset">Back to the defaults</button>
         </form>
     </details>
-    <klados-single-classic data-demo aria-label="2026 World Cup, knockout stage"></klados-single-classic>
+    <klados-single-classic data-demo aria-label="Roland-Garros 2020, men's singles, from the round of 16"></klados-single-classic>
     <section class="source">
         <h2><label for="html">HTML inside <code>&lt;klados-single-classic&gt;</code></label></h2>
         <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 <ol>
   <li data-round="1">
-    <h3>Round of 32</h3>
+    <h3>Round of 16</h3>
     <ol>
       <li data-match="1">
-        <p><span data-place="left"><img src="flags/de.svg" alt=""></span> Germany</p>
-        <p data-winner><span data-place="left"><img src="flags/py.svg" alt=""></span> Paraguay <span data-place="right" class="tick">✓</span></p>
+        <p data-winner><span data-place="left"><img src="flags/rs.svg" alt=""></span> Djokovic <span data-place="right">3</span></p>
+        <p><span data-place="left"><img src="flags/ru.svg" alt=""></span> Khachanov <span data-place="right">0</span></p>
       </li>
       <li data-match="2">
-        <p data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> France <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/se.svg" alt=""></span> Sweden <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Carreño Busta <span data-place="right">3</span></p>
+        <p><span data-place="left"><img src="flags/de.svg" alt=""></span> Altmaier <span data-place="right">0</span></p>
       </li>
       <li data-match="3">
-        <p><span data-place="left"><img src="flags/za.svg" alt=""></span> South Africa <span data-place="right">0</span></p>
-        <p data-winner><span data-place="left"><img src="flags/ca.svg" alt=""></span> Canada <span data-place="right">1</span></p>
+        <p><span data-place="left"><img src="flags/hu.svg" alt=""></span> Fucsovics <span data-place="right">1</span></p>
+        <p data-winner><span data-place="left"><img src="flags/ru.svg" alt=""></span> Rublev <span data-place="right">3</span></p>
       </li>
       <li data-match="4">
-        <p><span data-place="left"><img src="flags/nl.svg" alt=""></span> Netherlands</p>
-        <p data-winner><span data-place="left"><img src="flags/ma.svg" alt=""></span> Morocco <span data-place="right" class="tick">✓</span></p>
+        <p><span data-place="left"><img src="flags/bg.svg" alt=""></span> Dimitrov <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/gr.svg" alt=""></span> Tsitsipas <span data-place="right">3</span></p>
       </li>
       <li data-match="5">
-        <p data-winner><span data-place="left"><img src="flags/pt.svg" alt=""></span> Portugal <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/hr.svg" alt=""></span> Croatia <span data-place="right">1</span></p>
+        <p><span data-place="left"><img src="flags/it.svg" alt=""></span> Sonego <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Schwartzman <span data-place="right">3</span></p>
       </li>
       <li data-match="6">
-        <p data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Spain <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/at.svg" alt=""></span> Austria <span data-place="right">0</span></p>
+        <p><span data-place="left"><img src="flags/fr.svg" alt=""></span> Gaston <span data-place="right">2</span></p>
+        <p data-winner><span data-place="left"><img src="flags/at.svg" alt=""></span> Thiem <span data-place="right">3</span></p>
       </li>
       <li data-match="7">
-        <p data-winner><span data-place="left"><img src="flags/us.svg" alt=""></span> United States <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/ba.svg" alt=""></span> Bosnia and Herzegovina <span data-place="right">0</span></p>
+        <p><span data-place="left"><img src="flags/de.svg" alt=""></span> Zverev <span data-place="right">1</span></p>
+        <p data-winner><span data-place="left"><img src="flags/it.svg" alt=""></span> Sinner <span data-place="right">3</span></p>
       </li>
       <li data-match="8">
-        <p data-winner><span data-place="left"><img src="flags/be.svg" alt=""></span> Belgium <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/sn.svg" alt=""></span> Senegal <span data-place="right">2</span></p>
-      </li>
-      <li data-match="9">
-        <p data-winner><span data-place="left"><img src="flags/br.svg" alt=""></span> Brazil <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/jp.svg" alt=""></span> Japan <span data-place="right">1</span></p>
-      </li>
-      <li data-match="10">
-        <p><span data-place="left"><img src="flags/ci.svg" alt=""></span> Ivory Coast <span data-place="right">1</span></p>
-        <p data-winner><span data-place="left"><img src="flags/no.svg" alt=""></span> Norway <span data-place="right">2</span></p>
-      </li>
-      <li data-match="11">
-        <p data-winner><span data-place="left"><img src="flags/mx.svg" alt=""></span> Mexico <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/ec.svg" alt=""></span> Ecuador <span data-place="right">0</span></p>
-      </li>
-      <li data-match="12">
-        <p data-winner><span data-place="left"><img src="flags/gb-eng.svg" alt=""></span> England <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/cd.svg" alt=""></span> DR Congo <span data-place="right">1</span></p>
-      </li>
-      <li data-match="13">
-        <p data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Argentina <span data-place="right">3</span></p>
-        <p><span data-place="left"><img src="flags/cv.svg" alt=""></span> Cape Verde <span data-place="right">2</span></p>
-      </li>
-      <li data-match="14">
-        <p><span data-place="left"><img src="flags/au.svg" alt=""></span> Australia</p>
-        <p data-winner><span data-place="left"><img src="flags/eg.svg" alt=""></span> Egypt <span data-place="right" class="tick">✓</span></p>
-      </li>
-      <li data-match="15">
-        <p data-winner><span data-place="left"><img src="flags/ch.svg" alt=""></span> Switzerland <span data-place="right">2</span></p>
-        <p><span data-place="left"><img src="flags/dz.svg" alt=""></span> Algeria <span data-place="right">0</span></p>
-      </li>
-      <li data-match="16">
-        <p data-winner><span data-place="left"><img src="flags/co.svg" alt=""></span> Colombia <span data-place="right">1</span></p>
-        <p><span data-place="left"><img src="flags/gh.svg" alt=""></span> Ghana <span data-place="right">0</span></p>
+        <p><span data-place="left"><img src="flags/us.svg" alt=""></span> Korda <span data-place="right">0</span></p>
+        <p data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Nadal <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
   <li data-round="2">
-    <h3>Round of 16</h3>
+    <h3>Quarter-finals</h3>
     <ol>
-      <li data-match="17">
-        <p data-winner-of="1"><span data-place="left"><img src="flags/py.svg" alt=""></span> Paraguay <span data-place="right">0</span></p>
-        <p data-winner-of="2" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> France <span data-place="right">1</span></p>
+      <li data-match="9">
+        <p data-winner-of="1" data-winner><span data-place="left"><img src="flags/rs.svg" alt=""></span> Djokovic <span data-place="right">3</span></p>
+        <p data-winner-of="2"><span data-place="left"><img src="flags/es.svg" alt=""></span> Carreño Busta <span data-place="right">1</span></p>
       </li>
-      <li data-match="18">
-        <p data-winner-of="3"><span data-place="left"><img src="flags/ca.svg" alt=""></span> Canada <span data-place="right">0</span></p>
-        <p data-winner-of="4" data-winner><span data-place="left"><img src="flags/ma.svg" alt=""></span> Morocco <span data-place="right">3</span></p>
+      <li data-match="10">
+        <p data-winner-of="3"><span data-place="left"><img src="flags/ru.svg" alt=""></span> Rublev <span data-place="right">0</span></p>
+        <p data-winner-of="4" data-winner><span data-place="left"><img src="flags/gr.svg" alt=""></span> Tsitsipas <span data-place="right">3</span></p>
       </li>
-      <li data-match="19">
-        <p data-winner-of="5"><span data-place="left"><img src="flags/pt.svg" alt=""></span> Portugal <span data-place="right">0</span></p>
-        <p data-winner-of="6" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Spain <span data-place="right">1</span></p>
+      <li data-match="11">
+        <p data-winner-of="5" data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Schwartzman <span data-place="right">3</span></p>
+        <p data-winner-of="6"><span data-place="left"><img src="flags/at.svg" alt=""></span> Thiem <span data-place="right">2</span></p>
       </li>
-      <li data-match="20">
-        <p data-winner-of="7"><span data-place="left"><img src="flags/us.svg" alt=""></span> United States <span data-place="right">1</span></p>
-        <p data-winner-of="8" data-winner><span data-place="left"><img src="flags/be.svg" alt=""></span> Belgium <span data-place="right">4</span></p>
-      </li>
-      <li data-match="21">
-        <p data-winner-of="9"><span data-place="left"><img src="flags/br.svg" alt=""></span> Brazil <span data-place="right">1</span></p>
-        <p data-winner-of="10" data-winner><span data-place="left"><img src="flags/no.svg" alt=""></span> Norway <span data-place="right">2</span></p>
-      </li>
-      <li data-match="22">
-        <p data-winner-of="11"><span data-place="left"><img src="flags/mx.svg" alt=""></span> Mexico <span data-place="right">2</span></p>
-        <p data-winner-of="12" data-winner><span data-place="left"><img src="flags/gb-eng.svg" alt=""></span> England <span data-place="right">3</span></p>
-      </li>
-      <li data-match="23">
-        <p data-winner-of="13" data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Argentina <span data-place="right">3</span></p>
-        <p data-winner-of="14"><span data-place="left"><img src="flags/eg.svg" alt=""></span> Egypt <span data-place="right">2</span></p>
-      </li>
-      <li data-match="24">
-        <p data-winner-of="15" data-winner><span data-place="left"><img src="flags/ch.svg" alt=""></span> Switzerland <span data-place="right" class="tick">✓</span></p>
-        <p data-winner-of="16"><span data-place="left"><img src="flags/co.svg" alt=""></span> Colombia</p>
+      <li data-match="12">
+        <p data-winner-of="7"><span data-place="left"><img src="flags/it.svg" alt=""></span> Sinner <span data-place="right">0</span></p>
+        <p data-winner-of="8" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Nadal <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
   <li data-round="3">
-    <h3>Quarter-finals</h3>
+    <h3>Semi-finals</h3>
     <ol>
-      <li data-match="25">
-        <p data-winner-of="17" data-winner><span data-place="left"><img src="flags/fr.svg" alt=""></span> France <span data-place="right">2</span></p>
-        <p data-winner-of="18"><span data-place="left"><img src="flags/ma.svg" alt=""></span> Morocco <span data-place="right">0</span></p>
+      <li data-match="13">
+        <p data-winner-of="9" data-winner><span data-place="left"><img src="flags/rs.svg" alt=""></span> Djokovic <span data-place="right">3</span></p>
+        <p data-winner-of="10"><span data-place="left"><img src="flags/gr.svg" alt=""></span> Tsitsipas <span data-place="right">2</span></p>
       </li>
-      <li data-match="26">
-        <p data-winner-of="19" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Spain <span data-place="right">2</span></p>
-        <p data-winner-of="20"><span data-place="left"><img src="flags/be.svg" alt=""></span> Belgium <span data-place="right">1</span></p>
-      </li>
-      <li data-match="27">
-        <p data-winner-of="21"><span data-place="left"><img src="flags/no.svg" alt=""></span> Norway <span data-place="right">1</span></p>
-        <p data-winner-of="22" data-winner><span data-place="left"><img src="flags/gb-eng.svg" alt=""></span> England <span data-place="right">2</span></p>
-      </li>
-      <li data-match="28">
-        <p data-winner-of="23" data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Argentina <span data-place="right">3</span></p>
-        <p data-winner-of="24"><span data-place="left"><img src="flags/ch.svg" alt=""></span> Switzerland <span data-place="right">1</span></p>
+      <li data-match="14">
+        <p data-winner-of="11"><span data-place="left"><img src="flags/ar.svg" alt=""></span> Schwartzman <span data-place="right">0</span></p>
+        <p data-winner-of="12" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Nadal <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>
   <li data-round="4">
-    <h3>Semi-finals</h3>
-    <ol>
-      <li data-match="29">
-        <p data-winner-of="25"><span data-place="left"><img src="flags/fr.svg" alt=""></span> France <span data-place="right">0</span></p>
-        <p data-winner-of="26" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Spain <span data-place="right">2</span></p>
-      </li>
-      <li data-match="30">
-        <p data-winner-of="27"><span data-place="left"><img src="flags/gb-eng.svg" alt=""></span> England <span data-place="right">1</span></p>
-        <p data-winner-of="28" data-winner><span data-place="left"><img src="flags/ar.svg" alt=""></span> Argentina <span data-place="right">2</span></p>
-      </li>
-    </ol>
-  </li>
-  <li data-round="5">
     <h3>Final</h3>
     <ol>
-      <li data-match="31">
-        <p data-winner-of="29" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Spain <span data-place="right">1</span></p>
-        <p data-winner-of="30"><span data-place="left"><img src="flags/ar.svg" alt=""></span> Argentina <span data-place="right">0</span></p>
-      </li>
-    </ol>
-  </li>
-  <li data-round="5">
-    <h3>Third place</h3>
-    <ol>
-      <li data-match="32">
-        <p data-loser-of="29"><span data-place="left"><img src="flags/fr.svg" alt=""></span> France <span data-place="right">4</span></p>
-        <p data-loser-of="30" data-winner><span data-place="left"><img src="flags/gb-eng.svg" alt=""></span> England <span data-place="right">6</span></p>
+      <li data-match="15">
+        <p data-winner-of="13"><span data-place="left"><img src="flags/rs.svg" alt=""></span> Djokovic <span data-place="right">0</span></p>
+        <p data-winner-of="14" data-winner><span data-place="left"><img src="flags/es.svg" alt=""></span> Nadal <span data-place="right">3</span></p>
       </li>
     </ol>
   </li>

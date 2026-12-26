@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rounds } from '../demo/brackets.js';
 import type { Match, Round, Side } from '../src/core.ts';
 import { type Arrangement, arrange, between, height, type Ink, line, type Piece, type Scene, slice, type Wheel, wheel } from '../src/single/circle.ts';
+import { rounds } from './brackets.js';
 
 const RADIAN = Math.PI / 180;
 /** The height of the buttons above the circle. */

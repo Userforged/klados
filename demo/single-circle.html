@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados: single elimination, circle</title>
+<meta name="description" content="Try Klados, a web component that draws tournament brackets from plain HTML: change the settings and the HTML of a bracket drawn as a circle, and see it follow.">
+<link rel="stylesheet" href="../dist/single/circle.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" blocking="render" src="../dist/single/circle.js"></script>
+<script type="module" blocking="render" src="playground.js"></script>
+</head>
+<body>
+<header>
+    <a href="https://github.com/Userforged/klados">Klados</a>
+    <nav aria-label="Views">
+        <a href="single-classic.html">Single elimination</a>
+        <a href="double-classic.html">Double elimination</a>
+        <a href="single-circle.html" aria-current="page">Circle</a>
+    </nav>
+</header>
+<main>
+    <h1>Single elimination, circle</h1>
+    <details class="panel">
+        <summary>Settings</summary>
+        <form>
+            <fieldset>
+                <legend>On the tag</legend>
+                <label><span><code>score-rounds</code><small>Scores hide when more rounds than this show</small></span><input type="number" min="0" name="score-rounds" placeholder="no limit"></label>
+                <details>
+                    <summary>Accessibility</summary>
+                    <p>What screen readers say, never shown.</p>
+                    <label><span><code>aria-label</code><small>The name of the bracket</small></span><input name="aria-label" value="2026 World Cup, knockout stage"></label>
+                    <label><span><code>label-in</code><small>The name of « + »</small></span><input name="label-in" placeholder="Fewer rounds"></label>
+                    <label><span><code>label-out</code><small>The name of « − »</small></span><input name="label-out" placeholder="More rounds"></label>
+                </details>
+            </fieldset>
+            <fieldset>
+                <legend>In CSS</legend>
+                <label><span><code>--klados-line-color</code><small>The lines, drawn once zoomed in</small></span><input type="color" value="#000000" name="--klados-line-color" data-default="light-dark(#7d8790, #8b949e)"></label>
+                <label><span><code>--klados-line-width</code><small>Their thickness, in pixels</small></span><input type="number" min="0" name="--klados-line-width" data-unit="px" placeholder="2"></label>
+                <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="that of the page"></label>
+                <datalist id="fonts"><option value="ui-monospace, monospace"></option><option value="Georgia, serif"></option><option value="Impact, sans-serif"></option></datalist>
+                <label><span><code>--klados-box-fill</code><small>A slice</small></span><input type="color" value="#000000" name="--klados-box-fill" data-default="light-dark(#eef0f2, #2a2f36)"></label>
+                <label><span><code>--klados-slice-winner</code><small>The slice of a winner</small></span><input type="color" value="#000000" name="--klados-slice-winner" data-default="light-dark(#c9dffc, #1f3f66)"></label>
+                <label><span><code>--klados-flip</code><small>How far a flag that would stand upside down is turned, in degrees</small></span><input type="number" min="0" max="360" name="--klados-flip" data-unit="deg" placeholder="180"></label>
+            </fieldset>
+            <button type="reset">Back to the defaults</button>
+        </form>
+    </details>
+    <klados-single-circle data-demo aria-label="2026 World Cup, knockout stage"></klados-single-circle>
+    <section class="source">
+        <h2><label for="html">HTML inside <code>&lt;klados-single-circle&gt;</code></label></h2>
+        <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+<ol>
+  <li data-round="1">
+    <h3>Round of 32</h3>
+    <ol>
+      <li data-match="1">
+        <p><img src="flags/de.svg" alt=""> Germany</p>
+        <p data-winner><img src="flags/py.svg" alt=""> Paraguay</p>
+      </li>
+      <li data-match="2">
+        <p data-winner><img src="flags/fr.svg" alt=""> France <span data-place="right">3</span></p>
+        <p><img src="flags/se.svg" alt=""> Sweden <span data-place="right">0</span></p>
+      </li>
+      <li data-match="3">
+        <p><img src="flags/za.svg" alt=""> South Africa <span data-place="right">0</span></p>
+        <p data-winner><img src="flags/ca.svg" alt=""> Canada <span data-place="right">1</span></p>
+      </li>
+      <li data-match="4">
+        <p><img src="flags/nl.svg" alt=""> Netherlands</p>
+        <p data-winner><img src="flags/ma.svg" alt=""> Morocco</p>
+      </li>
+      <li data-match="5">
+        <p data-winner><img src="flags/pt.svg" alt=""> Portugal <span data-place="right">2</span></p>
+        <p><img src="flags/hr.svg" alt=""> Croatia <span data-place="right">1</span></p>
+      </li>
+      <li data-match="6">
+        <p data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">3</span></p>
+        <p><img src="flags/at.svg" alt=""> Austria <span data-place="right">0</span></p>
+      </li>
+      <li data-match="7">
+        <p data-winner><img src="flags/us.svg" alt=""> United States <span data-place="right">2</span></p>
+        <p><img src="flags/ba.svg" alt=""> Bosnia and Herzegovina <span data-place="right">0</span></p>
+      </li>
+      <li data-match="8">
+        <p data-winner><img src="flags/be.svg" alt=""> Belgium <span data-place="right">3</span></p>
+        <p><img src="flags/sn.svg" alt=""> Senegal <span data-place="right">2</span></p>
+      </li>
+      <li data-match="9">
+        <p data-winner><img src="flags/br.svg" alt=""> Brazil <span data-place="right">2</span></p>
+        <p><img src="flags/jp.svg" alt=""> Japan <span data-place="right">1</span></p>
+      </li>
+      <li data-match="10">
+        <p><img src="flags/ci.svg" alt=""> Ivory Coast <span data-place="right">1</span></p>
+        <p data-winner><img src="flags/no.svg" alt=""> Norway <span data-place="right">2</span></p>
+      </li>
+      <li data-match="11">
+        <p data-winner><img src="flags/mx.svg" alt=""> Mexico <span data-place="right">2</span></p>
+        <p><img src="flags/ec.svg" alt=""> Ecuador <span data-place="right">0</span></p>
+      </li>
+      <li data-match="12">
+        <p data-winner><img src="flags/gb-eng.svg" alt=""> England <span data-place="right">2</span></p>
+        <p><img src="flags/cd.svg" alt=""> DR Congo <span data-place="right">1</span></p>
+      </li>
+      <li data-match="13">
+        <p data-winner><img src="flags/ar.svg" alt=""> Argentina <span data-place="right">3</span></p>
+        <p><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">2</span></p>
+      </li>
+      <li data-match="14">
+        <p><img src="flags/au.svg" alt=""> Australia</p>
+        <p data-winner><img src="flags/eg.svg" alt=""> Egypt</p>
+      </li>
+      <li data-match="15">
+        <p data-winner><img src="flags/ch.svg" alt=""> Switzerland <span data-place="right">2</span></p>
+        <p><img src="flags/dz.svg" alt=""> Algeria <span data-place="right">0</span></p>
+      </li>
+      <li data-match="16">
+        <p data-winner><img src="flags/co.svg" alt=""> Colombia <span data-place="right">1</span></p>
+        <p><img src="flags/gh.svg" alt=""> Ghana <span data-place="right">0</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="2">
+    <h3>Round of 16</h3>
+    <ol>
+      <li data-match="17">
+        <p data-winner-of="1"><img src="flags/py.svg" alt=""> Paraguay <span data-place="right">0</span></p>
+        <p data-winner-of="2" data-winner><img src="flags/fr.svg" alt=""> France <span data-place="right">1</span></p>
+      </li>
+      <li data-match="18">
+        <p data-winner-of="3"><img src="flags/ca.svg" alt=""> Canada <span data-place="right">0</span></p>
+        <p data-winner-of="4" data-winner><img src="flags/ma.svg" alt=""> Morocco <span data-place="right">3</span></p>
+      </li>
+      <li data-match="19">
+        <p data-winner-of="5"><img src="flags/pt.svg" alt=""> Portugal <span data-place="right">0</span></p>
+        <p data-winner-of="6" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">1</span></p>
+      </li>
+      <li data-match="20">
+        <p data-winner-of="7"><img src="flags/us.svg" alt=""> United States <span data-place="right">1</span></p>
+        <p data-winner-of="8" data-winner><img src="flags/be.svg" alt=""> Belgium <span data-place="right">4</span></p>
+      </li>
+      <li data-match="21">
+        <p data-winner-of="9"><img src="flags/br.svg" alt=""> Brazil <span data-place="right">1</span></p>
+        <p data-winner-of="10" data-winner><img src="flags/no.svg" alt=""> Norway <span data-place="right">2</span></p>
+      </li>
+      <li data-match="22">
+        <p data-winner-of="11"><img src="flags/mx.svg" alt=""> Mexico <span data-place="right">2</span></p>
+        <p data-winner-of="12" data-winner><img src="flags/gb-eng.svg" alt=""> England <span data-place="right">3</span></p>
+      </li>
+      <li data-match="23">
+        <p data-winner-of="13" data-winner><img src="flags/ar.svg" alt=""> Argentina <span data-place="right">3</span></p>
+        <p data-winner-of="14"><img src="flags/eg.svg" alt=""> Egypt <span data-place="right">2</span></p>
+      </li>
+      <li data-match="24">
+        <p data-winner-of="15" data-winner><img src="flags/ch.svg" alt=""> Switzerland</p>
+        <p data-winner-of="16"><img src="flags/co.svg" alt=""> Colombia</p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="3">
+    <h3>Quarter-finals</h3>
+    <ol>
+      <li data-match="25">
+        <p data-winner-of="17" data-winner><img src="flags/fr.svg" alt=""> France <span data-place="right">2</span></p>
+        <p data-winner-of="18"><img src="flags/ma.svg" alt=""> Morocco <span data-place="right">0</span></p>
+      </li>
+      <li data-match="26">
+        <p data-winner-of="19" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">2</span></p>
+        <p data-winner-of="20"><img src="flags/be.svg" alt=""> Belgium <span data-place="right">1</span></p>
+      </li>
+      <li data-match="27">
+        <p data-winner-of="21"><img src="flags/no.svg" alt=""> Norway <span data-place="right">1</span></p>
+        <p data-winner-of="22" data-winner><img src="flags/gb-eng.svg" alt=""> England <span data-place="right">2</span></p>
+      </li>
+      <li data-match="28">
+        <p data-winner-of="23" data-winner><img src="flags/ar.svg" alt=""> Argentina <span data-place="right">3</span></p>
+        <p data-winner-of="24"><img src="flags/ch.svg" alt=""> Switzerland <span data-place="right">1</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="4">
+    <h3>Semi-finals</h3>
+    <ol>
+      <li data-match="29">
+        <p data-winner-of="25"><img src="flags/fr.svg" alt=""> France <span data-place="right">0</span></p>
+        <p data-winner-of="26" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">2</span></p>
+      </li>
+      <li data-match="30">
+        <p data-winner-of="27"><img src="flags/gb-eng.svg" alt=""> England <span data-place="right">1</span></p>
+        <p data-winner-of="28" data-winner><img src="flags/ar.svg" alt=""> Argentina <span data-place="right">2</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="5">
+    <h3>Final</h3>
+    <ol>
+      <li data-match="31">
+        <p data-winner-of="29" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">1</span></p>
+        <p data-winner-of="30"><img src="flags/ar.svg" alt=""> Argentina <span data-place="right">0</span></p>
+      </li>
+    </ol>
+  </li>
+  <li data-round="5">
+    <h3>Third place</h3>
+    <ol>
+      <li data-match="32">
+        <p data-loser-of="29"><img src="flags/fr.svg" alt=""> France <span data-place="right">4</span></p>
+        <p data-loser-of="30" data-winner><img src="flags/gb-eng.svg" alt=""> England <span data-place="right">6</span></p>
+      </li>
+    </ol>
+  </li>
+</ol>
+</textarea>
+    </section>
+</main>
+</body>
+</html>
