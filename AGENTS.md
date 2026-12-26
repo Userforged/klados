@@ -36,7 +36,7 @@ The source has one folder per subject, and the views, each complete in the folde
 | Subjects | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, font | `src/reading/`, `src/navigation/`, `src/animation/`, `src/accessibility/`, `src/components/` |
 | Engine of the brackets | what is on screen, the order of a redraw, what a view of rows answers | `src/bracket/` |
 | Component | the match box, for the views that take it | `src/components/` |
-| Arrangement, in a view | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<view>.ts`, `src/<format>/<view>.css` |
+| Arrangement, in a view | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<view>.ts`, or the folder of that name, `src/<format>/<view>.css` |
 | Look, in a view | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest level does | `classic` in each `classic.ts`; what one may bring: `src/bracket/look.ts` |
 
 The look of the match box, the font and the lit edge, all in `src/components/`, are the same in both brackets until a second look redraws one of them (`REFACTOR-WHEN` in `src/bracket/look.ts`).
@@ -52,7 +52,7 @@ src/components/frame.ts    what the shadow root is made of, its CSS, and what is
 src/components/buttons.ts  wires the buttons of a look: action, name, whether they lead somewhere
 src/components/arrows.ts   the arrows beside the matches: where they stand, name, focus, those in sight
 src/components/lines.ts    the path of the lines, the default stroke, square corners rounded on request; how far a side is from the middle of its match
-src/components/place.ts    the only code that writes on the page's elements: places, `hidden`
+src/components/place.ts    the only code of the brackets that writes on the page's elements: places, `hidden`; the circle has its own, `circle/drawing.ts`
 src/components/point.ts    a point, and the size of what shows there
 src/components/page.css    on the page's elements: opened wrappers, the base of a match, matches off screen
 src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosBracket`, keeps it from a circle on the same page
@@ -71,6 +71,7 @@ src/bracket/element.ts     `KladosBracket`: the life of the tag, the order of a 
 src/bracket/layout.ts      what a view of rows answers to the engine
 src/bracket/look.ts        what a look may bring
 src/<format>/<view>.ts     one view: its rows, its look, its answers to the engine, its registration
+src/<format>/<view>/       the parts of a view too long for one file: they ship inside it, never as scripts of their own
 src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers
 demo/<format>-<view>.html  a view to try: its settings, its HTML; playground.js and page.css serve them all
 test/*.test.ts             geometry and weight, run by Node
@@ -89,7 +90,7 @@ test/brackets.js           writes brackets of any size for the tests
   - `lines(screen, at, pen)`: the points of each line, from where `at()` says a match shows, at rest as during a movement.
 - A look is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest level, a press zooms back on that spot, to the level its side opens at; the engine does it, the look only asks). `<button data-go="down" aria-label="Further down">` is enough: the engine wires the action, puts the page's `label-…` in place of the name and sets `aria-disabled` when it leads nowhere. That answer and the action come from one method, `lead(way)`, so that they never disagree; a view that has a move of its own overrides it, as the double elimination does for `side`, with the engine's `cross()`. A word shown on a button goes in `<span data-label="losers">Losers</span>`: `label-losers` replaces it, as text. `.all[data-side]` tells the look which side is on screen. That HTML comes from the look's code, never from the page.
 - The engine never knows a row: it sets marks where the view says a group stands, and measures them. A view never scrolls, animates nor listens to a gesture.
-- What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle.ts`), without DOM: that is what lets Node test it.
+- What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle/wheel.ts`), without DOM: that is what lets Node test it.
 - **Nothing inside is public.** A site adapts a view with its attributes and its CSS properties; a new view is a contribution to this repository. What a site may count on: the HTML, the settings, the methods and the address of the files. The package also holds the types of the inner modules, which those of the views need: they are not an entrance.
 
 ### Placing an elimination tree
@@ -112,10 +113,10 @@ For the double elimination:
 
 ### The circle
 
-`src/single/circle.ts` stands apart: `KladosSingleCircle` does not extend `KladosBracket`, whose scroll and zoom are made for rows of boxes. It takes `read()`, `forPlaces()` and `Watch` from `reading/`, `hide()` and `release()` from `components/place.ts`, `define()` from `element.ts`. None of what follows in « Keeping the contract in the browser » about scrolls, levels or arrows holds for it.
+`src/single/circle.ts` stands apart: `KladosSingleCircle` does not extend `KladosBracket`, whose scroll and zoom are made for rows of boxes. It takes `read()`, `forPlaces()` and `Watch` from `reading/`, `hide()` and `release()` from `components/place.ts`, `define()` from `element.ts`, `calm`, `reach()` and `named()` from `accessibility/`. Its own two parts stand beside it: `circle/wheel.ts`, what is computed, without DOM; `circle/drawing.ts`, the shadow root and what is written on the page's elements. The view itself keeps the centre, the rounds asked for and the clock of a movement. None of what follows in « Keeping the contract in the browser » about scrolls, levels or arrows holds for it.
 
 - **`wheel()`** gives each match its share of the turn, once and for all: half of its share goes to each side, hence to the match it comes from. **`arrange()`** opens that wheel around the centre and gives a `Piece` per match, those off screen included: folded up at its edge, or beyond the corners of the frame. Both are pure, Node tests them.
-- **A `Piece` holds numbers only.** `between()` mixes two of them, and that is the whole of a movement: `#show()` draws any moment of it, the end included. To make something move, put it in the piece.
+- **A `Piece` holds numbers only.** `between()` mixes two of them, and that is the whole of a movement: `Drawing.show()` draws any moment of it, the end included. To make something move, put it in the piece.
 - **Four paths for all the slices, one per thickness for the lines**: an element per slice took most of each frame. Names, images and scores are the page's own elements; each is laid out once per movement, at its largest, then only transformed.
 - **A line ends on the slice of the next match as it is now**, not as it will be: that is what keeps it whole while everything moves.
 - **`Watch.forget()`** closes each frame: `hidden` changes on matches during a movement, and Klados would react to itself.
@@ -163,7 +164,7 @@ Known limits:
 
 ### Adding a view
 
-1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
+1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps: export the class, and the layout function there or from the view's own folder, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
 2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
 **Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others.
