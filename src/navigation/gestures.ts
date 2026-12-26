@@ -1,5 +1,5 @@
-import type { Way } from '../components/controls.ts';
-import { SLACK } from '../components/sheet.ts';
+import type { Way } from '../components/buttons.ts';
+import { SLACK } from '../components/frame.ts';
 
 interface Boxes {
     readonly frame: HTMLElement;

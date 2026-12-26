@@ -8,6 +8,8 @@ interface Answers {
     readonly rests: (way: number) => void;
 }
 
+/** How far from its round or its group a scroll may rest, in pixels: browsers round. */
+export const CLOSE = 2;
 /** Without a movement for this long, in milliseconds, a scroll is over: hidden halfway, or stopped by another, it never says so. */
 const STUCK = 150;
 /** In pixels. Browsers round the sizes that say how far a scroll goes: it may never reach the last one. */

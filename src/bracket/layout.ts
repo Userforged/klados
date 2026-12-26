@@ -1,5 +1,6 @@
 import type { Place } from '../components/place.ts';
 import type { Point } from '../components/point.ts';
+import type { GroupOf } from '../navigation/screen.ts';
 import type { Match } from '../reading/page.ts';
 
 /**
@@ -16,8 +17,7 @@ export interface Layout {
     readonly body: Place;
     /** The matches and the titles; the others are hidden. */
     readonly places: ReadonlyMap<HTMLElement, Place>;
-    /** The side and the group a match on screen stands in, from 0. */
-    readonly groupOf: (element: HTMLElement) => readonly [side: number, group: number];
+    readonly groupOf: GroupOf;
     /** The left end of a match, halfway up; that of a round already passed stands at the end of its line. */
     readonly spot: (match: Match, pen: Pen) => Point | undefined;
 }

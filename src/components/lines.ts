@@ -1,5 +1,22 @@
 import type { Point } from './point.ts';
 
+export const css: string = `
+.board > svg {
+    position: absolute;
+    inset: 0;
+    inline-size: calc(1px / var(--_scale)); /* smaller than a pixel, browsers draw nothing of it */
+    block-size: calc(1px / var(--_scale));
+    overflow: visible;
+    pointer-events: none;
+}
+.board > svg > path {
+    fill: none;
+    stroke: var(--klados-line-color, currentColor);
+    --_line: var(--klados-line-width, 1px);
+    stroke-width: max(var(--_line), min(99 * var(--_line), 1px / var(--_scale))); /* never thinner than a pixel on screen, as browsers do for borders; none stays none */
+}
+`;
+
 /** The points a line goes through. */
 export type Line = readonly Point[];
 
@@ -19,6 +36,10 @@ export function stroke(line: Line, radius: number): string {
         return `L${towards(last, before)}Q${corner.x} ${corner.y} ${towards(next, after)}`;
     });
     return steps.join('');
+}
+
+export function trace(path: SVGPathElement, lines: readonly Line[], radius: number, one: typeof stroke = stroke): void {
+    path.setAttribute('d', lines.map((line) => one(line, radius)).join(''));
 }
 
 /** How far the middle of a side is from the middle of its match, whatever scales the page. */

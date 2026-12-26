@@ -1,8 +1,7 @@
-import type { Way } from '../components/controls.ts';
-import { marks, type Parts } from '../components/parts.ts';
-import { SLACK } from '../components/sheet.ts';
-import { Scroll } from './scroll.ts';
-import { NOTHING, type Screen } from './zoom.ts';
+import type { Way } from '../components/buttons.ts';
+import { marks, type Parts, SLACK } from '../components/frame.ts';
+import { NOTHING, type Screen } from './screen.ts';
+import { CLOSE, Scroll } from './scroll.ts';
 
 interface Answers {
     readonly screen: () => Screen;
@@ -18,8 +17,6 @@ interface Answers {
 
 /** The share of a round left to scroll from which the view no longer waits. */
 const NEAR = 0.15;
-/** How far from its round or its group a scroll may rest, in pixels: browsers round. */
-export const CLOSE = 2;
 
 /** The scroll from round to round. It holds the only three positions a gesture may reach: the round before, this one, the next. */
 export class Rounds {
