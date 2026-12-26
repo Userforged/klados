@@ -274,4 +274,4 @@ export const play = (data, id) => {
 /** What a page writes inside the tag. */
 export const list = (data) => `<ol>${data.map(round).join('')}</ol>`;
 
-export const write = (data, attributes = '', tag = 'klados-single-bracket') => `<${tag}${attributes && ` ${attributes}`}>${list(data)}</${tag}>`;
+export const write = (data, attributes = '', tag = 'klados-single-classic') => `<${tag}${attributes && ` ${attributes}`}>${list(data)}</${tag}>`;

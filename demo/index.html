@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Klados demo</title>
-<link rel="stylesheet" href="../dist/single/bracket.css">
-<link rel="stylesheet" href="../dist/double/bracket.css">
-<script type="module" src="../dist/single/bracket.js"></script>
-<script type="module" src="../dist/double/bracket.js"></script>
+<link rel="stylesheet" href="../dist/single/classic.css">
+<link rel="stylesheet" href="../dist/double/classic.css">
+<script type="module" src="../dist/single/classic.js"></script>
+<script type="module" src="../dist/double/classic.js"></script>
 <style>
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { box-sizing: border-box; max-inline-size: 1240px; margin: 0 auto; padding: 1rem; line-height: 1.5; }
@@ -15,16 +15,16 @@ section { margin-block: 3rem; }
 section > h2 { margin-block-end: .25rem; }
 .strip { position: relative; display: flex; gap: 1rem; overflow-x: auto; }
 .strip > p { flex: none; inline-size: 24rem; }
-.strip > klados-single-bracket { flex: none; inline-size: 90vw; }
+.strip > klados-single-classic { flex: none; inline-size: 90vw; }
 .gaps { --klados-match-gap: 2rem; --klados-column-gap: 4rem; }
 .lines { --klados-line-color: green; --klados-line-width: 3px; --klados-line-radius: 12px; }
 .winner { --klados-winner-color: orange; --klados-limit-color: blue; }
 .font { --klados-font: Georgia, serif; font-family: Georgia, serif; }
-klados-single-bracket[box="own"] [data-match] { background: #fff4e5; color: #431407; border: 2px solid #9a3412; border-radius: 4px; }
-klados-single-bracket[box="own"] [data-match] > p { margin: 0; padding: .25rem .5rem; }
+klados-single-classic[box="own"] [data-match] { background: #fff4e5; color: #431407; border: 2px solid #9a3412; border-radius: 4px; }
+klados-single-classic[box="own"] [data-match] > p { margin: 0; padding: .25rem .5rem; }
 </style>
 <script type="module">
-import { KladosSingleBracket } from '../dist/single/bracket.js';
+import { KladosSingleClassic } from '../dist/single/classic.js';
 import { double, draw, list, play, rounds } from './brackets.js';
 
 const LONG = 'Monkey D. Luffy, Captain of Straw Hats!!';
@@ -139,11 +139,11 @@ document.getElementById('broken-result').addEventListener('click', () => {
     for (const next of document.querySelectorAll(`#broken-bracket [data-winner-of="${match.dataset.match}"]`)) next.textContent = winner.textContent;
 });
 
-class Bare extends KladosSingleBracket {
+class Bare extends KladosSingleClassic {
     theme = {};
 }
 
-class OneButton extends KladosSingleBracket {
+class OneButton extends KladosSingleClassic {
     theme = {
         below: '<button data-go="right" aria-label="Next round">Next round</button>',
         css: '[aria-disabled=true] { opacity: .4 }',
@@ -325,13 +325,13 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <h2>Full</h2>
 <p>Seven titled rounds, 128 players. Look at the columns, the lines and the scores. The button makes the next result arrive.</p>
 <button type="button" id="full-result">A result arrives</button>
-<klados-single-bracket id="full-bracket" aria-label="Full bracket, 128 players"></klados-single-bracket>
+<klados-single-classic id="full-bracket" aria-label="Full bracket, 128 players"></klados-single-classic>
 </section>
 
 <section id="mixed">
 <h2>Mixed</h2>
 <p>Written in the HTML alone, so it reads with JavaScript off. Places, scores, a line above, a TV slot, a late entry.</p>
-<klados-single-bracket aria-label="Mixed bracket, seven players">
+<klados-single-classic aria-label="Mixed bracket, seven players">
 <ol>
 <li data-round="1">
 <h3>Quarter-finals</h3>
@@ -374,32 +374,32 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 </ol>
 </li>
 </ol>
-</klados-single-bracket>
+</klados-single-classic>
 </section>
 
 <section id="settings">
 <h2>Settings</h2>
 <p>Four copies of Full, each with settings on the tag. Compare each one with Full above.</p>
 <h3>Winner orange, reached end blue</h3>
-<klados-single-bracket class="winner" id="set-winner" aria-label="Full bracket, winner orange"></klados-single-bracket>
+<klados-single-classic class="winner" id="set-winner" aria-label="Full bracket, winner orange"></klados-single-classic>
 <h3>Gaps much larger</h3>
-<klados-single-bracket class="gaps" id="set-gaps" aria-label="Full bracket, larger gaps"></klados-single-bracket>
+<klados-single-classic class="gaps" id="set-gaps" aria-label="Full bracket, larger gaps"></klados-single-classic>
 <h3>Thick green lines, round corners</h3>
-<klados-single-bracket class="lines" id="set-lines" aria-label="Full bracket, green lines"></klados-single-bracket>
+<klados-single-classic class="lines" id="set-lines" aria-label="Full bracket, green lines"></klados-single-classic>
 <h3>Font of the page</h3>
-<klados-single-bracket class="font" id="set-font" aria-label="Full bracket, page font"></klados-single-bracket>
+<klados-single-classic class="font" id="set-font" aria-label="Full bracket, page font"></klados-single-classic>
 </section>
 
 <section id="own">
 <h2>Own box</h2>
 <p>The same bracket as Full. The page draws each match itself, here in orange; Klados still places and joins them.</p>
-<klados-single-bracket id="own-bracket" box="own" aria-label="Full bracket drawn by the page"></klados-single-bracket>
+<klados-single-classic id="own-bracket" box="own" aria-label="Full bracket drawn by the page"></klados-single-classic>
 </section>
 
 <section id="japanese">
 <h2>Japanese</h2>
 <p>Names, lines above and places in Japanese.</p>
-<klados-single-bracket id="japanese-bracket" lang="ja" aria-label="Japanese bracket, eight players"></klados-single-bracket>
+<klados-single-classic id="japanese-bracket" lang="ja" aria-label="Japanese bracket, eight players"></klados-single-classic>
 </section>
 
 <section id="sides">
@@ -407,7 +407,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <p>The drawing stands in a strip that scrolls sideways, with text on its left and on its right.</p>
 <div class="strip" id="strip">
 <p>Text on the left of the drawing.</p>
-<klados-single-bracket id="sides-bracket" aria-label="Full bracket, 128 players"></klados-single-bracket>
+<klados-single-classic id="sides-bracket" aria-label="Full bracket, 128 players"></klados-single-classic>
 <p>Text on the right of the drawing.</p>
 </div>
 </section>
@@ -415,55 +415,55 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <section id="jumbled">
 <h2>Jumbled</h2>
 <p>Sixteen players. The last round is written first, and the matches of each round are in no order: the columns still read from left to right.</p>
-<klados-single-bracket id="jumbled-bracket" aria-label="Jumbled bracket, 16 players"></klados-single-bracket>
+<klados-single-classic id="jumbled-bracket" aria-label="Jumbled bracket, 16 players"></klados-single-classic>
 </section>
 
 <section id="podium">
 <h2>Podium</h2>
 <p>Eight players and a match for third place, under the final with its own title.</p>
-<klados-single-bracket id="podium-bracket" aria-label="Podium bracket, eight players"></klados-single-bracket>
+<klados-single-classic id="podium-bracket" aria-label="Podium bracket, eight players"></klados-single-classic>
 </section>
 
 <section id="marked">
 <h2>Marked</h2>
 <p>Podium, with the semi-finals round marked as a losers' side. The mark must not move a match.</p>
-<klados-single-bracket id="marked-bracket" aria-label="Marked bracket, eight players"></klados-single-bracket>
+<klados-single-classic id="marked-bracket" aria-label="Marked bracket, eight players"></klados-single-classic>
 </section>
 
 <section id="places">
 <h2>Places</h2>
 <p>Fifth place is played from the losers of the quarter-finals, with a title of its own.</p>
-<klados-single-bracket id="places-bracket" aria-label="Places bracket, eight players"></klados-single-bracket>
+<klados-single-classic id="places-bracket" aria-label="Places bracket, eight players"></klados-single-classic>
 </section>
 
 <section id="uneven">
 <h2>Uneven</h2>
 <p>About forty players and many late entries. Frieren enters in round 2; Goku and Batman meet in round 3, their first match.</p>
-<klados-single-bracket id="uneven-bracket" aria-label="Uneven bracket, 40 players"></klados-single-bracket>
+<klados-single-classic id="uneven-bracket" aria-label="Uneven bracket, 40 players"></klados-single-classic>
 </section>
 
 <section id="qualifiers">
 <h2>Qualifiers</h2>
 <p>Sixteen players, two rounds: the last four matches lead nowhere.</p>
-<klados-single-bracket id="qualifiers-bracket" aria-label="Qualifiers bracket, 16 players"></klados-single-bracket>
+<klados-single-classic id="qualifiers-bracket" aria-label="Qualifiers bracket, 16 players"></klados-single-classic>
 </section>
 
 <section id="duel">
 <h2>Duel</h2>
 <p>Two players, one match.</p>
-<klados-single-bracket id="duel-bracket" aria-label="Duel bracket, two players"></klados-single-bracket>
+<klados-single-classic id="duel-bracket" aria-label="Duel bracket, two players"></klados-single-classic>
 </section>
 
 <section id="top-eight">
 <h2>Top 8</h2>
 <p>The last three rounds of a 32-player bracket. The quarter-finals come from matches that are not on this page.</p>
-<klados-single-bracket id="top-eight-bracket" aria-label="Top 8 bracket"></klados-single-bracket>
+<klados-single-classic id="top-eight-bracket" aria-label="Top 8 bracket"></klados-single-classic>
 </section>
 
 <section id="empty">
 <h2>Empty</h2>
 <p>A bracket without any match yet: nothing is drawn.</p>
-<klados-single-bracket id="empty-bracket" aria-label="Empty bracket"></klados-single-bracket>
+<klados-single-classic id="empty-bracket" aria-label="Empty bracket"></klados-single-classic>
 </section>
 
 <section id="live">
@@ -475,7 +475,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <button type="button" id="live-remove">Remove third place</button>
 <button type="button" id="live-replace">Replace all matches</button>
 </p>
-<klados-single-bracket id="live-bracket" aria-label="Live bracket, 16 players"></klados-single-bracket>
+<klados-single-classic id="live-bracket" aria-label="Live bracket, 16 players"></klados-single-classic>
 </section>
 
 <section id="broken">
@@ -490,46 +490,46 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <li>Match 17 stands outside any round: it is left below the drawing.</li>
 </ul>
 <p><button type="button" id="broken-result">A result arrives</button></p>
-<klados-single-bracket id="broken-bracket" aria-label="Broken bracket, 16 players"><ol><li data-round="1"><h3>Round 1</h3><ol><li data-match="1"><p data-winner-of="13">Goku</p><p>Kirby</p></li><li data-match="2"><p>Totoro</p><p>Sailor Moon</p></li><li data-match="3"><p>Frieren</p><p>Link</p></li><li data-match="4"><p>Zelda</p><p>Conan</p></li><li data-match="5"><p>Batman</p><p>Sonic</p></li><li data-match="6"><p>Ripley</p><p>Luffy</p></li><li data-match="7"><p>Pikachu</p><p>Mario</p></li><li data-match="6"><p>Naruto</p><p>Lupin</p></li></ol></li><li data-round="2" data-section="losers"><h3>Quarter-finals</h3><ol><li data-match="9"><p data-winner-of="1">to come</p><p data-winner-of="2">to come</p></li><li data-match="10"><p data-winner-of="1">to come</p><p data-winner-of="4">to come</p></li><li data-match="11"><p data-winner-of="99">to come</p><p data-winner-of="6">to come</p></li><li data-match="12"><p data-winner-of="7">to come</p><p data-winner-of="8">to come</p></li></ol></li><li data-round="3"><h3>Semi-finals</h3><ol><li data-match="13"><p data-winner-of="9">to come</p><p data-winner-of="10">to come</p></li><li data-match="14"><p data-winner-of="11">to come</p><p data-winner-of="12">to come</p></li></ol></li><li data-round="4"><h3>Final</h3><ol><li data-match="15"><p data-winner-of="13">to come</p><p data-winner-of="14">to come</p></li></ol></li><li data-match="17"><p>Sailor Moon</p><p>Kiki</p></li></ol></klados-single-bracket>
+<klados-single-classic id="broken-bracket" aria-label="Broken bracket, 16 players"><ol><li data-round="1"><h3>Round 1</h3><ol><li data-match="1"><p data-winner-of="13">Goku</p><p>Kirby</p></li><li data-match="2"><p>Totoro</p><p>Sailor Moon</p></li><li data-match="3"><p>Frieren</p><p>Link</p></li><li data-match="4"><p>Zelda</p><p>Conan</p></li><li data-match="5"><p>Batman</p><p>Sonic</p></li><li data-match="6"><p>Ripley</p><p>Luffy</p></li><li data-match="7"><p>Pikachu</p><p>Mario</p></li><li data-match="6"><p>Naruto</p><p>Lupin</p></li></ol></li><li data-round="2" data-section="losers"><h3>Quarter-finals</h3><ol><li data-match="9"><p data-winner-of="1">to come</p><p data-winner-of="2">to come</p></li><li data-match="10"><p data-winner-of="1">to come</p><p data-winner-of="4">to come</p></li><li data-match="11"><p data-winner-of="99">to come</p><p data-winner-of="6">to come</p></li><li data-match="12"><p data-winner-of="7">to come</p><p data-winner-of="8">to come</p></li></ol></li><li data-round="3"><h3>Semi-finals</h3><ol><li data-match="13"><p data-winner-of="9">to come</p><p data-winner-of="10">to come</p></li><li data-match="14"><p data-winner-of="11">to come</p><p data-winner-of="12">to come</p></li></ol></li><li data-round="4"><h3>Final</h3><ol><li data-match="15"><p data-winner-of="13">to come</p><p data-winner-of="14">to come</p></li></ol></li><li data-match="17"><p>Sailor Moon</p><p>Kiki</p></li></ol></klados-single-classic>
 </section>
 <section id="french">
 <h2>French</h2>
 <p>Full, with the tag in French and its buttons named in French.</p>
-<klados-single-bracket id="french-bracket" lang="fr" label-in="Agrandir" label-out="Réduire" label-up="Plus haut" label-down="Plus bas" label-left="Tour précédent" label-right="Tour suivant" label-back="Match précédent, joueur" label-forward="Match suivant" aria-label="Full bracket in French"></klados-single-bracket>
+<klados-single-classic id="french-bracket" lang="fr" label-in="Agrandir" label-out="Réduire" label-up="Plus haut" label-down="Plus bas" label-left="Tour précédent" label-right="Tour suivant" label-back="Match précédent, joueur" label-forward="Match suivant" aria-label="Full bracket in French"></klados-single-classic>
 </section>
 
 <section id="heights">
 <h2>Heights</h2>
 <p>Full at four heights set on the tag, then without any height.</p>
 <h3>160 px</h3>
-<klados-single-bracket id="height-160" style="height: 160px" aria-label="Full bracket, 160 px high"></klados-single-bracket>
+<klados-single-classic id="height-160" style="height: 160px" aria-label="Full bracket, 160 px high"></klados-single-classic>
 <h3>250 px</h3>
-<klados-single-bracket id="height-250" style="height: 250px" aria-label="Full bracket, 250 px high"></klados-single-bracket>
+<klados-single-classic id="height-250" style="height: 250px" aria-label="Full bracket, 250 px high"></klados-single-classic>
 <h3>400 px</h3>
-<klados-single-bracket id="height-400" style="height: 400px" aria-label="Full bracket, 400 px high"></klados-single-bracket>
+<klados-single-classic id="height-400" style="height: 400px" aria-label="Full bracket, 400 px high"></klados-single-classic>
 <h3>800 px</h3>
-<klados-single-bracket id="height-800" style="height: 800px" aria-label="Full bracket, 800 px high"></klados-single-bracket>
+<klados-single-classic id="height-800" style="height: 800px" aria-label="Full bracket, 800 px high"></klados-single-classic>
 <h3>No height</h3>
-<klados-single-bracket id="height-auto" aria-label="Full bracket, no height set"></klados-single-bracket>
+<klados-single-classic id="height-auto" aria-label="Full bracket, no height set"></klados-single-classic>
 </section>
 
 <section id="min-zoom">
 <h2>Lowest zoom</h2>
 <p>Full, with the lowest zoom set to 0.5: the zoom out button stops before the whole drawing.</p>
-<klados-single-bracket id="min-zoom-bracket" min-zoom="0.5" aria-label="Full bracket, lowest zoom 0.5"></klados-single-bracket>
+<klados-single-classic id="min-zoom-bracket" min-zoom="0.5" aria-label="Full bracket, lowest zoom 0.5"></klados-single-classic>
 </section>
 
 <section id="thirty-two">
 <h2>32 players</h2>
 <p>Thirty-two players, five rounds, no result yet.</p>
-<klados-single-bracket id="thirty-two-bracket" aria-label="Bracket, 32 players"></klados-single-bracket>
+<klados-single-classic id="thirty-two-bracket" aria-label="Bracket, 32 players"></klados-single-classic>
 </section>
 
 <section id="large">
 <h2>Large</h2>
 <p>Two hundred and fifty-six players; the button draws a thousand and twenty-four in the same bracket, which takes over a second.</p>
 <button type="button" id="large-draw">Draw 1,024 players</button>
-<klados-single-bracket id="large-bracket" aria-label="Large bracket, 256 players"></klados-single-bracket>
+<klados-single-classic id="large-bracket" aria-label="Large bracket, 256 players"></klados-single-classic>
 </section>
 
 <section id="moves">
@@ -540,7 +540,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <button type="button" id="moves-back-1">Back from match 4, player 1</button>
 <button type="button" id="moves-back-2">Back from match 4, player 2</button>
 </p>
-<klados-single-bracket id="moves-mixed" aria-label="Mixed bracket, seven players, for back">
+<klados-single-classic id="moves-mixed" aria-label="Mixed bracket, seven players, for back">
 <ol>
 <li data-round="1">
 <h3>Quarter-finals</h3>
@@ -583,7 +583,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 </ol>
 </li>
 </ol>
-</klados-single-bracket>
+</klados-single-classic>
 <h3>Forward</h3>
 <p>
 <button type="button" id="moves-winner">Next match of the winner of match 5</button>
@@ -597,10 +597,10 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <button type="button" id="moves-up">Go up</button>
 <button type="button" id="moves-down">Go down</button>
 </p>
-<klados-single-bracket id="moves-podium" aria-label="Podium bracket, eight players, for forward and go"></klados-single-bracket>
+<klados-single-classic id="moves-podium" aria-label="Podium bracket, eight players, for forward and go"></klados-single-classic>
 <h3>Skipping rounds</h3>
 <p><button type="button" id="moves-skip-button">Next match of the winner of match 1</button></p>
-<klados-single-bracket id="moves-skip" aria-label="Bracket where the winner of match 1 skips two rounds"></klados-single-bracket>
+<klados-single-classic id="moves-skip" aria-label="Bracket where the winner of match 1 skips two rounds"></klados-single-classic>
 </section>
 
 <section id="themes">
@@ -616,7 +616,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <h2>Busy</h2>
 <p>Full, where one name changes every 300 ms while the box is ticked.</p>
 <p><label><input type="checkbox" id="busy-toggle"> A name keeps changing</label></p>
-<klados-single-bracket id="busy-bracket" aria-label="Full bracket, one name changing"></klados-single-bracket>
+<klados-single-classic id="busy-bracket" aria-label="Full bracket, one name changing"></klados-single-classic>
 </section>
 
 <section id="double">
@@ -626,7 +626,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <section id="double-small">
 <h3>Double: Small</h3>
 <p>Four players: two rounds on each side, then the grand final on the right.</p>
-<klados-double-bracket id="double-small-bracket" aria-label="Double elimination bracket, four players"></klados-double-bracket>
+<klados-double-classic id="double-small-bracket" aria-label="Double elimination bracket, four players"></klados-double-classic>
 </section>
 
 <section id="double-sixteen">
@@ -637,7 +637,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <button type="button" id="double-sixteen-losers">A result arrives, losers</button>
 <button type="button" id="double-sixteen-side">Go to the other side</button>
 </p>
-<klados-double-bracket id="double-sixteen-bracket" aria-label="Double elimination bracket, 16 players"></klados-double-bracket>
+<klados-double-classic id="double-sixteen-bracket" aria-label="Double elimination bracket, 16 players"></klados-double-classic>
 </section>
 
 <section id="double-reset">
@@ -647,64 +647,64 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <button type="button" id="double-reset-remove">Remove the second match</button>
 <button type="button" id="double-reset-add">Add it back</button>
 </p>
-<klados-double-bracket id="double-reset-bracket" aria-label="Double elimination bracket, eight players, with the reset"></klados-double-bracket>
+<klados-double-classic id="double-reset-bracket" aria-label="Double elimination bracket, eight players, with the reset"></klados-double-classic>
 </section>
 
 <section id="double-large">
 <h3>Double: Large</h3>
 <p>Thirty-two players, no result yet: five rounds on the winners' side, and the losers' side under it.</p>
-<klados-double-bracket id="double-large-bracket" aria-label="Double elimination bracket, 32 players"></klados-double-bracket>
+<klados-double-classic id="double-large-bracket" aria-label="Double elimination bracket, 32 players"></klados-double-classic>
 </section>
 
 <section id="double-full">
 <h3>Double: Full</h3>
 <p>One hundred and twenty-eight players, about forty matches played: the losers' side already holds its first losers.</p>
-<klados-double-bracket id="double-full-bracket" aria-label="Double elimination bracket, 128 players"></klados-double-bracket>
+<klados-double-classic id="double-full-bracket" aria-label="Double elimination bracket, 128 players"></klados-double-classic>
 </section>
 
 <section id="double-odd">
 <h3>Double: Odd</h3>
 <p>Eleven players: five of them have no first match, and none is written.</p>
-<klados-double-bracket id="double-odd-bracket" aria-label="Double elimination bracket, 11 players"></klados-double-bracket>
+<klados-double-classic id="double-odd-bracket" aria-label="Double elimination bracket, 11 players"></klados-double-classic>
 </section>
 
 <section id="double-late-losers">
 <h3>Double: Late losers</h3>
 <p>Four players start on the winners' side; twelve more start on the losers' side, Frieren among them, in its second round.</p>
-<klados-double-bracket id="double-late-losers-bracket" aria-label="Double elimination bracket, 16 players, twelve of them late"></klados-double-bracket>
+<klados-double-classic id="double-late-losers-bracket" aria-label="Double elimination bracket, 16 players, twelve of them late"></klados-double-classic>
 </section>
 
 <section id="double-pool">
 <h3>Double: Pool</h3>
 <p>Sixteen players in a pool: each side stops after its last two matches, which lead nowhere.</p>
-<klados-double-bracket id="double-pool-bracket" aria-label="Double elimination pool, 16 players"></klados-double-bracket>
+<klados-double-classic id="double-pool-bracket" aria-label="Double elimination pool, 16 players"></klados-double-classic>
 </section>
 
 <section id="double-losers-only">
 <h3>Double: Losers only</h3>
 <p>Sixteen players, all matches played, and only the losers' side kept: from its first round to its final.</p>
-<klados-double-bracket id="double-losers-only-bracket" aria-label="Double elimination losers' side, 16 players"></klados-double-bracket>
+<klados-double-classic id="double-losers-only-bracket" aria-label="Double elimination losers' side, 16 players"></klados-double-classic>
 </section>
 
 <section id="double-duel">
 <h3>Double: Duel</h3>
 <p>Two players: their match, then the grand final, which the loser of the match may win.</p>
-<klados-double-bracket id="double-duel-bracket" aria-label="Double elimination bracket, two players"></klados-double-bracket>
+<klados-double-classic id="double-duel-bracket" aria-label="Double elimination bracket, two players"></klados-double-classic>
 </section>
 
 <section id="double-crossed">
 <h3>Double: Crossed</h3>
 <p>Match 8, Totoro against Frieren, takes the winner of match 2 where it should take its loser; the console warns about it.</p>
-<klados-double-bracket id="double-crossed-bracket" aria-label="Double elimination bracket, eight players, one wrong origin"></klados-double-bracket>
+<klados-double-classic id="double-crossed-bracket" aria-label="Double elimination bracket, eight players, one wrong origin"></klados-double-classic>
 </section>
 
 <section id="double-translated">
 <h3>Double: Translated</h3>
 <p>Sixteen players, with the titles and the labels in German, then in Japanese.</p>
 <h4>German</h4>
-<klados-double-bracket id="double-translated-de-bracket" lang="de" label-in="Vergrößern" label-out="Verkleinern" label-up="Nach oben" label-down="Nach unten" label-left="Vorherige Runde" label-right="Nächste Runde" label-back="Vorheriges Spiel, Spieler" label-forward="Nächstes Spiel" label-winners="Sieger" label-losers="Verlierer" aria-label="Doppelte Eliminierung, 16 Spieler"></klados-double-bracket>
+<klados-double-classic id="double-translated-de-bracket" lang="de" label-in="Vergrößern" label-out="Verkleinern" label-up="Nach oben" label-down="Nach unten" label-left="Vorherige Runde" label-right="Nächste Runde" label-back="Vorheriges Spiel, Spieler" label-forward="Nächstes Spiel" label-winners="Sieger" label-losers="Verlierer" aria-label="Doppelte Eliminierung, 16 Spieler"></klados-double-classic>
 <h4>Japanese</h4>
-<klados-double-bracket id="double-translated-ja-bracket" lang="ja" label-in="拡大" label-out="縮小" label-up="上へ" label-down="下へ" label-left="前のラウンド" label-right="次のラウンド" label-back="前の試合、プレイヤー" label-forward="次の試合" label-winners="勝者側" label-losers="敗者側" aria-label="ダブルエリミネーション、16人"></klados-double-bracket>
+<klados-double-classic id="double-translated-ja-bracket" lang="ja" label-in="拡大" label-out="縮小" label-up="上へ" label-down="下へ" label-left="前のラウンド" label-right="次のラウンド" label-back="前の試合、プレイヤー" label-forward="次の試合" label-winners="勝者側" label-losers="敗者側" aria-label="ダブルエリミネーション、16人"></klados-double-classic>
 </section>
 </section>
 </main>

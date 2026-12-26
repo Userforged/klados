@@ -21,6 +21,7 @@ export const css: string = `
     font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace);
 }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
+:host([hidden]:not([hidden="until-found" i])) { display: none }
 .all { /* fills the tag, which a site may have made a block */
     background: inherit;
     display: flex;
@@ -52,10 +53,9 @@ export const css: string = `
     clip-path: inset(0 var(--_margin));
 }
 
-.last > .down { padding-inline-end: calc(var(--_edge) - ${SLACK}px) }
 .down {
     inline-size: max-content;
-    padding-inline: var(--_edge);
+    padding-inline: var(--_edge) calc(var(--_edge) - ${SLACK}px);
     block-size: calc(100% + 1px); /* its end comes before the last group rests: a fraction of a pixel left would keep the wheel from the page */
     background: inherit;
     overflow: hidden auto;
@@ -69,7 +69,6 @@ export const css: string = `
     --_width: var(--klados-match-width, clamp(8rem, var(--_half), 11.25rem));
     --_match-gap: var(--klados-match-gap, .75rem);
     --_title-gap: var(--klados-title-gap, .5rem);
-    --_section-gap: var(--klados-section-gap, 2rem);
     --_least: var(--klados-column-gap, 1.5rem);
     --_spread: calc((var(--_room, 0px) - var(--_count, 1) * var(--_width)) / max(1, var(--_count, 1) - 1));
     --_gap: clamp(var(--_least), var(--_spread), 3 * var(--_least));
@@ -106,11 +105,11 @@ export const css: string = `
     position: absolute;
     visibility: hidden;
     inline-size: var(--klados-line-radius, 0px);
-    block-size: calc(var(--_match-gap) + var(--_title-gap) + var(--_section-gap));
+    block-size: calc(var(--_match-gap) + var(--_title-gap) + var(--_section-gap, 0px));
     padding-inline: var(--_width) var(--_gap);
     padding-block: var(--_title-gap) var(--_match-gap);
     margin-inline-end: var(--_least);
-    margin-block-end: var(--_section-gap);
+    margin-block-end: var(--_section-gap, 0px);
 }
 
 button {
@@ -122,7 +121,7 @@ button {
     cursor: pointer;
 }
 [aria-disabled=true] { cursor: default }
-.back, .forward { position: relative; align-self: center }
+.back, .forward { position: relative; align-self: center; margin-block: -99px } /* no row grows for them, wherever the last drawing left them */
 .back { justify-self: start }
 .forward { justify-self: end }
 .moving :is(.across, .down) { scroll-snap-type: none !important }
