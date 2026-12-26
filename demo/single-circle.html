@@ -14,18 +14,30 @@
 <header>
     <a href="https://github.com/Userforged/klados">Klados</a>
     <nav aria-label="Views">
-        <a href="single-classic.html">Single elimination</a>
+        <div>
+            <button type="button" popovertarget="single">Single elimination</button>
+            <div id="single" popover>
+                <a href="single-classic.html">Bracket</a>
+                <a href="single-circle.html" aria-current="page">Circle</a>
+            </div>
+        </div>
         <a href="double-classic.html">Double elimination</a>
-        <a href="single-circle.html" aria-current="page">Circle</a>
+        <div>
+            <button type="button" popovertarget="robin">Round robin</button>
+            <div id="robin" popover>
+                <a href="robin-standings.html">Standings</a>
+                <a href="robin-crosstable.html">Cross table</a>
+            </div>
+        </div>
     </nav>
 </header>
 <main>
     <h1>Single elimination, circle</h1>
     <details class="panel">
-        <summary>Settings</summary>
+        <summary>Settings: parameters and variables</summary>
         <form>
             <fieldset>
-                <legend>On the tag</legend>
+                <legend>HTML attributes</legend>
                 <label><span><code>score-rounds</code><small>Scores hide when more rounds than this show</small></span><input type="number" min="0" name="score-rounds" placeholder="no limit"></label>
                 <details>
                     <summary>Accessibility</summary>
@@ -36,7 +48,7 @@
                 </details>
             </fieldset>
             <fieldset>
-                <legend>In CSS</legend>
+                <legend>CSS variables</legend>
                 <label><span><code>--klados-line-color</code><small>The lines, drawn once zoomed in</small></span><input type="color" value="#000000" name="--klados-line-color" data-default="light-dark(#7d8790, #8b949e)"></label>
                 <label><span><code>--klados-line-width</code><small>Their thickness, in pixels</small></span><input type="number" min="0" name="--klados-line-width" data-unit="px" placeholder="2"></label>
                 <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="that of the page"></label>

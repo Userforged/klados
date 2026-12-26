@@ -1,4 +1,4 @@
-/* The match box: two sides, one above the other. `boxed`, set by KladosBracket, keeps it from a circle on the same page. !important marks what Klados owns, as in page.css. */
+/* The match box: two sides, one above the other. `boxed`, set by the views that take it, keeps it from a circle on the same page. !important marks what Klados owns, as in page.css. */
 @layer klados {
     :state(boxed) {
         --_two: 2ch;

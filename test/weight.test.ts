@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 
 const dist = new URL('../dist/', import.meta.url);
-const views = ['single', 'double'].flatMap((format) =>
+const views = ['single', 'double', 'robin'].flatMap((format) =>
     readdirSync(new URL(`../src/${format}/`, import.meta.url))
         .filter((file) => file.endsWith('.ts'))
         .map((file) => `${format}/${file.replace(/ts$/, 'js')}`),
@@ -18,7 +18,13 @@ test('B1: the only scripts of the package are the views, each without any import
     assert.deepEqual(importing, []);
 });
 
-const ceilings: Record<string, number> = { 'single/classic.js': 18400, 'double/classic.js': 18900, 'single/circle.js': 9400 };
+const ceilings: Record<string, number> = {
+    'single/classic.js': 18400,
+    'double/classic.js': 18900,
+    'single/circle.js': 9400,
+    'robin/crosstable.js': 5000,
+    'robin/standings.js': 4300,
+};
 
 for (const view of views) {
     const ceiling = ceilings[view] ?? 0;
