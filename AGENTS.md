@@ -188,7 +188,7 @@ Known limits:
 1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps, and extends `KladosTable` for a table of a round robin: export the class, and the function that places the matches there or from the view's own folder, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
 2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
-**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others.
+**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others, under its format: a format with several views opens a menu.
 
 - Each page writes its own fields: only the settings that change this view. A setting added, removed or given another default in the contract changes them too.
 - `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.

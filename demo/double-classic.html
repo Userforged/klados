@@ -14,11 +14,21 @@
 <header>
     <a href="https://github.com/Userforged/klados">Klados</a>
     <nav aria-label="Views">
-        <a href="single-classic.html">Single elimination</a>
+        <div>
+            <button type="button" popovertarget="single">Single elimination</button>
+            <div id="single" popover>
+                <a href="single-classic.html">Bracket</a>
+                <a href="single-circle.html">Circle</a>
+            </div>
+        </div>
         <a href="double-classic.html" aria-current="page">Double elimination</a>
-        <a href="single-circle.html">Circle</a>
-        <a href="robin-crosstable.html">Cross table</a>
-        <a href="robin-standings.html">Standings</a>
+        <div>
+            <button type="button" popovertarget="robin">Round robin</button>
+            <div id="robin" popover>
+                <a href="robin-standings.html">Standings</a>
+                <a href="robin-crosstable.html">Cross table</a>
+            </div>
+        </div>
     </nav>
 </header>
 <main>
