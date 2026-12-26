@@ -21,54 +21,60 @@ Update this section when it stops being true.
 1. **The page reads as a list without JavaScript.** The stylesheet alone positions nothing and hides nothing: every rule waits for `:state(drawn)`, set once the view has answered.
 2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles (in the circle, also on the sides, their image and their score), `hidden` on matches. Lines, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
 3. **Never assume a perfect tree.** In 550 real pools, 245 have matches without feeders in late rounds, 327 have several last matches, 184 have a first round that is no power of two. Never compute a place from a power of two, nor from half the previous round; to split a tree in two halves, walk back from the two sides of the final.
-4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. One exception, the circle: its script reads which side won, since its lines and slices start from there. A result moves nothing, unless a box changes height.
-5. **No state at module level** (registry, cache, counter), no `instanceof` between views. Some CDNs copy the core into each view: two copies can live on one page.
-6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test: 15.75 kB for the engine, 2.6 to 3.1 kB for a bracket, 7.75 kB for the circle, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `reading/page.ts` looks at `data-place` only to tell a place from a player. One exception, the circle: its script reads which side won, since its lines and slices start from there. A result moves nothing, unless a box changes height.
+5. **No state at module level** (registry, cache, counter), no `instanceof` between views. Each view carries its own copy of what it shares: two copies can live on one page.
+6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/components/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test, for each view with all it needs: 17.8 kB for the single elimination, 18.3 kB for the double, 9.4 kB for the circle, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own view code.
 
 ## Shape of the code
 
-Two floors: the engine, and the views, which hold an arrangement and a look. The engine knows no view, and no view knows another: that two of them look alike is a coincidence, not a debt, and a fix made in two files is fine. A page loads the engine and one view.
+The source has one folder per subject, and the views, each complete in the folder of its format. A folder holds how a thing is done; when it is done is decided by `bracket/element.ts`, and by the circle for itself. No view knows another: that two of them look alike is a coincidence, not a debt, and a fix made in two files is fine. The build joins each view with what it imports, and nothing else: a page loads one script and one stylesheet.
 
 | Part | Decides | Where |
 |---|---|---|
-| Engine | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, font | `src/core.ts`, `src/core/`, `src/core.css` |
+| Subjects | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, font | `src/reading/`, `src/navigation/`, `src/animation/`, `src/accessibility/`, `src/components/` |
+| Engine of the brackets | what is on screen, the order of a redraw, what a view of rows answers | `src/bracket/` |
 | Component | the match box, for the views that take it | `src/components/` |
 | Arrangement, in a view | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<view>.ts`, `src/<format>/<view>.css` |
-| Look, in a view | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest level does | `classic` in each `classic.ts`; what one may bring: `src/core/look.ts` |
+| Look, in a view | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest level does | `classic` in each `classic.ts`; what one may bring: `src/bracket/look.ts` |
 
-The look of the match box, a component, the font and the lit edge, in the engine, are the same in both brackets until a second look redraws one of them (`REFACTOR-WHEN` in `src/core/look.ts`).
+The look of the match box, the font and the lit edge, all in `src/components/`, are the same in both brackets until a second look redraws one of them (`REFACTOR-WHEN` in `src/bracket/look.ts`).
 
 ```text
-src/core.ts                the public door: what a view may import, and nothing else
-src/core/read.ts           HTML in; rounds, matches, links and faults out
-src/core/screen.ts         KladosElement and define(): what is on screen, the visitor's place, the moves, order of a redraw
-src/core/rounds.ts         the scroll from round to round: its three positions, where it leads, when a round has come
-src/core/zoom.ts           how many rounds the frame holds, and at what size; where the scroll rests on each side; the height of the frame
-src/core/parts.ts          what the shadow root is made of, and what is measured on it
-src/core/place.ts          the only code that writes on the page's elements: places, `hidden`
-src/core/sheet.ts          the CSS inside the shadow root: frame, two scrolls, lines, lit edges
-src/core/look.ts           what a look may bring; the default stroke, square corners rounded on request
-src/core/controls.ts       wires a look's buttons and arrows: action, name, whether they lead somewhere, focus
-src/core/motion.ts         the movements, from where things showed to where they are
-src/core/scroll.ts         one direction of the scroll: where it is, when it rests
-src/core/watch.ts          the observers: when to redraw
-src/core/gestures.ts       finger, wheel, keys; the edge they push past
-src/core/pinch.ts          two fingers
-src/core.css               on the page's elements: opened wrappers, the base of a match, matches off screen
-src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosElement`, keeps it from a circle on the same page
+src/element.ts             what every view starts from, and the declaration of a tag
+src/reading/page.ts        HTML in; rounds, matches, links and faults out
+src/reading/watch.ts       the observers: when to redraw
+src/accessibility/calm.ts  whether the visitor asked for less motion
+src/components/parts.ts    what the shadow root is made of, and what is measured on it
+src/components/sheet.ts    the CSS inside the shadow root: frame, two scrolls, lines, lit edges
+src/components/controls.ts wires a look's buttons and arrows: action, name, whether they lead somewhere, focus
+src/components/lines.ts    the default stroke, square corners rounded on request; how far a side is from the middle of its match
+src/components/place.ts    the only code that writes on the page's elements: places, `hidden`
+src/components/point.ts    a point, and the size of what shows there
+src/components/page.css    on the page's elements: opened wrappers, the base of a match, matches off screen
+src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosBracket`, keeps it from a circle on the same page
+src/navigation/zoom.ts     how many rounds the frame holds, and at what size; where the scroll rests on each side; the height of the frame
+src/navigation/rounds.ts   the scroll from round to round: its three positions, where it leads, when a round has come
+src/navigation/scroll.ts   one direction of the scroll: where it is, when it rests
+src/navigation/gestures.ts finger, wheel, keys; the edge they push past
+src/navigation/pinch.ts    two fingers
+src/animation/motion.ts    the movements, from where things showed to where they are
+src/bracket/element.ts     `KladosBracket`: what is on screen, the visitor's place, the moves, order of a redraw
+src/bracket/layout.ts      what a view of rows answers to the engine
+src/bracket/look.ts        what a look may bring
 src/<format>/<view>.ts     one view: its rows, its look, its answers to the engine, its registration
-src/<format>/<view>.css    starts with @import "../core.css", then the match box if it takes it; width of a match, centring, titles, leftovers
+src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers
 demo/<format>-<view>.html  a view to try: its settings, its HTML; playground.js and page.css serve them all
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
 test/brackets.js           writes brackets of any size for the tests
 ```
 
+- **What may import what**: `reading/` and `accessibility/` import nothing; `components/` may import those two; `navigation/` and `animation/` may import those three, never each other; `bracket/` may import them all; a view, all of these. `element.ts` imports nothing; `bracket/` and the views import it. `circle.ts` leaves `bracket/`, `navigation/` and `animation/` alone. A subject never knows a view, nor `bracket/`. The linter refuses circles, types included (`noImportCycles`); the review holds the rest.
 - Tag, source and import share their words: `klados-single-classic`, `src/single/classic.ts`, `@userforged/klados/dist/single/classic.js`. Another look of the same arrangement is another view, with a word of its own; `classic` is the ordinary one of a format.
 - **A view offers only the settings, the words and the moves that act on it**: what one view alone can use is declared in its own files, and the table of `CONTRACT.md` § 7 says which.
-- A view made of rows of boxes extends `KladosElement` and answers (the circle does not, see below):
+- A view made of rows of boxes extends `KladosBracket` and answers (the circle does not, see below):
   - `view`: its name, which its stylesheet waits for: `:state(single-classic)`, never the tag, or a page that extends the class under its own tag would lose its places.
   - `look`: none by default, hence square lines and no button.
   - `sections`: the words of `data-section` it knows, none by default.
@@ -77,7 +83,7 @@ test/brackets.js           writes brackets of any size for the tests
 - A look is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest level, a press zooms back on that spot, to the level its side opens at; the engine does it, the look only asks). `<button data-go="down" aria-label="Further down">` is enough: the engine wires the action, puts the page's `label-…` in place of the name and sets `aria-disabled` when it leads nowhere. That answer and the action come from one method, `lead(way)`, so that they never disagree; a view that has a move of its own overrides it, as the double elimination does for `side`, with the engine's `cross()`. A word shown on a button goes in `<span data-label="losers">Losers</span>`: `label-losers` replaces it, as text. `.all[data-side]` tells the look which side is on screen. That HTML comes from the look's code, never from the page.
 - The engine never knows a row: it sets marks where the view says a group stands, and measures them. A view never scrolls, animates nor listens to a gesture.
 - What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle.ts`), without DOM: that is what lets Node test it.
-- `core.ts` is public: third parties build views on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match), `forPlaces()` (whether a match is for third place or beyond), what a view without rows needs, `read()`, which also warns of wrong HTML, `Watch`, `hide()` and `release()`, and the types of what a view receives and answers. Keep it small, a change there is a breaking change.
+- **Nothing inside is public.** A site adapts a view with its attributes and its CSS properties; a new view is a contribution to this repository. What a site may count on: the HTML, the settings, the methods and the address of the files. The package also holds the types of the inner modules, which those of the views need: they are not an entrance.
 
 ### Placing an elimination tree
 
@@ -99,7 +105,7 @@ For the double elimination:
 
 ### The circle
 
-`src/single/circle.ts` stands apart: `KladosSingleCircle` does not extend `KladosElement`, whose scroll and zoom are made for rows of boxes. It takes `read()`, `Watch`, `hide()`, `release()`, `forPlaces()` and `define()` from the engine. None of what follows in « Keeping the contract in the browser » about scrolls, levels or arrows holds for it.
+`src/single/circle.ts` stands apart: `KladosSingleCircle` does not extend `KladosBracket`, whose scroll and zoom are made for rows of boxes. It takes `read()`, `forPlaces()` and `Watch` from `reading/`, `hide()` and `release()` from `components/place.ts`, `define()` from `element.ts`. None of what follows in « Keeping the contract in the browser » about scrolls, levels or arrows holds for it.
 
 - **`wheel()`** gives each match its share of the turn, once and for all: half of its share goes to each side, hence to the match it comes from. **`arrange()`** opens that wheel around the centre and gives a `Piece` per match, those off screen included: folded up at its edge, or beyond the corners of the frame. Both are pure, Node tests them.
 - **A `Piece` holds numbers only.** `between()` mixes two of them, and that is the whole of a movement: `#show()` draws any moment of it, the end included. To make something move, put it in the piece.
@@ -159,7 +165,7 @@ Known limits:
 - `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.
 - Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
-`package.json` does not change: the export patterns cover new files. Keep exactly one folder between `dist/` and the view, or `sideEffects` misses it and bundlers drop the import.
+`package.json` does not change: the build and the export patterns cover new files. A new format, a new folder, is added to the patterns of its `build`, and to the formats of `test/weight.test.ts`. Keep exactly one folder between `dist/` and the view, or `sideEffects` misses it and bundlers drop the import.
 
 **Adding a format** starts with its attributes in `CONTRACT.md`, agreed with the maintainers, before any code. For round robin and Swiss, read `@react-brackets/core` (MIT) first.
 
@@ -194,8 +200,9 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 
 ## Build and import traps
 
-- The engine ships as one file: the build joins `src/core.ts` and what it imports into `dist/core.js`, then deletes `dist/core/*.js`. A view imports `../core.ts` only: an import from `../core/` works in the tests on the source and is a dead link once built.
-- `minify.js` minifies what `tsc` and `esbuild` wrote, with `esbuild` too: the CSS and the HTML found in the JavaScript first, then the JavaScript. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
+- Each view ships as one file: `tsc` writes the types only, `esbuild` joins each `src/<format>/<view>.ts` with all it imports. The build names the folders of the formats: `dist/*/*.js` would also take a subject's.
+- What a module does when it loads ships with every view that uses anything of that module. An import made only for that effect is dropped: `sideEffects` names the views alone.
+- `minify.js` minifies what `esbuild` wrote, with `esbuild` too: the CSS and the HTML found in the JavaScript first, then the JavaScript. It knows a sheet by its template literal, which opens on a line of its own with a selector (`.` or `:`), and HTML by a line that opens with `<`: written otherwise, they ship with their spaces and comments. A constant inside a sheet is a plain name, `${EDGE}`, never an expression.
 - Between source files, import by relative path with the `.ts` extension. Importing `@userforged/klados/…` from inside the package breaks the plain script tag.
 - Symfony AssetMapper finds imports by reading the text of `.js` files: write the path of a dynamic `import()` in full, one built at run time is a dead link, and output `.js`, never `.mjs`. It also ignores `exports` for CSS and asks for `dist/<format>/<view>.css`: the layout of `dist/` is public.
 - The modules must load in Node: extend `globalThis.HTMLElement ?? class {}`, touch no browser global at import time without a guard.

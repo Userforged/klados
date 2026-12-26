@@ -16,7 +16,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 - **Readable on a phone.** The view opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next.
 - **Seen from afar or up close.** Two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads the engine, `core.js`, and the one view it shows, with its stylesheet: under 20 kB in all, gzipped, for a bracket, under 25 kB for the circle, without any other dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 20 kB in all, gzipped, for a bracket, under 11 kB for the circle, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
