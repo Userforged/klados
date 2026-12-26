@@ -10,7 +10,7 @@ Klados places the matches of a tournament and draws the lines between them, from
 
 Update this section when it stops being true.
 
-- There: the engine and three drawings, `<klados-single-classic>`, `<klados-double-classic>` and `<klados-single-circle>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page. The circle has its own zoom, by rounds and by centre, its lines and its movements.
+- There: the engine and three drawings, `<klados-single-classic>`, `<klados-double-classic>` and `<klados-single-circle>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, a page to try each. The circle has its own zoom, by rounds and by centre, its lines and its movements.
 - Not there: npm release, React component.
 - Order of work: 1. the first npm release; 2. the rest, one pull request per capability a visitor can see: round robin, Swiss, other drawings (mirrored to the centre, top-down, bottom-up…), a React wrapper.
 - `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each on a machine of its own.
@@ -60,10 +60,10 @@ src/core.css               on the page's elements: opened wrappers, the base of 
 src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosElement`, keeps it from a circle on the same page
 src/<format>/<drawing>.ts  one drawing: its rows, its theme, its answers to the engine, its registration
 src/<format>/<drawing>.css starts with @import "../core.css", then the match box if it takes it; width of a match, centring, titles, leftovers
-demo/index.html            every case; brackets.js writes brackets of any size for it and for the tests
 demo/<format>-<drawing>.html  a drawing to try: its settings, its HTML; playground.js and page.css serve them all
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
+test/brackets.js           writes brackets of any size for the tests
 ```
 
 - Tag, source and import share their words: `klados-single-classic`, `src/single/classic.ts`, `@userforged/klados/dist/single/classic.js`. Another look of the same arrangement is another drawing, with a word of its own; `classic` is the ordinary one of a format.
@@ -151,9 +151,9 @@ Known limits:
 ### Adding a drawing
 
 1. `src/<format>/<drawing>.ts`, which starts from a copy of the closest drawing if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
-2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its brackets in `demo/index.html`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
+2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
-**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others and to the top of `demo/index.html`.
+**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others.
 
 - Each page writes its own fields: only the settings that change this drawing. A setting added, removed or given another default in the contract changes them too.
 - `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.
@@ -173,8 +173,8 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 
 - `npm run demo` serves the repository on port 8000; the README says how to open it from a container. `npm test` starts the same server: it fails when the port is taken.
 - Rootless Docker: no `-u` flag, the container's root is already you. With ordinary Docker, the files it creates belong to root.
-- Build before `npm test` and before the demo: weight, browsers, `publint` and the demo page read `dist/`. Geometry alone needs no build: `node --test test/rows.test.ts`.
-- `main` is built and put online at each merge, with the demo page: <https://userforged.github.io/klados/>.
+- Build before `npm test` and before the demo: weight, browsers, `publint` and the demo pages read `dist/`. Geometry alone needs no build: `node --test test/rows.test.ts`.
+- `main` is built and put online at each merge, with the demo pages: <https://userforged.github.io/klados/>.
 - When a browser test fails in CI, the run keeps its images: one artifact per browser, `test-results-Chrome` for instance.
 - `npm run lint` only checks; `npx biome check --write` fixes. `tsc` covers `src/` only: a type error in a test goes unnoticed.
 - `@playwright/test` and the image tag in the workflow carry the same version: change both together. Dependabot leaves them out, and brings the rest in at most two pull requests a month, npm security fixes aside.

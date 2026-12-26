@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { double, list, play, rounds, write } from '../demo/brackets.js';
+import { double, list, play, rounds, write } from './brackets.js';
 import { arrow, type Box, DOUBLE, draw, inside, joins, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat, serve } from './page.ts';
 
 type Data = ReturnType<typeof double>;

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { list, play, rounds, write } from '../demo/brackets.js';
+import { list, play, rounds, write } from './brackets.js';
 import { dist, draw, listen, open, serve } from './page.ts';
 
 const TAG = 'klados-single-circle';
