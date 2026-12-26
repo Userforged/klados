@@ -539,6 +539,13 @@ export class KladosSingleCircle extends Base {
         this.#find = <T extends Element>(selector: string) => root.querySelector(selector) as T;
         this.#internals.role = 'region';
         for (const button of root.querySelectorAll<HTMLElement>('[data-go]')) button.addEventListener('click', () => this.go(button.dataset.go as Way));
+        this.#find<HTMLElement>('.bar').addEventListener('keydown', (event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // the browser's own shortcuts, such as the page before
+            const to = this.#toward(event.key);
+            if (!to) return;
+            event.preventDefault();
+            this.#visit(to);
+        });
 
         const svg = this.#find<SVGSVGElement>('svg');
         const over = (match: Match | undefined): void => {
@@ -571,6 +578,15 @@ export class KladosSingleCircle extends Base {
             this.#loads = requestAnimationFrame(() => this.#draw(this.#moving));
         };
         this.addEventListener('load', loaded, true); // an image has its shape once it is there
+    }
+
+    /** Where an arrow key leads from the match in the middle. Without a final, right goes round the last matches. */
+    #toward(key: string): Match | undefined {
+        const { last } = this.#wheel;
+        const own = this.#named(this.#centre) ?? last[0];
+        if (!own) return undefined;
+        if (key === 'ArrowRight') return own.next ?? (last.length > 1 ? last[(last.indexOf(own) + 1) % last.length] : undefined);
+        return own.sides[['ArrowUp', 'ArrowDown'].indexOf(key)]?.from;
     }
 
     /** Whether a press on this match does something. */

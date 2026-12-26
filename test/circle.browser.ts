@@ -164,6 +164,28 @@ test.describe('C2: the match in the middle', () => {
         expect(await inView(page)).toEqual([1, 2, 3, 4, 9, 10, 13]);
     });
 
+    test('C2: on a button, the arrow keys lead to the next match and to those a match comes from', async ({ page }) => {
+        const key = async (name: string): Promise<number[]> => {
+            await page.keyboard.press(name);
+            await still(page);
+            return inView(page);
+        };
+        await show(page, circle(rounds(16)));
+        await page.locator(`${TAG} [data-go="in"]`).focus();
+        expect(await key('ArrowRight'), 'nothing after the final').toEqual(whole(15));
+        expect(await key('ArrowDown')).toEqual([5, 6, 7, 8, 11, 12, 14]);
+        expect(await key('ArrowUp')).toEqual([5, 6, 11]);
+        expect(await key('Shift+ArrowUp'), 'a shortcut is not ours').toEqual([5, 6, 11]);
+        expect(await key('ArrowRight')).toEqual([5, 6, 7, 8, 11, 12, 14]);
+        expect(await key('ArrowRight')).toEqual(whole(15));
+
+        await show(page, circle(rounds(16).slice(0, 2)));
+        await page.locator(`${TAG} [data-go="in"]`).focus();
+        expect(await key('ArrowRight'), 'without a final, round the last matches').toEqual([3, 4, 10]);
+        for (const _ of [11, 12]) await key('ArrowRight');
+        expect(await key('ArrowRight')).toEqual([1, 2, 9]);
+    });
+
     test('C2: a link in the middle is followed', async ({ page }) => {
         const body = circle(rounds(8)).replace(/<li data-match="(\d+)">(.*?)<\/li>/g, '<li><a data-match="$1" href="#page-$1">$2</a></li>');
         await show(page, body);

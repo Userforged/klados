@@ -212,7 +212,8 @@ Fifteen custom properties, set on the tag or above it. All are optional.
 - **`style`** is also written on the sides, on their image and on their score. Do not use `transform` there.
 - `hidden` marks the matches the view leaves out; the browser's search and a link put them in the middle.
 - Two fingers do not zoom the drawing.
-- A press on a slice belongs to the drawing: a link or a button inside a side does not receive it. The keyboard reaches a match that is a link, and brings it in sight; for the others, only a press or a script puts them in the middle.
+- A press on a slice belongs to the drawing: a link or a button inside a side does not receive it. The keyboard reaches a match that is a link, and brings it in sight.
+- **With the keyboard**, on one of the two buttons, the up and down arrows put in the middle the match shown above or below it, and the right arrow the next one. When the bracket stops before its final, the right arrow goes from one last match to another. A key that leads nowhere scrolls the page as usual.
 - **A background or a border on a match or a side does not show**: `--klados-box-fill` and `--klados-slice-winner` colour the slices. The colour, the font family and the weight of a side are yours; its size and its spacing belong to Klados. A name takes the size of a new font at the next change of the page.
 - The table of § 7 says which properties act here. `min-zoom` does not: the furthest view is always the whole bracket.
 
