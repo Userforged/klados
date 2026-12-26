@@ -9,7 +9,6 @@ const shadow = `
             <div class="down" tabindex="0">
                 <div class="board">
                     <div class="body"></div>
-                    <div class="head"></div>
                     <div class="probe"></div>
                     <svg><path /></svg>
                     <slot></slot>
@@ -20,10 +19,19 @@ const shadow = `
     </div>
 </div>`;
 
-/** Where the groups start, below the titles, and how far each is from the next. */
+/** One side of the bracket on screen, as the browser laid it out. */
+export interface Tier {
+    readonly height: number;
+    /** Of each group, from the top of its side: browsers round each row, and hundreds of them add up to a wrong group. */
+    readonly tops: readonly number[];
+}
+
+/** The height of the titles, that of a whole group, the space between two sides that show together, and each side. */
 export interface Groups {
     readonly head: number;
     readonly pitch: number;
+    readonly between: number;
+    readonly tiers: readonly Tier[];
 }
 
 /** What the shadow root is made of, and what the browser made of its sizes. */
@@ -34,9 +42,11 @@ export class Parts {
     readonly down: HTMLElement;
     readonly board: HTMLElement;
     readonly body: HTMLElement;
-    readonly head: HTMLElement;
     readonly probe: HTMLElement;
     readonly path: SVGPathElement;
+    /** The bands behind the titles, and the marks where groups stand: one of each per side of the bracket on screen. */
+    heads: readonly HTMLElement[] = [];
+    sides: readonly (readonly HTMLElement[])[] = [];
 
     constructor(host: HTMLElement, root: ShadowRoot) {
         root.innerHTML = shadow;
@@ -47,7 +57,6 @@ export class Parts {
         this.down = find('.down');
         this.board = find('.board');
         this.body = find('.body');
-        this.head = find('.head');
         this.probe = find('.probe');
         this.path = find('path');
     }
@@ -63,9 +72,31 @@ export class Parts {
         return [...(this.frame.parentNode?.children ?? [])].reduce((sum, own) => (own === this.frame ? sum : sum + (tall(own) || 0)), 0);
     }
 
+    get head(): HTMLElement {
+        return this.heads[0] as HTMLElement;
+    }
+
+    /** The height of a whole group: only the last one of a side may be shorter. */
+    get pitch(): number {
+        return Math.max(...this.sides.map(([first]) => (first ? tall(first) : 0)));
+    }
+
+    /** The height of the titles, and what is left under them. */
+    get band(): number {
+        return tall(this.head) + BAND;
+    }
+
     get groups(): Groups {
-        // Not a share of the body: browsers round each row, and hundreds of them add up to a wrong group.
-        return { head: tall(this.head) + BAND, pitch: tall(this.board.querySelector('.group') as Element) };
+        const tiers = this.sides.map((marks): Tier => {
+            let height = 0;
+            const tops = marks.map((mark) => {
+                const top = height;
+                height += tall(mark);
+                return top;
+            });
+            return { height, tops };
+        });
+        return { head: this.band, pitch: this.pitch, between: Number.parseFloat(getComputedStyle(this.probe).marginBlockEnd), tiers };
     }
 
     get columns(): { readonly width: number; readonly gap: number; readonly least: number } {
@@ -115,13 +146,14 @@ export function away(element: HTMLElement, { x, y }: Point): number {
 /** As the browser laid it out, whatever scales the view or the page around it. */
 export const tall = (element: Element): number => Number.parseFloat(getComputedStyle(element).height);
 
-/** Puts marks where the scroll may rest, in place of the old ones. */
-export function marks(parent: HTMLElement, name: string, places: readonly Place[]): void {
+/** Puts marks where the scroll may rest, or behind the titles, in place of the old ones. */
+export function marks(parent: HTMLElement, name: string, places: readonly Place[]): readonly HTMLElement[] {
     for (const old of parent.querySelectorAll(`.${name}`)) old.remove();
-    for (const place of places) {
+    return places.map((place) => {
         const mark = document.createElement('div');
         mark.className = name;
         write(mark, place);
         parent.append(mark);
-    }
+        return mark;
+    });
 }

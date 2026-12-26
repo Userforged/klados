@@ -4,9 +4,9 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** The first view works in this repository: `<klados-single-bracket>`, a single elimination read from left to right, with its zoom, its arrows and its movements. Nothing is on npm yet: the first release comes next.
+> **Status: in development.** Two views work in this repository, read from left to right, with their zoom, their arrows and their movements: `<klados-single-bracket>`, a single elimination, and `<klados-double-bracket>`, a double elimination. Nothing is on npm yet.
 
-**[See it live](https://userforged.github.io/klados/)**: every kind of bracket the first view can show, with the latest code of this repository.
+**[See it live](https://userforged.github.io/klados/)**: every kind of bracket these views can show, with the latest code of this repository.
 
 ## The idea
 
@@ -16,7 +16,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 - **Readable on a phone.** The view opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next.
 - **Seen from afar or up close.** Two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show.** Each view is a module and a stylesheet of its own. No runtime dependency.
+- **You load what you show, and nothing else.** A page downloads the engine, `core.js`, and the one view it shows, with its stylesheet: under 20 kB in all, gzipped, without any other dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML

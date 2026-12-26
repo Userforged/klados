@@ -10,6 +10,8 @@ interface Answers {
 
 /** Without a movement for this long, in milliseconds, a scroll is over: hidden halfway, or stopped by another, it never says so. */
 const STUCK = 150;
+/** In pixels. Browsers round the sizes that say how far a scroll goes: it may never reach the last one. */
+const ROUNDED = 1;
 
 /** One direction of the scroll: where it is, and how to send it somewhere. */
 export class Scroll {
@@ -103,7 +105,7 @@ export class Scroll {
         const { scrollWidth, clientWidth, scrollHeight, clientHeight } = this.#box;
         const position = Math.min(wanted, this.#side === 'left' ? scrollWidth - clientWidth : scrollHeight - clientHeight); // further, it would never arrive
         this.#aim = position;
-        if (Math.abs(position - this.position) < 1) return false;
+        if (Math.abs(position - this.position) <= ROUNDED) return false;
         this.#resting = false;
         this.#box.scrollTo({ [this.#side]: position, behavior });
         this.#last = this.position; // a jump is no direction
@@ -123,8 +125,8 @@ export class Scroll {
         this.#resting = true;
         const moved = this.#moved;
         this.#moved = false;
-        const short = this.#sent && (this.#aim - this.position) * this.#way >= 1;
-        const drifted = this.#stopped && Math.abs(this.#aim - this.position) >= 1;
+        const short = this.#sent && (this.#aim - this.position) * this.#way > ROUNDED;
+        const drifted = this.#stopped && Math.abs(this.#aim - this.position) > ROUNDED;
         this.#sent = false;
         this.#stopped = false;
         if (moved && !this.#answers.held()) {

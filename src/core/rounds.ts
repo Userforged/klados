@@ -100,10 +100,15 @@ export class Rounds {
         this.#still = true;
     }
 
+    /** One round that way, from where it is going. */
+    step(way: number): void {
+        const { columns, count } = this.#answers.screen();
+        const column = this.heading + way;
+        if (column >= 0 && column <= columns - count) this.turnTo(column);
+    }
+
     /** The scroll leads there by itself when it is beside; further, or while a round still comes in, the view goes there at once. */
     turnTo(column: number): void {
-        const { columns, count } = this.#answers.screen();
-        if (column < 0 || column > columns - count) return;
         if (!this.#landing && this.#stops[column - this.#before]) this.#scroll.glide(this.#stop(column));
         else {
             this.#landing = false;

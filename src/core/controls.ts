@@ -3,12 +3,10 @@ import type { Look } from './look.ts';
 import type { Parts } from './parts.ts';
 
 /** What the view can do for whoever asks: a button of the look, or the page. */
-export type Go = 'in' | 'out' | Way;
+export type Go = 'in' | 'out' | 'side' | Way;
 
 const NAMED = ['in', 'out', 'left', 'right', 'up', 'down', 'back', 'forward'] as const;
-const label = (way: (typeof NAMED)[number]): string => `label-${way}`;
-/** The attributes by which a page names the buttons. */
-export const LABELS: readonly string[] = NAMED.map(label);
+const label = (name: string): string => `label-${name}`;
 
 /** An arrow beside a match, towards one off screen. */
 export interface Arrow {
@@ -25,8 +23,6 @@ export interface Arrow {
 
 interface Answers {
     readonly go: (way: Go) => void;
-    /** Whether that way leads somewhere. */
-    readonly can: (way: Go) => boolean;
     readonly follow: (arrow: Arrow) => void;
     readonly arrows: () => readonly Arrow[];
 }
@@ -40,6 +36,8 @@ export class Controls {
     #arrows: readonly { readonly button: HTMLElement; readonly arrow: Arrow }[] = [];
     /** A large bracket has dozens of arrows: the Tab key stops on those in sight only. */
     readonly #sight: IntersectionObserver;
+    /** The words a look shows on its buttons, `<span data-label="losers">Losers</span>`, and the attribute by which a page puts its own. */
+    readonly #words: readonly { readonly word: HTMLElement; readonly name: string; readonly own: string | null }[];
 
     constructor(parts: Parts, { above = '', below = '', arrows }: Look, answers: Answers) {
         this.#parts = parts;
@@ -51,6 +49,8 @@ export class Controls {
         const buttons = (frame.parentNode as ParentNode).querySelectorAll<HTMLElement>('[data-go]');
         this.#buttons = [...buttons].map((button) => ({ button, way: button.dataset.go as Go, name: button.ariaLabel }));
         for (const { button, way } of this.#buttons) button.addEventListener('click', () => answers.go(way));
+        const words = (frame.parentNode as ParentNode).querySelectorAll<HTMLElement>('[data-label]');
+        this.#words = [...words].map((word) => ({ word, name: word.dataset.label ?? '', own: word.textContent }));
         this.#sight = new IntersectionObserver(
             (entries) => {
                 for (const { target, isIntersecting } of entries) (target as HTMLElement).tabIndex = isIntersecting ? 0 : -1;
@@ -59,12 +59,20 @@ export class Controls {
         );
     }
 
-    /** Not `disabled`, which would drop the keyboard's focus in the middle of a series. */
-    update(): void {
-        for (const { button, way, name } of this.#buttons) {
-            button.ariaDisabled = `${!this.#answers.can(way)}`;
-            button.ariaLabel = this.#name(way, name);
-        }
+    /** The attributes by which a page names the buttons. */
+    get labels(): readonly string[] {
+        return [...NAMED, ...this.#words.map(({ name }) => name)].map(label);
+    }
+
+    /** Whether each way leads somewhere. Not `disabled`, which would drop the keyboard's focus in the middle of a series. */
+    update(can: Readonly<Record<Go, boolean>>): void {
+        for (const { button, way } of this.#buttons) button.ariaDisabled = `${!can[way]}`;
+    }
+
+    /** In the language of the page. */
+    rename(): void {
+        for (const { button, way, name } of this.#buttons) button.ariaLabel = this.#name(way, name);
+        for (const { word, name, own } of this.#words) word.textContent = this.#name(name, own);
     }
 
     /** One per player on the left, with their number: two players not known yet read the same. One per match on the right. The keyboard stays on its arrow, or goes on to that of the match just reached. */
@@ -95,7 +103,7 @@ export class Controls {
         for (const { button } of old) button.remove();
     }
 
-    #name(way: Go | Arrow['way'], own: string | null): string | null {
-        return this.#parts.host.getAttribute(label(way)) ?? own;
+    #name(name: string, own: string | null): string | null {
+        return this.#parts.host.getAttribute(label(name)) ?? own;
     }
 }

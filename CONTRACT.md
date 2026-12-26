@@ -2,7 +2,7 @@
 
 What your page writes, what Klados does with it, what each side may count on. It is written for whoever produces the HTML: a server template, a framework component, or a person.
 
-Status: `<klados-single-bracket>` is in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
+Status: `<klados-single-bracket>` and `<klados-double-bracket>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
 
 ## 1. Who does what
 
@@ -14,7 +14,7 @@ Status: `<klados-single-bracket>` is in the repository, not on npm yet. While th
 | Dresses its matches further with its own CSS, or draws the whole box itself | Draws a match box by default, or leaves the box to the page |
 | Follows the tournament and updates the HTML | Draws again when the HTML changes |
 
-A **group** is a match that leads to no other on screen, with all those on screen that lead to it. The **frame** is the part of the tag where the view shows, and inside which it scrolls.
+A **group** is a match that leads to no other on screen, with all those on screen that lead to it; small ones share the room of the tallest, one below the other, as many as it holds. The **frame** is the part of the tag where the view shows, and inside which it scrolls.
 
 ## 2. The tag
 
@@ -23,12 +23,12 @@ A **group** is a match that leads to no other on screen, with all those on scree
 | Tag | State |
 |---|---|
 | `<klados-single-bracket>` | now: single elimination, from left to right |
-| `<klados-double-bracket>` | next: double elimination, winners above, losers below |
+| `<klados-double-bracket>` | now: double elimination, winners above, losers below, from left to right |
 
 - Give it an `aria-label` that names the bracket; Klados sets the role that goes with it.
 - `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them, zooms and scrolls.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
-- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
+- `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-bracket>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
 ### The moves
 
@@ -36,11 +36,12 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 
 | Method | Does |
 |---|---|
-| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups |
+| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups, `'side'` for the other side of a double elimination |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
 - `match` is the identifier you wrote in `data-match`. Players are counted from 1, in the order of the page, those without an origin included.
+- `go('side')` keeps the rounds on screen when the other side has some there, and goes to its last match otherwise.
 - A match several rounds away is reached in one movement. A move that leads nowhere does nothing.
 
 ## 3. The attributes
@@ -110,11 +111,11 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
 
 1. **A round is a column.** Inside a section, the rank decides the column, not the position in the page. A rank nobody uses takes no column, so a bracket may start at its third round. Ranks are never compared from one section to the other.
 2. **Order.** Follow the lines back from the last matches: the first side of a match always comes from the upper one. Matches whose winner goes nowhere follow the order of the page, from top to bottom.
-3. **A line** joins a match to the one its winner plays next. `data-loser-of` draws none.
+3. **A line** joins a match to the one its winner plays next, inside one side of the bracket: none goes from the losers' final to the grand final, where an arrow leads when the two are not on screen together. `data-loser-of` draws none.
 4. **A match that is not played is not written** (a bye), and it leaves no trace: the side where its player does play carries the origin that player had before it. Someone who has not played yet has none. Someone who lost match 3, then had no opponent, carries `data-loser-of="3"`.
 5. **Any shape is accepted, and only what you write is drawn.** A number of players that is no power of two, players entering late, a bracket that starts after its first round (a top 8) or stops before its final: a round of 16, then four quarter-finals whose winners go to the next phase. Klados never completes a bracket, and draws no line towards a match you did not write.
 6. **Third place, fifth place…** A match of the winners' side whose two sides both carry `data-loser-of` stands apart, in the column of its rank and below its title; so does a match whose two sides both come from such matches: third place under the final, fifth place and beyond under the bracket. Give it a round element of its own, with the rank of the round it is played with: the final's, for third place.
-7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands to the right of both sides, whatever its rank; each side starts at the left edge. A possible second match is one more round, one rank higher, whose two sides come from the first: `data-winner-of` and `data-loser-of`. Write it only when you want it drawn. A bracket may have no winners' side.
+7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands right after that final, on the same row, even when the losers' side goes further right; each side starts at the left edge. A possible second match is one more round, one rank higher, whose two sides come from the first: `data-winner-of` and `data-loser-of`. Write it only when you want it drawn. A bracket may have no winners' side.
 
 ## 5. When the HTML is wrong
 
@@ -171,10 +172,12 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
-- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest level, pressing a spot may lead back there at 100 %: the look chooses, that of `<klados-single-bracket>` does.
-- **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds the view opens on, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
+- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds counted one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column. Two fingers do the same on a touch screen; on a trackpad, they zoom the page. In the furthest level, pressing a spot may lead back there at 100 %: the look chooses, those of `<klados-single-bracket>` and `<klados-double-bracket>` do.
+- **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds the view opens on, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
 - `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden.
-- The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can. Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
+- The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
+- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. With a single round on each side, it shows one match at a time. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
+- Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
 - Whoever asks their device for less motion sees each change at once.
@@ -186,8 +189,10 @@ One module and one stylesheet per view, on npm once published:
 
 | File | Import |
 |---|---|
-| the view | `@userforged/klados/dist/single/bracket.js` |
+| the single elimination | `@userforged/klados/dist/single/bracket.js` |
 | its CSS | `@userforged/klados/dist/single/bracket.css` |
+| the double elimination | `@userforged/klados/dist/double/bracket.js` |
+| its CSS | `@userforged/klados/dist/double/bracket.css` |
 
 Every view follows the same pattern: `dist/<format>/<view>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
 
@@ -208,7 +213,7 @@ What a complete bracket of *N* players always holds. Use it to check the HTML yo
 | Matches | `N − 1`, plus one for third place | winners' side `N − 1`, losers' side `N − 2`, then 1 or 2 grand finals |
 | Rounds | `k` | winners' side `k`; losers' side `2k − 2`, or `2k − 3` when `N` is at most three quarters of `2^k` |
 | Players without an opponent in round 1 | `2^k − N` | the same |
-| Lines | `N − 2` | one fewer than the matches |
+| Lines | `N − 2` | two fewer than the matches; one fewer with 2 players |
 | Final ranks | 1, 2, 3-4, 5-8, 9-16… | 1, 2, 3, 4, 5-6, 7-8, 9-12, 13-16… |
 
 - Behind all of it: **every match played gives exactly one defeat**, and a player leaves at the first one, or at the second in double elimination.
