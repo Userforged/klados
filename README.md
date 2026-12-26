@@ -4,19 +4,19 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** Two views work in this repository, read from left to right, with their zoom, their arrows and their movements: `<klados-single-classic>`, a single elimination, and `<klados-double-classic>`, a double elimination. Nothing is on npm yet.
+> **Status: in development.** Three views work in this repository, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Nothing is on npm yet.
 
 **[See it live](https://userforged.github.io/klados/)**: every kind of bracket these views can show, with the latest code of this repository.
 
 ## The idea
 
-- **Your HTML, your style.** A match is whatever you put in it: names, flags, scores, links. Klados never writes it. Use its match box, or draw your own.
+- **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them.
 - **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing.
 - **Readable without JavaScript.** The page then shows the matches as a list, round by round.
 - **Readable on a phone.** The view opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next.
 - **Seen from afar or up close.** Two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads the engine, `core.js`, and the one view it shows, with its stylesheet: under 20 kB in all, gzipped, without any other dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads the engine, `core.js`, and the one view it shows, with its stylesheet: under 20 kB in all, gzipped, for a bracket, under 25 kB for the circle, without any other dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
@@ -61,11 +61,11 @@ klados-single-classic {
 }
 ```
 
-Write `box="own"` on the tag to draw the whole match box yourself.
+Any other look of a match in a bracket, its background, its border or its fonts, is ordinary CSS on your own elements.
 
 ## The demo page
 
-Brackets of many sizes and shapes, with the box of Klados and with a site's own, wrong HTML, live updates, the methods and looks. In a clone of this repository, with Node 26 or later:
+Brackets of many sizes and shapes, with the look of Klados and with a site's own, wrong HTML, live updates, the methods and looks. In a clone of this repository, with Node 26 or later:
 
 ```sh
 npm ci

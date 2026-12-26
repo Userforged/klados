@@ -4,7 +4,7 @@ import type { Point } from './motion.ts';
 export type Line = readonly Point[];
 
 // REFACTOR-WHEN: a second look redraws the match box, the font or the lit edge.
-// All three are settings of the contract, the same in every view: with a single look, nothing tells what a look would change there.
+// All three are settings of the contract, the same in both brackets: with a single look, nothing tells what a look would change there.
 /** How a view looks, and what one can press in it: HTML, CSS and choices, never a script. `<button data-go="right" aria-label="Next round">` is enough, the engine does the rest. */
 export interface Look {
     /** Added to the CSS of the shadow root. */

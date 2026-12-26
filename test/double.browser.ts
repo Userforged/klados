@@ -477,8 +477,8 @@ test.describe("B19: a large bracket's page replaced", () => {
 
     test('B19: every element replaced by taller matches, each step of the zoom and the frame are those of that page opened afresh', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        const style = '<style>[data-match] p { margin: 0 } .tall p { padding-block: 1rem }</style>';
-        const short = `${style}${bracket(double(64), 'box="own"')}`;
+        const style = '<style>[data-match] p { margin: 0 } .tall [data-match] { padding-block: 1rem }</style>';
+        const short = `${style}${bracket(double(64))}`;
         const tall = short.replace('<ol>', '<ol class="tall">');
         // Not the widths: a match that only grows leaves the opening its rounds, so one step may show them larger than a new view would.
         const see = async () => ({ frame: (await measure(page, DOUBLE)).frame.bottom, steps: (await levels(page)).map(({ on }) => on) });

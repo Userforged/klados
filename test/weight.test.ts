@@ -22,3 +22,9 @@ test('B6: the double view alone weighs at most 3.1 kB gzipped', () => {
 
     assert.ok(bytes <= 3100, `${bytes} bytes`);
 });
+
+test('B6: the circle alone weighs at most 7.75 kB gzipped', () => {
+    const bytes = weight('single/circle.js');
+
+    assert.ok(bytes <= 7750, `${bytes} bytes`);
+});

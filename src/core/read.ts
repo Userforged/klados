@@ -41,12 +41,12 @@ export interface Reading {
 
 export const HEADINGS = 'h1, h2, h3, h4, h5, h6';
 const ORIGIN = ':is([data-winner-of], [data-loser-of])';
-/** In a box of its own, a page writes what it wants: only an origin tells a player there. */
-const PLAYER = `${ORIGIN}, :not([box="own"] *, [data-place], :has(${ORIGIN})):is([data-match] > *)`;
+const PLAYER = `${ORIGIN}, :not([data-place], :has(${ORIGIN})):is([data-match] > *)`;
 const TITLE = `:is(${HEADINGS}):not([data-match], [data-match] *)`;
 
-/** Reads the page as it is written. What it cannot use, it leaves out and adds to `faults`. */
-export function read(root: HTMLElement, sections: readonly string[], faults: Set<string>): Reading {
+/** Reads the page as it is written. What it cannot use, it leaves out, and says so in the console, once: `warned` keeps what was said. */
+export function read(root: HTMLElement, sections: readonly string[], warned: Set<string>): Reading {
+    const faults = new Set<string>();
     const byElement = readRounds(root, sections, faults);
     const rounds = [...byElement.values()];
     const sides = new Map<string | undefined, number>();
@@ -57,6 +57,10 @@ export function read(root: HTMLElement, sections: readonly string[], faults: Set
     }
     const matches = readMatches(root, byElement, faults);
     link(matches, faults);
+    for (const fault of faults.difference(warned)) {
+        console.warn(`<${root.localName}> ${fault}`, root);
+        warned.add(fault);
+    }
     return { matches, rounds, sides, columns: Math.max(0, ...sides.values()) };
 }
 

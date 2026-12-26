@@ -6,8 +6,10 @@
 <title>Klados demo</title>
 <link rel="stylesheet" href="../dist/single/classic.css">
 <link rel="stylesheet" href="../dist/double/classic.css">
+<link rel="stylesheet" href="../dist/single/circle.css">
 <script type="module" src="../dist/single/classic.js"></script>
 <script type="module" src="../dist/double/classic.js"></script>
+<script type="module" src="../dist/single/circle.js"></script>
 <style>
 :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
 body { box-sizing: border-box; max-inline-size: 1240px; margin: 0 auto; padding: 1rem; line-height: 1.5; }
@@ -20,8 +22,7 @@ section > h2 { margin-block-end: .25rem; }
 .lines { --klados-line-color: green; --klados-line-width: 3px; --klados-line-radius: 12px; }
 .winner { --klados-winner-color: orange; --klados-limit-color: blue; }
 .font { --klados-font: Georgia, serif; font-family: Georgia, serif; }
-klados-single-classic[box="own"] [data-match] { background: #fff4e5; color: #431407; border: 2px solid #9a3412; border-radius: 4px; }
-klados-single-classic[box="own"] [data-match] > p { margin: 0; padding: .25rem .5rem; }
+.look [data-match] { background: #fff4e5; color: #431407; border: 2px solid #9a3412; border-radius: 4px; }
 </style>
 <script type="module">
 import { KladosSingleClassic } from '../dist/single/classic.js';
@@ -99,7 +100,7 @@ const fullData = full();
 fill(fullBracket, fullData);
 document.getElementById('full-result').addEventListener('click', () => arrive(fullData, fullBracket));
 
-fill(document.getElementById('own-bracket'), full());
+fill(document.getElementById('look-bracket'), full());
 for (const id of ['set-winner', 'set-gaps', 'set-lines', 'set-font']) fill(document.getElementById(id), full());
 fill(document.getElementById('japanese-bracket'), japanese());
 fill(sides, full());
@@ -270,6 +271,40 @@ fill(document.getElementById('double-duel-bracket'), double(2));
 fill(document.getElementById('double-crossed-bracket'), crossed());
 fill(document.getElementById('double-translated-de-bracket'), translate(double(16), GERMAN, 'noch offen'));
 fill(document.getElementById('double-translated-ja-bracket'), translate(double(16), JAPANESE, '未定'));
+
+/** Three stripes each, down or across: [name, direction, colours]. */
+const FLAGS = [
+    ['France', 'v', '#0055a4', '#fff', '#ef4135'], ['Italy', 'v', '#009246', '#fff', '#ce2b37'], ['Ireland', 'v', '#169b62', '#fff', '#ff883e'], ['Belgium', 'v', '#111', '#fae042', '#ed2939'],
+    ['Romania', 'v', '#002b7f', '#fcd116', '#ce1126'], ['Mali', 'v', '#14b53a', '#fcd116', '#ce1126'], ['Guinea', 'v', '#ce1126', '#fcd116', '#009460'], ['Nigeria', 'v', '#008753', '#fff', '#008753'],
+    ['Germany', 'h', '#111', '#d00', '#ffce00'], ['Austria', 'h', '#ed2939', '#fff', '#ed2939'], ['Hungary', 'h', '#cd2a3e', '#fff', '#436f4d'], ['Netherlands', 'h', '#ae1c28', '#fff', '#21468b'],
+    ['Bulgaria', 'h', '#fff', '#00966e', '#d62612'], ['Estonia', 'h', '#0072ce', '#111', '#fff'], ['Lithuania', 'h', '#fdb913', '#006a44', '#c1272d'], ['Gabon', 'h', '#009e60', '#fcd116', '#3a75c4'],
+].map(([name, way, ...colours]) => {
+    const stripe = (colour, index) => (way === 'v' ? `<path fill="${colour}" d="M${index * 20} 0h20v40h-20z"/>` : `<path fill="${colour}" d="M0 ${(index * 40) / 3}h60v13.4h-60z"/>`);
+    return { name, image: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40" viewBox="0 0 60 40">${colours.map(stripe).join('')}</svg>`)}` };
+});
+const flags = () => {
+    const data = rounds(16, { third: true });
+    data[0].matches.flatMap(({ sides }) => sides).forEach((side, index) => { Object.assign(side, FLAGS[index]); });
+    return data;
+};
+const playUntil = (data, rank) => {
+    data.filter((round) => round.rank < rank).flatMap(({ matches }) => matches).forEach(({ id }) => { play(data, id); });
+    return data;
+};
+const flagsTag = document.getElementById('circle-flags-bracket');
+const flagsData = playUntil(flags(), 3);
+fill(flagsTag, flagsData);
+document.getElementById('circle-flags-result').addEventListener('click', () => {
+    const match = flagsData.flatMap(({ matches }) => matches).find(({ sides }) => !sides.some(({ winner }) => winner));
+    if (!match) return;
+    play(flagsData, match.id);
+    fill(flagsTag, flagsData);
+});
+fill(document.getElementById('circle-full-bracket'), playUntil(rounds(128), 9));
+fill(document.getElementById('circle-odd-bracket'), playUntil(rounds(11), 3));
+fill(document.getElementById('circle-pool-bracket'), playUntil(flags(), 9).slice(0, 2));
+fill(document.getElementById('circle-places-bracket'), places());
+fill(document.getElementById('circle-settings-bracket'), playUntil(flags(), 9));
 </script>
 </head>
 <body>
@@ -280,7 +315,7 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <li><a href="#full">Full</a></li>
 <li><a href="#mixed">Mixed</a></li>
 <li><a href="#settings">Settings</a></li>
-<li><a href="#own">Own box</a></li>
+<li><a href="#look">Own look</a></li>
 <li><a href="#japanese">Japanese</a></li>
 <li><a href="#sides">Sides</a></li>
 <li><a href="#jumbled">Jumbled</a></li>
@@ -317,6 +352,15 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <li><a href="#double-duel">Double: Duel</a></li>
 <li><a href="#double-crossed">Double: Crossed</a></li>
 <li><a href="#double-translated">Double: Translated</a></li>
+</ul>
+<ul>
+<li><a href="#circle">Single elimination, as a circle</a></li>
+<li><a href="#circle-flags">Circle: Flags</a></li>
+<li><a href="#circle-full">Circle: Full</a></li>
+<li><a href="#circle-odd">Circle: Odd</a></li>
+<li><a href="#circle-pool">Circle: Pool</a></li>
+<li><a href="#circle-places">Circle: Places</a></li>
+<li><a href="#circle-settings">Circle: Settings</a></li>
 </ul>
 </header>
 
@@ -390,10 +434,10 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <klados-single-classic class="font" id="set-font" aria-label="Full bracket, page font"></klados-single-classic>
 </section>
 
-<section id="own">
-<h2>Own box</h2>
-<p>The same bracket as Full. The page draws each match itself, here in orange; Klados still places and joins them.</p>
-<klados-single-classic id="own-bracket" box="own" aria-label="Full bracket drawn by the page"></klados-single-classic>
+<section id="look">
+<h2>Own look</h2>
+<p>The same bracket as Full. The page dresses the matches with its own CSS, here in orange.</p>
+<klados-single-classic class="look" id="look-bracket" aria-label="Full bracket dressed by the page"></klados-single-classic>
 </section>
 
 <section id="japanese">
@@ -705,6 +749,48 @@ fill(document.getElementById('double-translated-ja-bracket'), translate(double(1
 <klados-double-classic id="double-translated-de-bracket" lang="de" label-in="Vergrößern" label-out="Verkleinern" label-up="Nach oben" label-down="Nach unten" label-left="Vorherige Runde" label-right="Nächste Runde" label-back="Vorheriges Spiel, Spieler" label-forward="Nächstes Spiel" label-winners="Sieger" label-losers="Verlierer" aria-label="Doppelte Eliminierung, 16 Spieler"></klados-double-classic>
 <h4>Japanese</h4>
 <klados-double-classic id="double-translated-ja-bracket" lang="ja" label-in="拡大" label-out="縮小" label-up="上へ" label-down="下へ" label-left="前のラウンド" label-right="次のラウンド" label-back="前の試合、プレイヤー" label-forward="次の試合" label-winners="勝者側" label-losers="敗者側" aria-label="ダブルエリミネーション、16人"></klados-double-classic>
+</section>
+</section>
+
+<section id="circle">
+<h2>Single elimination, as a circle</h2>
+<p>Two neighbours on a ring play each other, and the winner moves inwards. The buttons take a round away or bring it back; a press on a match puts it in the middle.</p>
+
+<section id="circle-flags">
+<h3>Circle: Flags</h3>
+<p>Sixteen countries, invented results. The button makes the next result arrive.</p>
+<button type="button" id="circle-flags-result">A result arrives</button>
+<klados-single-circle id="circle-flags-bracket" aria-label="Circle, 16 countries"></klados-single-circle>
+</section>
+
+<section id="circle-full">
+<h3>Circle: Full</h3>
+<p>One hundred and twenty-eight names, all matches played. The scores come once a few rounds are left.</p>
+<klados-single-circle id="circle-full-bracket" aria-label="Circle, 128 players"></klados-single-circle>
+</section>
+
+<section id="circle-odd">
+<h3>Circle: Odd</h3>
+<p>Eleven players: those who enter late leave an empty place outside.</p>
+<klados-single-circle id="circle-odd-bracket" aria-label="Circle, 11 players"></klados-single-circle>
+</section>
+
+<section id="circle-pool">
+<h3>Circle: Pool</h3>
+<p>Sixteen countries, two rounds: the last four matches lead nowhere, and the middle stays empty.</p>
+<klados-single-circle id="circle-pool-bracket" aria-label="Circle, 16 countries, two rounds"></klados-single-circle>
+</section>
+
+<section id="circle-places">
+<h3>Circle: Places</h3>
+<p>Eight players, with matches for third and fifth place around the circle.</p>
+<klados-single-circle id="circle-places-bracket" aria-label="Circle, eight players, with places"></klados-single-circle>
+</section>
+
+<section id="circle-settings">
+<h3>Circle: Settings</h3>
+<p>Scores with two rounds or fewer, and a lower half left upside down.</p>
+<klados-single-circle id="circle-settings-bracket" score-rounds="2" style="--klados-flip: 0deg" aria-label="Circle, 16 countries, other settings"></klados-single-circle>
 </section>
 </section>
 </main>

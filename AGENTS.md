@@ -10,21 +10,21 @@ Klados places the matches of a tournament and draws the lines between them, from
 
 Update this section when it stops being true.
 
-- There: the engine and two views, `<klados-single-classic>` and `<klados-double-classic>`: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page.
+- There: the engine and three views, `<klados-single-classic>`, `<klados-double-classic>` and `<klados-single-circle>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`go`, `back`, `forward`), a frame of fixed height, lit edges, live updates, wrong HTML, demo page. The circle has its own zoom, by rounds and by centre, its lines and its movements.
 - Not there: npm release, React component.
-- Order of work: 1. the single elimination as a circle; 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: round robin, Swiss, other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
+- Order of work: 1. the first npm release; 2. the rest, one pull request per capability a visitor can see: round robin, Swiss, other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
 - `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each on a machine of its own.
 - The look of a new view is chosen on images attached to its issue.
 
 ## Rules
 
 1. **The page reads as a list without JavaScript.** The stylesheet alone positions nothing and hides nothing: every rule waits for `:state(drawn)`, set once the view has answered.
-2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles, `hidden` on matches. Lines, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
+2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles (in the circle, also on the sides, their image and their score), `hidden` on matches. Lines, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
 3. **Never assume a perfect tree.** In 550 real pools, 245 have matches without feeders in late rounds, 327 have several last matches, 184 have a first round that is no power of two. Never compute a place from a power of two, nor from half the previous round; to split a tree in two halves, walk back from the two sides of the final.
-4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. A result moves nothing, unless a box changes height.
+4. **Never read a name, a score or a winner in JavaScript.** CSS alone dresses `data-place` and `data-winner`; `read.ts` looks at `data-place` only to tell a place from a player. One exception, the circle: its script reads which side won, since its lines and slices start from there. A result moves nothing, unless a box changes height.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between views. Some CDNs copy the core into each view: two copies can live on one page.
 6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in `src/core/sheet.ts`, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test: 15.75 kB for the engine, 2.6 to 3.1 kB for a view, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test: 15.75 kB for the engine, 2.6 to 3.1 kB for a bracket, 7.75 kB for the circle, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own view code.
 
 ## Shape of the code
@@ -33,11 +33,12 @@ Two floors: the engine, and the views, which hold an arrangement and a look. The
 
 | Part | Decides | Where |
 |---|---|---|
-| Engine | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, match box, font | `src/core.ts`, `src/core/`, `src/core.css` |
+| Engine | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, font | `src/core.ts`, `src/core/`, `src/core.css` |
+| Component | the match box, for the views that take it | `src/components/` |
 | Arrangement, in a view | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<view>.ts`, `src/<format>/<view>.css` |
 | Look, in a view | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest level does | `classic` in each `classic.ts`; what one may bring: `src/core/look.ts` |
 
-The look of the match box, the font and the lit edge stay in the engine until a second look redraws one of them (`REFACTOR-WHEN` in `src/core/look.ts`).
+The look of the match box, a component, the font and the lit edge, in the engine, are the same in both brackets until a second look redraws one of them (`REFACTOR-WHEN` in `src/core/look.ts`).
 
 ```text
 src/core.ts                the public door: what a view may import, and nothing else
@@ -55,9 +56,10 @@ src/core/scroll.ts         one direction of the scroll: where it is, when it res
 src/core/watch.ts          the observers: when to redraw
 src/core/gestures.ts       finger, wheel, keys; the edge they push past
 src/core/pinch.ts          two fingers
-src/core.css               on the page's elements: opened wrappers, the base of a match, the match box, matches off screen
+src/core.css               on the page's elements: opened wrappers, the base of a match, matches off screen
+src/components/box.css     the match box, taken by the two brackets; the build copies it into their stylesheets; `:state(boxed)`, set by `KladosElement`, keeps it from a circle on the same page
 src/<format>/<view>.ts     one view: its rows, its look, its answers to the engine, its registration
-src/<format>/<view>.css    starts with @import "../core.css"; width of a match, centring, titles, leftovers
+src/<format>/<view>.css    starts with @import "../core.css", then the match box if it takes it; width of a match, centring, titles, leftovers
 demo/                      demo page; brackets.js writes brackets of any size for it and for the tests
 test/*.test.ts             geometry and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
@@ -65,7 +67,7 @@ test/*.browser.ts          real browsers, run by Playwright; what they share is 
 
 - Tag, source and import share their words: `klados-single-classic`, `src/single/classic.ts`, `@userforged/klados/dist/single/classic.js`. Another look of the same arrangement is another view, with a word of its own; `classic` is the ordinary one of a format.
 - **A view offers only the settings, the words and the moves that act on it**: what one view alone can use is declared in its own files, and the table of `CONTRACT.md` § 7 says which.
-- A view extends `KladosElement` and answers:
+- A view made of rows of boxes extends `KladosElement` and answers (the circle does not, see below):
   - `view`: its name, which its stylesheet waits for: `:state(single-classic)`, never the tag, or a page that extends the class under its own tag would lose its places.
   - `look`: none by default, hence square lines and no button.
   - `sections`: the words of `data-section` it knows, none by default.
@@ -73,8 +75,8 @@ test/*.browser.ts          real browsers, run by Playwright; what they share is 
   - `lines(screen, at, pen)`: the points of each line, from where `at()` says a match shows, at rest as during a movement.
 - A look is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest level, a press zooms back on that spot, to the level its side opens at; the engine does it, the look only asks). `<button data-go="down" aria-label="Further down">` is enough: the engine wires the action, puts the page's `label-…` in place of the name and sets `aria-disabled` when it leads nowhere. That answer and the action come from one method, `lead(way)`, so that they never disagree; a view that has a move of its own overrides it, as the double elimination does for `side`, with the engine's `cross()`. A word shown on a button goes in `<span data-label="losers">Losers</span>`: `label-losers` replaces it, as text. `.all[data-side]` tells the look which side is on screen. That HTML comes from the look's code, never from the page.
 - The engine never knows a row: it sets marks where the view says a group stands, and measures them. A view never scrolls, animates nor listens to a gesture.
-- What places the matches is a pure function (`rows()` in each `classic.ts`), without DOM: that is what lets Node test it.
-- `core.ts` is public: third parties build views on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match), `forPlaces()` (whether a match is for third place or beyond) and the types of what a view receives and answers. Keep it small, a change there is a breaking change.
+- What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle.ts`), without DOM: that is what lets Node test it.
+- `core.ts` is public: third parties build views on it from their own package, with their own tag. It exports `KladosElement`, `define()`, `aside()` (how far a side is from the middle of its match), `forPlaces()` (whether a match is for third place or beyond), what a view without rows needs, `read()`, which also warns of wrong HTML, `Watch`, `hide()` and `release()`, and the types of what a view receives and answers. Keep it small, a change there is a breaking change.
 
 ### Placing an elimination tree
 
@@ -93,6 +95,17 @@ For the double elimination:
 - **The grand final** is one more round of the winners' side, right after its final, although the losers' side often goes further right. The winner of the losers' final goes there without a line: for the placement, a tree ends where its winner leaves for the other side (`after()`).
 - **Matches for places** exist on the winners' side only: on the losers' side, every player has lost a match, and the rule would send them all below the bracket.
 - **The titles of one side cover those of the other** as they scroll: the second band and its titles stand above the first, and both bands take the height of the taller.
+
+### The circle
+
+`src/single/circle.ts` stands apart: `KladosSingleCircle` does not extend `KladosElement`, whose scroll and zoom are made for rows of boxes. It takes `read()`, `Watch`, `hide()`, `release()`, `forPlaces()` and `define()` from the engine. None of what follows in « Keeping the contract in the browser » about scrolls, levels or arrows holds for it.
+
+- **`wheel()`** gives each match its share of the turn, once and for all: half of its share goes to each side, hence to the match it comes from. **`arrange()`** opens that wheel around the centre and gives a `Piece` per match, those off screen included: folded up at its edge, or beyond the corners of the frame. Both are pure, Node tests them.
+- **A `Piece` holds numbers only.** `between()` mixes two of them, and that is the whole of a movement: `#show()` draws any moment of it, the end included. To make something move, put it in the piece.
+- **Four paths for all the slices, one per thickness for the lines**: an element per slice took most of each frame. Names, images and scores are the page's own elements; each is laid out once per movement, at its largest, then only transformed.
+- **A line ends on the slice of the next match as it is now**, not as it will be: that is what keeps it whole while everything moves.
+- **`Watch.forget()`** closes each frame: `hidden` changes on matches during a movement, and Klados would react to itself.
+- Known limits: a name is measured when the view is made, so a page font that arrives or changes later may leave it a little too large or too small; images that load one by one during a movement stretch it; 1,000 players show slices too thin for any name; a change of the height of the window alone redraws nothing.
 
 ### Keeping the contract in the browser
 
@@ -164,7 +177,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 
 - **What earns a test**: what the code of Klados decides, never what JavaScript, CSS or the browser do by themselves. Break the line a test guards: green, it proves nothing; red along with another, it is one too many; delete it in both cases. A browser quirk that our code works around is ours. A fault found before delivery gets a test only when it is both serious and invisible.
 - **Geometry** (`rows.test.ts`): rules, not coordinates, on every range of rounds of 1,500 random brackets: no overlap, no line through a box on screen, each match at the mean of its feeders, none cut by the next group, places under the bracket.
-- **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 9 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
+- **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 10 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
 - **Browser** (`bracket.browser.ts`), in three engines: the boxes really drawn, round by round; list readable without JavaScript; nothing written but `style` and `hidden`; each row of the contract's table of wrong HTML that the view can meet; content added or replaced; a result that moves nothing; panels, scales and settings of the page around; every level of the zoom up to 1,024 players; the frame's height; the methods, the arrows and the names of the buttons; each movement ends where a view made at once stands; two fingers; one screenshot per view.
 - **Nothing cut**: a view 0.02 px too short erased the bottom border of its last matches while every overlap check was green. The height of the frame is rounded up: keep it so.
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
