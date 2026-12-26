@@ -200,12 +200,7 @@ export abstract class KladosElement extends Base {
         if (!this.#upright.resting) this.#rememberAnchor(); // the browser moves a scroll before it tells of it
         const id = wanted ?? this.#anchor.id;
         const stale = this.#watch.changed(); // asked at each redraw: ours may come before the report of a late stylesheet
-        const faults = new Set<string>();
-        const reading = read(this, this.sections, faults);
-        for (const fault of faults.difference(this.#warned)) {
-            console.warn(`<${this.localName}> ${fault}`, this);
-            this.#warned.add(fault);
-        }
+        const reading = read(this, this.sections, this.#warned);
         const written = new Set([...reading.matches.map(({ element }) => element), ...reading.rounds.flatMap(({ title }) => title ?? [])]);
         for (const left of this.#placed.difference(written)) release(left);
         this.#placed = written;
@@ -216,7 +211,7 @@ export abstract class KladosElement extends Base {
             const here = Math.min(reading.columns, ...reading.rounds.filter(({ rank, section }) => section === side && rank >= least).map(({ column: own }) => own));
             const to = reading.matches.find(({ element }) => element.dataset.match === wanted);
             if (to) this.#anchor = { ...this.#anchor, section: to.round.section };
-            for (const state of ['drawn', this.drawing]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
+            for (const state of ['drawn', 'boxed', this.drawing]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
             const { room } = this.#parts;
             const show = (again: boolean): void => {
                 this.#zoom.refresh(reading, again);

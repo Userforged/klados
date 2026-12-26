@@ -1,0 +1,107 @@
+@import "../core.css";
+
+/*
+ * --_as and --_none are written on what the drawing places: a match it leaves out flows below, readable.
+ * Two states, so that a bracket's stylesheet, whatever its place in the page, never wins.
+ */
+@layer klados {
+    :state(drawn):state(single-circle) {
+        /* A match has no box here: its two players stand on the drawing, wherever their slices are. */
+        [data-match],
+        [data-match] > :not([data-place]) {
+            position: var(--_as, relative) !important;
+            inset: 0 auto auto 0 !important;
+            inline-size: var(--_none, auto) !important;
+            block-size: var(--_none, auto) !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+        }
+        [data-match] {
+            color: inherit;
+            text-decoration: none;
+            outline: none;
+
+            > :not([data-place]) {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                gap: 0.25em;
+                font-size: var(--_size, inherit) !important;
+                line-height: 1 !important;
+                white-space: nowrap !important;
+                pointer-events: none;
+
+                > img {
+                    flex: none;
+                    inline-size: var(--_size, 3rem) !important;
+                    max-inline-size: none !important;
+                    block-size: auto !important;
+                    font-size: 1rem; /* its text, when it cannot be shown */
+                }
+            }
+            > [data-winner] {
+                font-weight: 700;
+            }
+            &:has(> [data-winner]) > :not([data-winner], [data-place]) {
+                color: light-dark(#5f6770, #9aa4ae);
+
+                > img {
+                    opacity: 0.5;
+                }
+            }
+            /* One item per player: next to an image, a text is only read aloud. */
+            > :not([data-place]):has(> img:not([data-place])) {
+                font-size: 0 !important;
+
+                > :not(img, [data-place="right"]) {
+                    position: absolute !important;
+                    clip-path: inset(50%) !important;
+                }
+            }
+        }
+
+        [data-match] [data-place] {
+            display: none !important;
+        }
+        [data-match] > :not([data-place]) > [data-place="right"] {
+            display: block !important;
+            position: var(--_as, static) !important;
+            inset: 0 auto auto 0 !important;
+            inline-size: 3em !important;
+            block-size: 1em;
+            margin: -0.5em 0 0 -1.5em !important;
+            padding: 0 !important;
+            font-size: var(--_size, 1rem) !important;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+
+            @media (prefers-reduced-motion: no-preference) {
+                transition: opacity 0.2s;
+            }
+        }
+        &:state(far) [data-place] {
+            opacity: 0;
+        }
+
+        /* Between the two buttons, that of the match in the centre; a screen reader reads them all. */
+        [data-round] :is(h1, h2, h3, h4, h5, h6):not([data-match] *) {
+            position: var(--_as, static) !important;
+            inset: 0 0 auto !important;
+            z-index: 2;
+            box-sizing: border-box !important;
+            inline-size: min(12rem, 100% - 7rem) !important;
+            block-size: 44px !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            align-content: center;
+            text-align: center;
+            font-size: 1rem;
+            line-height: 1.2;
+            overflow: hidden;
+            clip-path: var(--_shown, none);
+            pointer-events: none;
+        }
+    }
+}

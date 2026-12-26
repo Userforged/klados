@@ -250,8 +250,10 @@ const place = (where, text) => (text === undefined ? '' : ` <span data-place="${
 
 const attribute = (name, value) => (value === undefined ? '' : ` data-${name}="${escapeHtml(value)}"`);
 
-const side = ({ name, winnerOf, loserOf, winner, left, above, right }) =>
-    `<p${attribute('winner-of', winnerOf)}${attribute('loser-of', loserOf)}${winner ? ' data-winner' : ''}>${place('left', left)}${place('above', above)}${escapeHtml(name)}${place('right', right)}</p>`;
+const shown = ({ name, image }) => (image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : escapeHtml(name));
+
+const side = ({ name, image, winnerOf, loserOf, winner, left, above, right }) =>
+    `<p${attribute('winner-of', winnerOf)}${attribute('loser-of', loserOf)}${winner ? ' data-winner' : ''}>${place('left', left)}${place('above', above)}${shown({ name, image })}${place('right', right)}</p>`;
 
 const match = ({ id, sides, left, right }) => `<li${attribute('match', id)}>${sides.map(side).join('')}${place('left', left)}${place('right', right)}</li>`;
 
@@ -266,8 +268,8 @@ export const play = (data, id) => {
     won.right = '2';
     lost.right = '1';
     for (const side of all.flatMap(({ sides }) => sides)) {
-        if (side.winnerOf === id) side.name = won.name;
-        if (side.loserOf === id) side.name = lost.name;
+        if (side.winnerOf === id) Object.assign(side, { name: won.name, image: won.image });
+        if (side.loserOf === id) Object.assign(side, { name: lost.name, image: lost.image });
     }
 };
 

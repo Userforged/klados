@@ -2,7 +2,9 @@
 
 What your page writes, what Klados does with it, what each side may count on. It is written for whoever produces the HTML: a server template, a framework component, or a person.
 
-Status: `<klados-single-classic>` and `<klados-double-classic>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
+Status: `<klados-single-classic>`, `<klados-double-classic>` and `<klados-single-circle>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
+
+`<klados-single-circle>` reads the same HTML, and what follows holds for it too, except where § 8 says otherwise.
 
 ## 1. Who does what
 
@@ -11,7 +13,7 @@ Status: `<klados-single-classic>` and `<klados-double-classic>` are in the repos
 | Writes every match as HTML, in full, inside the tag | Places the matches and the round titles, joins them with lines, opens at the size you gave them, zooms and scrolls by whole groups |
 | Knows the format and names the drawing | Never guesses a format |
 | Decides what a match shows: names, flags, scores, winner, forfeit, « to come » | Never writes it, and reads none of it: its CSS dresses what you mark (§ 3) |
-| Dresses its matches further with its own CSS, or draws the whole box itself | Draws a match box by default, or leaves the box to the page |
+| Dresses its matches further with its own CSS | Draws a match box, or slices in a circle |
 | Follows the tournament and updates the HTML | Draws again when the HTML changes |
 
 A **group** is a match that leads to no other on screen, with all those on screen that lead to it; small ones share the room of the tallest, one below the other, as many as it holds. The **frame** is the part of the tag where the drawing shows, and inside which it scrolls.
@@ -24,9 +26,9 @@ A **group** is a match that leads to no other on screen, with all those on scree
 |---|---|
 | `<klados-single-classic>` | now: single elimination, from left to right |
 | `<klados-double-classic>` | now: double elimination, winners above, losers below, from left to right |
+| `<klados-single-circle>` | now: single elimination, the first round outside, the final in the middle (§ 8) |
 
 - Give it an `aria-label` that names the bracket; Klados sets the role that goes with it.
-- `box="own"` on the tag: your page draws its matches itself. Klados still places them, joins them, zooms and scrolls.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
 - `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
@@ -36,7 +38,7 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 
 | Method | Does |
 |---|---|
-| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups |
+| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups; `<klados-single-circle>` takes `'in'` and `'out'` only |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
@@ -61,7 +63,7 @@ Klados reads these five to build the drawing. The elements that carry them, and 
 - **A match has two sides.** Each result feeds one side at most: a winner plays one next match, and so does a loser.
 - **A side** carries at most one of the two origins. A side without origin enters the bracket there. A side whose player is not known yet carries its origin all the same: the bracket is drawn in full from the start.
 
-The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CSS reads them; its script only looks at `data-place`, to tell a place from a player.
+The next ones dress the match box. Its CSS reads them; its script only looks at `data-place`, to tell a place from a player.
 
 | Attribute | On | Says |
 |---|---|---|
@@ -71,7 +73,6 @@ The next ones dress Klados' match box, and mean nothing with `box="own"`. Its CS
 | `data-winner` | a side | the name turns bold, its right place takes the winner's colour |
 
 - **The two sides** are the direct children of the match that carry no `data-place`. Write no other element there.
-- **With `box="own"`**, an element is a player when it carries an origin. Give an empty one, `data-winner-of=""`, to a player who has none, or they are left out when players are counted (§ 2).
 - **Left and right** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
 - **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
 - **Every place is optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
@@ -145,30 +146,32 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 ## 7. Style
 
-Thirteen custom properties, set on the tag or above it. All are optional.
+Fifteen custom properties, set on the tag or above it. All are optional.
 
 | Custom property | For | Sets | Default |
 |---|---|---|---|
-| `--klados-line-color` | every drawing | the colour of the lines | `currentColor` |
-| `--klados-line-width` | every drawing | their thickness | `1px` |
-| `--klados-line-radius` | every drawing | the rounding of their corners | `0px` |
-| `--klados-match-width` | every drawing | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
-| `--klados-match-gap` | every drawing | the smallest space between two matches of a round | `0.75rem` |
-| `--klados-column-gap` | every drawing | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
-| `--klados-title-gap` | every drawing | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
+| `--klados-line-color` | every drawing | the colour of the lines | `currentColor`; in the circle, a grey, `light-dark(#7d8790, #8b949e)` |
+| `--klados-line-width` | every drawing | their thickness | `1px`; in the circle, `2px` |
+| `--klados-line-radius` | the two `classic` | the rounding of their corners | `0px` |
+| `--klados-match-width` | the two `classic` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
+| `--klados-match-gap` | the two `classic` | the smallest space between two matches of a round | `0.75rem` |
+| `--klados-column-gap` | the two `classic` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
+| `--klados-title-gap` | the two `classic` | the space between a title and the first match below it, never less than half of `--klados-match-gap` | `0.5rem` |
 | `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
-| `--klados-font` | every drawing | the font of the drawing | the fixed-width font of the device |
-| `--klados-limit-color` | every drawing | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
-| `--klados-winner-color` | every drawing | in Klados' box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
-| `--klados-box-line` | every drawing | in Klados' box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
-| `--klados-box-fill` | every drawing | in Klados' box, the background of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
+| `--klados-font` | every drawing | the font of the drawing | the fixed-width font of the device; in the circle, that of the page |
+| `--klados-limit-color` | the two `classic` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
+| `--klados-winner-color` | the two `classic` | in the match box, the background of the winner's right place; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
+| `--klados-box-line` | the two `classic` | in the match box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
+| `--klados-box-fill` | every drawing | the background of the left and right places of a match box; in the circle, that of a slice | `light-dark(#eef0f2, #2a2f36)` |
+| `--klados-slice-winner` | `<klados-single-circle>` | the slice of a winner | `light-dark(#c9dffc, #1f3f66)` |
+| `--klados-flip` | `<klados-single-circle>` | how far a name or an image that would stand upside down is turned | `180deg` |
 
 - A drawing offers only the settings that act on it: the second column says which. One made for several drawings means the same in all of them; a drawing that needs its own adds it to this table.
 - They change with the page: in a media or container query, a theme, a hover. Klados draws again by itself.
-- The colours of Klados' box follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
+- The colours of the match box follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
-- The **height** of a match is yours with `box="own"`: Klados measures it, and matches may differ, but the tallest match of the rounds on screen sets the spacing of all. In Klados' box, every match has the same height, taller as soon as one side of the drawing has a line above.
-- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in Klados' box, also the margins and padding of the sides and places, the height of the sides, the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
+- **Every match has the same height**, taller as soon as one side of the drawing has a line above. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
+- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides and places, the height of the sides, the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
@@ -185,7 +188,36 @@ Thirteen custom properties, set on the tag or above it. All are optional.
 - Whoever asks their device for less motion sees each change at once.
 - The drawing goes from left to right whatever the direction of the page; names keep the direction of the page.
 
-## 8. Loading
+## 8. The circle
+
+`<klados-single-circle>` has no match box. **Its unit is the player**: each one has a slice of a ring, two neighbours that touch are a match, and the winner moves one ring inwards, down to the final in the middle. It suits players shown by an image, the flag of a country or the crest of a team, better than names; names work too.
+
+```html
+<li data-match="1">
+  <p data-winner><img src="fr.svg" alt="France"><span data-place="right">3</span></p>
+  <p><img src="jp.svg" alt="Japan"><span data-place="right">1</span></p>
+</li>
+```
+
+- **One item per player**: an image, directly inside the side, or else a text; next to an image, a text does not show, but a screen reader still reads it. Without a text, give the image an `alt`. It is as large as its slice allows, and a long name gets smaller rather than cut. **One score**: `data-place="right"`, two characters or so, against the border the two opponents share, or at the foot of a slice higher than it is wide. The other places do not show. They stay in your HTML.
+- **Everything follows the ring**, tilted, but never upside down: what would be is turned back by half a turn. `--klados-flip: 0deg` leaves it as the circle puts it, the scores and the final excepted.
+- **Scores show all together or not at all**: as soon as those of every match in the view can be read. `score-rounds="3"` on the tag also hides them when more than three rounds show, `score-rounds="0"` always.
+- **`data-winner` colours the slice**, and tells where the line to the next match begins: this drawing does read it, § 1 notwithstanding.
+- **It opens on the whole bracket.** `in` takes the outer round away, `out` brings it back. When there is room, the rings come apart, and a curved line leads each winner to its slice in the next match; before a result, it leaves from between the two players.
+- **Pressing a match puts it in the middle**, with those that lead to it, on as many rounds as were on screen at most. `out` then brings back its outer rounds, then puts the next match in the middle, and so on to the whole bracket. Pressing the match in the middle also leads to the next one, or opens its page when the match is a link. `back` and `forward` put the match they lead to in the middle; `go()` takes `'in'` and `'out'` only.
+- Between the two buttons stands the title of the round of the match in the middle; the others are there for screen readers only.
+- **A bracket that stops before its final** leaves the middle empty, its last matches side by side on the first ring. A player who enters late leaves an empty place outside.
+- **Matches for places** (§ 4.6) are small circles of their own, in the lower corners, then in rows below. They show with the whole bracket only, and never go to the middle: what leads to one shows the whole bracket, and a press opens its page when it is a link.
+- **Its size**: as wide as the tag, and 85 % of the window high at most, 300 pixels at least, buttons and matches for places not counted. A height you give to the tag is kept, all included.
+- **`style`** is also written on the sides, on their image and on their score. Do not use `transform` there.
+- `hidden` marks the matches the view leaves out; the browser's search and a link put them in the middle.
+- Two fingers do not zoom the drawing.
+- A press on a slice belongs to the drawing: a link or a button inside a side does not receive it. The keyboard reaches a match that is a link, and brings it in sight.
+- **With the keyboard**, on one of the two buttons, the up and down arrows put in the middle the match shown above or below it, and the right arrow the next one. When the bracket stops before its final, the right arrow goes from one last match to another. A key that leads nowhere scrolls the page as usual.
+- **A background or a border on a match or a side does not show**: `--klados-box-fill` and `--klados-slice-winner` colour the slices. The colour, the font family and the weight of a side are yours; its size and its spacing belong to Klados. A name takes the size of a new font at the next change of the page.
+- The table of § 7 says which properties act here. `min-zoom` does not: the furthest view is always the whole bracket.
+
+## 9. Loading
 
 One module and one stylesheet per drawing, on npm once published:
 
@@ -195,6 +227,8 @@ One module and one stylesheet per drawing, on npm once published:
 | its CSS | `@userforged/klados/dist/single/classic.css` |
 | the double elimination | `@userforged/klados/dist/double/classic.js` |
 | its CSS | `@userforged/klados/dist/double/classic.css` |
+| the single elimination, as a circle | `@userforged/klados/dist/single/circle.js` |
+| its CSS | `@userforged/klados/dist/single/circle.css` |
 
 Every drawing follows the same pattern: `dist/<format>/<drawing>`. These paths are the real ones in the package, so they work the same with a bundler, a CDN or an import map.
 
@@ -204,7 +238,7 @@ Every drawing follows the same pattern: `dist/<format>/<drawing>`. These paths a
 - To avoid any jump while the page appears, let the module hold the first paint: `<script type="module" blocking="render" src="…">`.
 - Without JavaScript, or if the module fails, the page shows your HTML as it is.
 
-## 9. The arithmetic
+## 10. The arithmetic
 
 What a complete bracket of *N* players always holds. Use it to check the HTML you write; Klados does not enforce it, since a bracket may be cut, or its players may come from an earlier stage.
 
@@ -222,7 +256,7 @@ What a complete bracket of *N* players always holds. Use it to check the HTML yo
 - **The second grand final** is played only when the player from the losers' side wins the first: each finalist then has one defeat.
 - A player's rank is one more than the number of players who went further, so players out in the same round share it.
 
-## 10. Not covered
+## 11. Not covered
 
 - **Round robin and Swiss**: no attribute is defined yet. A round robin is a grid, which Klados does not draw yet.
 - Entering results, computing who advances, seeding: Klados draws a bracket, it does not run a tournament.
