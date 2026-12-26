@@ -1,0 +1,179 @@
+:root {
+    color-scheme: light dark;
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+    --rule: light-dark(#d5d9de, #3a4149);
+    --field: light-dark(#818b98, #6e7781);
+    --soft: light-dark(#f4f6f8, #1b1f24);
+    --ink: light-dark(#1f2328, #e6e8eb);
+    --accent: light-dark(#0b6b3a, #6fd49a);
+}
+* {
+    box-sizing: border-box;
+    min-inline-size: 0;
+}
+body {
+    margin: 0;
+    background: Canvas;
+    color: var(--ink);
+}
+header,
+main {
+    padding-inline: max(1rem, (100% - 77.5rem) / 2);
+}
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1.5rem;
+    background: var(--soft);
+    border-block-end: 1px solid var(--rule);
+}
+header > a {
+    font-weight: 700;
+}
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+}
+header a {
+    padding-block: 0.75rem;
+    color: inherit;
+    text-decoration: none;
+}
+header a:hover {
+    text-decoration: underline;
+}
+nav a[aria-current] {
+    box-shadow: inset 0 -3px var(--accent);
+}
+main {
+    display: grid;
+    gap: 1.5rem;
+    padding-block: 1.5rem 4rem;
+}
+h1 {
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.2;
+}
+h2 {
+    margin: 0;
+    font-size: 1.125rem;
+}
+code,
+textarea {
+    font-family: ui-monospace, monospace;
+    font-size: 0.875rem;
+}
+:is(a, input, button, textarea, summary):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.panel {
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background: var(--soft);
+}
+.panel summary {
+    padding: 0.75rem 1rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.panel form summary {
+    padding: 0.5rem 0;
+}
+.panel form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: 1.5rem 3rem;
+    align-items: start;
+    padding: 0.5rem 1rem 1rem;
+}
+.panel fieldset,
+.panel form details[open]::details-content {
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.panel legend {
+    margin-block-end: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+}
+.panel label {
+    display: grid;
+    grid-template-columns: 1fr 9rem;
+    align-items: center;
+    gap: 0 1rem;
+}
+.panel p {
+    margin: 0;
+    font-size: 0.875rem;
+    opacity: 0.75;
+}
+.panel small {
+    display: block;
+    opacity: 0.75;
+}
+.panel input {
+    inline-size: 100%;
+    min-block-size: 2.25rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--field);
+    border-radius: 4px;
+    font: inherit;
+    color: inherit;
+    background: Canvas;
+}
+.panel input[type="color"] {
+    padding: 0.125rem;
+}
+.panel ::placeholder {
+    color: inherit;
+    opacity: 0.75;
+}
+.panel input:out-of-range {
+    outline: 2px solid light-dark(#b42318, #ff8a80);
+}
+.panel button {
+    justify-self: start;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--rule);
+    border-radius: 4px;
+    font: inherit;
+    color: inherit;
+    background: Canvas;
+    cursor: pointer;
+}
+
+.source {
+    display: grid;
+    gap: 0.5rem;
+}
+.source textarea {
+    inline-size: 100%;
+    block-size: 28rem;
+    padding: 1rem;
+    border: 1px solid var(--field);
+    border-radius: 8px;
+    line-height: 1.5;
+    color: inherit;
+    background: var(--soft);
+    resize: vertical;
+}
+
+/* What this page brings to the matches. */
+[data-place="left"] img {
+    inline-size: 1.25rem;
+    block-size: auto;
+    vertical-align: middle;
+}
+[data-winner] > .tick {
+    color: light-dark(#166534, #4ade80);
+    background: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36));
+}
