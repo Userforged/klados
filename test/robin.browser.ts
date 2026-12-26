@@ -1,0 +1,293 @@
+import { expect, type Page, test } from '@playwright/test';
+import { escapeHtml } from './brackets.js';
+import { draw, listen, open, rest, serve } from './page.ts';
+
+const CROSS = 'klados-robin-crosstable';
+const STANDINGS = 'klados-robin-standings';
+
+const player = (id: string, name: string, attributes = '', figures = ''): string => `<li data-player="${id}" ${attributes}><b data-name>${name}</b>${figures}</li>`;
+
+const side = (id: string, score: string, won = false): string => `<p data-player="${id}" ${won ? 'data-winner' : ''}>${id} <span data-place="right">${score}</span></p>`;
+
+const lists = (players: string[], matches: string[]): string => `<section><ol>${players.join('')}</ol></section><section><ol>${matches.join('')}</ol></section>`;
+
+const pool = (tag: string, players: string[], matches: string[], attributes = ''): string => `<${tag} aria-label="Pool A" ${attributes}>${lists(players, matches)}</${tag}>`;
+
+for (const tag of [CROSS, STANDINGS]) {
+    test(`B2: ${tag} keeps every player and every match in the table or readable below, wrong HTML included`, async ({ page }) => {
+        const heard = listen(page);
+        const players = [player('goku', 'Goku'), player('batman', 'Batman'), player('pikachu', 'Pikachu'), player('goku', 'Vegeta')];
+        const match = (id: string, ...sides: [player: string, score: string][]): string => `<li data-match="${id}">${sides.map(([who, score]) => side(who, score)).join('')}</li>`;
+        // Scores no other text holds: a match is told by them.
+        const matches = [
+            match('1', ['goku', '1x'], ['batman', '2x']),
+            match('2', ['goku', '3x'], ['batman', '4x']),
+            match('3', ['goku', '5x'], ['pikachu', '6x']),
+            match('3', ['batman', '7x'], ['pikachu', '8x']),
+            match('4', ['goku', '9x'], ['sauron', '10x']),
+            match('5', ['batman', '11x']),
+            match('6', ['pikachu', '12x'], ['pikachu', '13x']),
+        ];
+        await open(page, pool(tag, players, matches), tag);
+
+        const lost = (): Promise<string[]> =>
+            page.locator(tag).evaluate((host) => {
+                const table = host.shadowRoot?.querySelector('table')?.textContent ?? '';
+                const readable = (element: Element): boolean => {
+                    const { width, height } = element.getBoundingClientRect();
+                    return width > 0 && height > 0 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+                };
+                return [...host.querySelectorAll('li')]
+                    .filter((own) => {
+                        const scores = [...own.querySelectorAll('[data-place]')].map((score) => score.textContent);
+                        return !readable(own) && !table.includes(own.querySelector('[data-name]')?.textContent ?? scores.join('–'));
+                    })
+                    .map((own) => own.textContent);
+            });
+        expect(await lost()).toEqual([]);
+        // Who meets how often is the cross table's affair.
+        const faults = tag === CROSS ? 6 : 5;
+        expect(heard.warnings).toHaveLength(faults);
+        expect(new Set(heard.warnings).size).toBe(faults);
+
+        await page
+            .locator(`${tag} [data-name]`)
+            .first()
+            .evaluate((name) => name.replaceChildren('Gohan'));
+        await rest(page, tag);
+
+        await expect(page.locator(`${tag} table`)).toContainText('Gohan');
+        expect(await lost()).toEqual([]);
+        expect(heard.warnings).toHaveLength(faults);
+    });
+}
+
+test('B3: markup characters in a name, a heading or a group show as written', async ({ page }) => {
+    const heard = listen(page);
+    const markup = (word: string): string => `<img src=x onerror="window.ran='${word}'">`;
+    const group = `"> ${markup('group')}`;
+    const players = [
+        `<li data-player="goku" data-qualified="${escapeHtml(group)}"><b data-name data-short="${escapeHtml(markup('short'))}">${escapeHtml(markup('name'))}</b> <i data-figure="points">3</i></li>`,
+        player('batman', 'Batman'),
+    ];
+    const settings = `short-points="${escapeHtml(markup('heading'))}" label-player="${escapeHtml(markup('label'))}"`;
+    const read = (tag: string) =>
+        page.locator(tag).evaluate((host) => {
+            const root = host.shadowRoot as ShadowRoot;
+            return {
+                text: root.querySelector('table')?.textContent ?? '',
+                made: root.querySelectorAll('img').length,
+                parts: [...root.querySelectorAll('tr[part]')].map((row) => row.getAttribute('part')),
+                ran: (window as Window & { ran?: string }).ran,
+            };
+        });
+
+    await open(page, pool(CROSS, players, [], settings), CROSS);
+    const cross = await read(CROSS);
+    await open(page, pool(STANDINGS, players, [], settings), STANDINGS);
+    const standings = await read(STANDINGS);
+
+    for (const word of ['name', 'short', 'label']) expect(cross.text).toContain(markup(word));
+    for (const word of ['name', 'heading', 'label']) expect(standings.text).toContain(markup(word));
+    expect(standings.parts).toEqual([`qualified ${group}`]);
+    expect([cross.made, standings.made]).toEqual([0, 0]);
+    expect([cross.ran, standings.ran]).toEqual([undefined, undefined]);
+    expect(heard.errors).toEqual([]);
+});
+
+test('B4: after a change of the page, the keyboard is on the same link, and the table is not made again', async ({ page }) => {
+    const players = [player('goku', 'Goku'), player('batman', 'Batman'), player('pikachu', 'Pikachu')];
+    const match = (score: string): string => `<li><a data-match="1" href="/match/1">${side('goku', score, true)}${side('batman', '0')}</a></li>`;
+    await open(page, pool(CROSS, players, [match('2')]), CROSS);
+    // The row of Goku, the column of Batman.
+    const cell = page.locator(`${CROSS} tbody tr`).nth(0).locator(':scope > *').nth(2).locator('a');
+    await cell.focus();
+    const held = async (): Promise<void> => {
+        await rest(page, CROSS);
+        await expect(cell).toBeFocused();
+        const box = await cell.boundingBox();
+        expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThan(10);
+    };
+
+    await page
+        .locator(`${CROSS} a[data-match] [data-place]`)
+        .first()
+        .evaluate((score) => score.replaceChildren('3'));
+    await held();
+    await expect(cell).toContainText('3–0');
+
+    await page.locator(CROSS).evaluate(
+        (host, html) => {
+            host.innerHTML = html;
+        },
+        lists(players, [match('4')]),
+    );
+    await held();
+    await expect(cell).toContainText('4–0');
+
+    const made = await page.locator(CROSS).evaluate(
+        (host) =>
+            new Promise<number>((done) => {
+                let count = 0;
+                new MutationObserver((records) => {
+                    count += records.length;
+                }).observe(host.shadowRoot as ShadowRoot, { subtree: true, childList: true, attributes: true, characterData: true });
+                let frames = 30;
+                const tick = (): void => {
+                    if (--frames) requestAnimationFrame(tick);
+                    else done(count);
+                };
+                requestAnimationFrame(tick);
+            }),
+    );
+    expect(made).toBe(0);
+});
+
+test.describe('B5: a direct link to a match', () => {
+    test.use({ viewport: { width: 390, height: 500 } });
+
+    const NAMES = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Mario', 'Link', 'Samus', 'Kirby', 'Sonic', 'Zelda', 'Lara', 'Fern', 'Vegeta', 'Stark', 'Ashe', 'Yoshi'];
+    // Sonic at home against Zelda: low in the table and far to the right, so both have to be scrolled to.
+    const [HOME, AWAY] = [8, 9];
+
+    const body = (): string => {
+        const match = `<li><a data-match="1" id="bout" href="/match/1">${side(NAMES[HOME] as string, '2', true)}${side(NAMES[AWAY] as string, '1')}</a></li>`;
+        const players = NAMES.map((name) => player(name, name));
+        return `<p><a href="#bout">The bout</a></p>${pool(CROSS, players, [match])}<div style="height: 900px"></div>`;
+    };
+
+    /** Where the cell of the row of the player written first stands, and where the keyboard is. */
+    const sight = (page: Page) =>
+        page.locator(CROSS).evaluate(
+            (host, [row, column]) => {
+                const root = host.shadowRoot as ShadowRoot;
+                const line = root.querySelectorAll<HTMLTableRowElement>('tbody tr')[row] as HTMLTableRowElement;
+                const cell = line.cells[column + 1] as HTMLTableCellElement;
+                const box = cell.getBoundingClientRect();
+                const frame = (root.querySelector('.frame') as Element).getBoundingClientRect();
+                const name = (line.cells[0] as Element).getBoundingClientRect();
+                return {
+                    seen: box.left >= name.right - 1 && box.right <= frame.right + 1 && box.top >= -1 && box.bottom <= window.innerHeight + 1,
+                    focused: root.activeElement !== null && root.activeElement === cell.querySelector('a'),
+                };
+            },
+            [HOME, AWAY] as const,
+        );
+
+    test('B5: a direct link leads to the cell of the player written first, when the page opens and after', async ({ page }) => {
+        await serve(page, body(), CROSS);
+        await page.goto('/case.html#bout');
+
+        await draw(page, CROSS);
+
+        expect(await sight(page)).toEqual({ seen: true, focused: true });
+
+        for (const time of ['first', 'second']) {
+            await page.locator(CROSS).evaluate((host) => {
+                const root = host.shadowRoot as ShadowRoot;
+                (root.activeElement as HTMLElement | null)?.blur();
+                const frame = root.querySelector('.frame') as Element;
+                // To the far end: the cell is then under the names.
+                frame.scrollLeft = frame.scrollWidth;
+                window.scrollTo(0, 0);
+            });
+            expect(await sight(page), `before the ${time} press`).toEqual({ seen: false, focused: false });
+
+            await page.locator('a[href="#bout"]').click();
+            await rest(page, CROSS);
+
+            expect(await sight(page), `after the ${time} press`).toEqual({ seen: true, focused: true });
+        }
+    });
+});
+
+test.describe('the look', () => {
+    test.use({ viewport: { width: 700, height: 500 } });
+
+    const figures = (...values: string[]): string =>
+        ['place', 'played', 'won', 'drawn', 'lost', 'points'].map((figure, index) => ` <span data-figure="${figure}">${values[index]}</span>`).join('');
+    const players = [
+        player('goku', 'Goku', 'data-qualified', figures('1', '3', '2', '1', '0', '7')),
+        player('batman', 'Batman', 'data-qualified="europa"', figures('2', '3', '1', '2', '0', '5')),
+        player('pikachu', 'Pikachu', '', figures('3', '2', '0', '1', '1', '1')),
+        player('frieren', 'Frieren', '', figures('4', '2', '0', '0', '2', '0')),
+    ];
+    const match = (id: string, one: string, mine: string, other: string, theirs: string): string =>
+        `<li data-match="${id}" ${mine && mine === theirs ? 'data-draw' : ''}>${side(one, mine, mine > theirs)}${side(other, theirs, theirs > mine)}</li>`;
+    const matches = [
+        match('1', 'goku', '2', 'batman', '1'),
+        match('2', 'goku', '1', 'pikachu', '1'),
+        match('3', 'goku', '3', 'frieren', '0'),
+        match('4', 'batman', '0', 'pikachu', '0'),
+        match('5', 'batman', '2', 'frieren', '1'),
+        match('6', 'pikachu', '', 'frieren', ''),
+    ];
+
+    for (const tag of [CROSS, STANDINGS]) {
+        test(`${tag}: 4 players, a few results`, async ({ page, browserName }) => {
+            test.skip(browserName !== 'chromium', 'one screenshot, in one browser');
+
+            await open(page, pool(tag, players, matches), tag);
+
+            await expect(page.locator(tag)).toHaveScreenshot(`${tag.replace('klados-', '')}.png`);
+        });
+    }
+});
+
+test('B6: a match taken from a drawn table shows in the other view', async ({ page }) => {
+    const players = [player('goku', 'Goku'), player('batman', 'Batman')];
+    await open(page, pool(CROSS, players, [`<li data-match="1">${side('goku', '2', true)}${side('batman', '1')}</li>`]), CROSS);
+    const drawn = await page.locator(CROSS).innerHTML();
+    await open(page, `<${STANDINGS}>${drawn}</${STANDINGS}>`, STANDINGS);
+
+    await expect(page.locator(`${STANDINGS} [data-match]`)).toBeVisible();
+});
+
+test('B7: the keyboard never stops on a match that shows in the table', async ({ page }) => {
+    const players = [player('goku', 'Goku'), player('batman', 'Batman')];
+    const matches = `<a data-match="1" href="/match/1">${side('goku', '2', true)}${side('batman', '1')}</a>`;
+    await open(page, `<${CROSS}><ol>${players.join('')}</ol>${matches}</${CROSS}>`, CROSS);
+    const stops = await page.locator(CROSS).evaluate((host) => {
+        const own = host.querySelector<HTMLElement>(':scope > a[data-match]');
+        own?.focus();
+        return document.activeElement === own;
+    });
+
+    expect(stops).toBe(false);
+});
+
+test('B8: in a table taller than the window, the headings stay in sight, a change moves nothing, and a cell reached stands below them', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 300 });
+    const names = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Mario', 'Link', 'Samus', 'Kirby', 'Sonic', 'Zelda', 'Lara', 'Fern'];
+    const match = `<li><a data-match="1" id="bout" href="/match/1">${side('Pikachu', '2', true)}${side('Goku', '1')}</a></li>`;
+    // A short name on three lines: the headings are taller than a row.
+    const players = names.map((name) => `<li data-player="${name}"><b data-name data-short="${name === 'Mario' ? 'Mario Super Bros' : name}">${name}</b></li>`);
+    await open(page, `<p><a href="#bout">The bout</a></p>${pool(CROSS, players, [match])}`, CROSS);
+    const sight = () =>
+        page.locator(CROSS).evaluate((host) => {
+            const root = host.shadowRoot as ShadowRoot;
+            const frame = root.querySelector('.frame') as Element;
+            const top = (selector: string): number => (root.querySelector(selector) as Element).getBoundingClientRect().top;
+            const headings = (root.querySelector('thead th') as Element).getBoundingClientRect();
+            return {
+                headings: Math.abs(headings.top - frame.getBoundingClientRect().top) <= 1,
+                scrolled: Math.round(frame.scrollTop),
+                clear: top('tbody tr:nth-child(3) a') >= headings.bottom - 1,
+            };
+        });
+    await page.locator(`${CROSS} .frame`).evaluate((frame) => frame.scrollTo(0, frame.scrollHeight));
+    const low = await sight();
+    expect(low).toMatchObject({ headings: true, clear: false });
+    expect(low.scrolled).toBeGreaterThan(100);
+
+    await page
+        .locator(`${CROSS} li [data-name]`)
+        .last()
+        .evaluate((name) => name.replaceChildren('Stark'));
+    await rest(page, CROSS);
+    expect(await sight()).toEqual(low);
+
+    await page.locator('a[href="#bout"]').evaluate((link) => (link as HTMLElement).click());
+    await rest(page, CROSS);
+    expect(await sight()).toMatchObject({ headings: true, clear: true });
+});
