@@ -153,7 +153,7 @@ Known limits:
 1. `src/<format>/<drawing>.ts`, which starts from a copy of the closest drawing if one helps: export the layout function and the class, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
 2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its brackets in `demo/index.html`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
-**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others.
+**Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others and to the top of `demo/index.html`.
 
 - Each page writes its own fields: only the settings that change this drawing. A setting added, removed or given another default in the contract changes them too.
 - `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.
@@ -190,7 +190,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
 - A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-go]`, `.back` and `.forward`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
 - **Faster**: the browser suite takes about 7 minutes with `npm test`, about 3 with two shards per engine, in containers side by side: `npx playwright test --project='Desktop Chrome' --fully-parallel --shard=1/2 --workers=2 --output=/tmp/results`, and so on. Without `--output`, they erase each other's `test-results`.
-- Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players. National teams stand in the page to try of the single elimination.
+- Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players. The pages to try are the exception: each shows a real event, its public results only, players by the name they compete under.
 
 ## Build and import traps
 

@@ -6,7 +6,7 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 
 > **Status: in development.** Three drawings work in this repository, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Nothing is on npm yet.
 
-**[Try it](https://userforged.github.io/klados/demo/single-classic.html)**: change the settings and the HTML of a bracket, and see it follow. Or see [every case](https://userforged.github.io/klados/demo/) these drawings can show. Both run the latest code of this repository.
+**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html). Change the settings and the HTML of a bracket, and see it follow. Or see [every case](https://userforged.github.io/klados/demo/) these drawings can show. All of them run the latest code of this repository.
 
 ## The idea
 
@@ -65,7 +65,7 @@ Any other look of a match in a bracket, its background, its border or its fonts,
 
 ## The demo pages
 
-- `demo/single-classic.html`: one drawing, its settings and its HTML, to try.
+- `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`: one drawing each, its settings and its HTML, to try.
 - `demo/`: brackets of many sizes and shapes, with the look of Klados and with a site's own, wrong HTML, live updates, the methods and themes.
 
 In a clone of this repository, with Node 26 or later:
