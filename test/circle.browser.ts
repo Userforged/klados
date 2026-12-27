@@ -60,8 +60,7 @@ async function show(page: Page, body: string): Promise<void> {
 const inScene = (page: Page): Promise<number[]> =>
     page.locator(TAG).evaluate((host) => {
         const svg = ((host.shadowRoot as ShadowRoot).querySelector('svg') as SVGSVGElement).getBoundingClientRect();
-        // The buttons take 52 px above the circle.
-        const radius = (svg.height - 52) / 2;
+        const radius = svg.height / 2;
         const on = (player: Element): boolean => {
             const { x, y } = player.getBoundingClientRect();
             return (
@@ -160,8 +159,6 @@ test.describe('C2: the match in the middle', () => {
         expect(await move('back', '13', 2)).toEqual([3, 4, 10]);
         expect(await move('forward', '3', 1)).toEqual([3, 4, 10]);
         expect(await move('forward', '10', 1)).toEqual([1, 2, 3, 4, 9, 10, 13]);
-        for (const way of ['left', 'right', 'up', 'down', 'side']) await go(page, way);
-        expect(await inScene(page)).toEqual([1, 2, 3, 4, 9, 10, 13]);
     });
 
     test('C2: on a button, the arrow keys lead to the next match and to those a match comes from', async ({ page }) => {
@@ -184,6 +181,18 @@ test.describe('C2: the match in the middle', () => {
         expect(await key('ArrowRight'), 'without a final, round the last matches').toEqual([3, 4, 10]);
         for (const _ of [11, 12]) await key('ArrowRight');
         expect(await key('ArrowRight')).toEqual([1, 2, 9]);
+    });
+
+    test("C2: without its buttons, whatever the page's ::part() rules say, the view itself takes the arrow keys", async ({ page }) => {
+        const rules = `<style>${TAG}::part(button), ${TAG}::part(zoom) { display: flex }</style>`;
+        await show(page, `${circle(rounds(16), 'hide-zoom-buttons')}${rules}`);
+        await expect(page.locator(`${TAG} [data-zoom]`).filter({ visible: true })).toHaveCount(0);
+
+        await page.locator(`${TAG} .room`).focus();
+        await page.keyboard.press('ArrowDown');
+        await still(page);
+
+        expect(await inScene(page)).toEqual([5, 6, 7, 8, 11, 12, 14]);
     });
 
     test('C2: a link in the middle is followed', async ({ page }) => {

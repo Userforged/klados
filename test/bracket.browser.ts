@@ -1,10 +1,12 @@
 import { expect, type Page, test } from '@playwright/test';
-import { list, rounds, write } from './brackets.js';
+import { double, list, rounds, write } from './brackets.js';
 import {
     arrow,
+    ask,
     type Box,
     control,
     cut,
+    DOUBLE,
     type Drawn,
     dist,
     draw,
@@ -1268,8 +1270,7 @@ test.describe('B9: the frame', () => {
             all.push(await seen());
         }
         for (let round = 0; round < 5; round++) {
-            await page.locator(tag).evaluate((host) => (host as unknown as { move(way: string): void }).move('right'));
-            await rest(page, tag);
+            await ask(page, 'right', tag);
             all.push(await seen());
         }
         return all;
@@ -1922,5 +1923,108 @@ test.describe('B15: corrections of the review', () => {
         expect(await page.locator(TAG).evaluate((host) => document.activeElement === host && host.shadowRoot?.activeElement?.checkVisibility({ visibilityProperty: true }))).toBe(
             true,
         );
+    });
+});
+
+test.describe('#32: what a site chooses', () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+    test("B1: zoom('min') and zoom('max') end where repeated presses on « − » and « + » end, on each side", async ({ page }) => {
+        test.slow();
+        const cases = [
+            { name: '4 players', tag: SINGLE, data: rounds(4) },
+            { name: '16 players', tag: SINGLE, data: rounds(16) },
+            { name: '128 players', tag: SINGLE, data: rounds(128) },
+            { name: "16 players, winners' side", tag: DOUBLE, data: double(16) },
+            { name: "16 players, losers' side", tag: DOUBLE, data: double(16), side: true },
+        ];
+        for (const { name, tag, data, side } of cases) {
+            for (const [way, word] of [
+                ['out', 'min'],
+                ['in', 'max'],
+            ] as const) {
+                const start = async (): Promise<void> => {
+                    await open(page, write(data, '', tag), tag);
+                    if (side) await press(page, 'side', tag);
+                };
+                const state = async (): Promise<object> => {
+                    const { on, width } = await look(page, tag);
+                    return { on: on.sort(), width: Math.round(width), furthest: await off(page, way, tag) };
+                };
+
+                await start();
+                await through(page, way, () => Promise.resolve(), tag);
+                const pressed = await state();
+                await start();
+                await ask(page, word, tag);
+
+                expect(await state(), `zoom('${word}'), ${name}`).toEqual(pressed);
+            }
+        }
+    });
+
+    test('B2: max-zoom caps the size of a match at every level, and the closest level may then hold several', async ({ page }) => {
+        const GIVEN = 160;
+        for (const max of [undefined, 1, 1.5]) {
+            const attribute = max === undefined ? '' : `max-zoom="${max}"`;
+            await open(page, `${write(rounds(16), attribute)}<style>${TAG} { --klados-match-width: ${GIVEN}px }</style>`);
+            const seen = async (): Promise<{ on: number; share: number }> => {
+                const { on, width } = await look(page);
+                return { on: on.length, share: width / GIVEN };
+            };
+
+            const all = [await seen(), ...(await through(page, 'out', seen)), ...(await through(page, 'in', seen))];
+            const closest = all.at(-1) as { on: number; share: number };
+
+            if (max === undefined) {
+                expect(closest.on, 'without it, one match').toBe(1);
+                expect(closest.share).toBeGreaterThan(1.5);
+            } else {
+                for (const { share } of all) expect(share, `max-zoom="${max}"`).toBeLessThanOrEqual(max + 0.01);
+                if (max === 1) expect(closest.on, 'at 1, several matches stay').toBeGreaterThan(1);
+                else expect(closest.share, 'matches still grow up to it').toBeGreaterThan(1.01);
+            }
+        }
+    });
+
+    test("B3: a block that is off stays hidden whatever the page's ::part() rules say", async ({ page }) => {
+        const rules = `<style>${TAG}::part(button), ${TAG}::part(arrow), ${TAG}::part(zoom) { display: flex }</style>`;
+        await open(page, `${write(rounds(16), 'hide-controls')}${rules}`);
+        await ask(page, 'right');
+        const shown = (selector: string): Promise<number> => page.locator(selector).filter({ visible: true }).count();
+        const buttons = `${TAG} [data-zoom], ${TAG} [data-move]`;
+        const arrows = `${TAG} .back, ${TAG} .forward`;
+
+        expect([await shown(buttons), await shown(arrows)]).toEqual([0, 0]);
+
+        await page.locator(TAG).evaluate((host) => host.removeAttribute('hide-controls'));
+        await rest(page);
+        expect(await shown(buttons), 'they were there to hide').toBeGreaterThan(0);
+        expect(await shown(arrows), 'and so were arrows').toBeGreaterThan(0);
+    });
+
+    test('B4: in a tag of fixed height, buttons made taller by a late stylesheet resize the frame, once', async ({ page }) => {
+        await open(page, `${write(rounds(16))}<style>${TAG} { height: 600px }</style>`);
+        await through(page, 'out', () => Promise.resolve());
+        const frame = (): Promise<number> => page.locator(`${TAG} .frame`).evaluate((frame) => frame.getBoundingClientRect().height);
+        const before = await frame();
+        expect((await whole(page)).on).toHaveLength(15);
+        // A redraw replaces the marks where the groups stand.
+        await page.locator(TAG).evaluate((host) => {
+            const counted = window as unknown as { redraws: number };
+            counted.redraws = 0;
+            new MutationObserver(() => counted.redraws++).observe(host.shadowRoot as ShadowRoot, { subtree: true, childList: true });
+        });
+        const redraws = (): Promise<number> => page.evaluate(() => (window as unknown as { redraws: number }).redraws);
+
+        await page.addStyleTag({ content: `${TAG}::part(button) { padding-block: 25px }` });
+        await rest(page);
+
+        expect(await frame()).toBeLessThan(before - 50);
+        await whole(page);
+        const drawn = await redraws();
+        expect(drawn, 'the view drew again').toBeGreaterThan(0);
+        await page.waitForTimeout(600);
+        expect(await redraws(), 'and then left itself alone').toBe(drawn);
     });
 });

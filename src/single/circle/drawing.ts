@@ -1,7 +1,8 @@
 import { named } from '../../accessibility/names.ts';
+import { isHidden } from '../../components/buttons.ts';
 import { hide, release } from '../../components/place.ts';
 import { HEADINGS, type Match, type Round, type Side } from '../../reading/page.ts';
-import { BAR, height, type Ink, line, middleOf, type Piece, RADIAN, type Scene, slice, type Tag, wrap } from './wheel.ts';
+import { height, type Ink, line, middleOf, type Piece, RADIAN, type Scene, slice, type Tag, wrap } from './wheel.ts';
 
 const css = `
 :host { display: block; background: Canvas; font-family: var(--klados-font, inherit) }
@@ -19,18 +20,28 @@ const css = `
     max-block-size: inherit;
     overflow: clip;
 }
-.room { flex: 1 1 auto; min-block-size: 0 }
+.box {
+    position: relative;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+}
+.box:has(> .room:focus-visible) { outline: auto; outline-offset: -2px }
+.room { flex: 1 1 auto; min-block-size: 0; outline: none }
 .bar {
-    position: absolute;
-    inset: 0 0 auto;
     z-index: 1;
     display: flex;
+    flex: none;
+    order: -1;
     direction: ltr;
     justify-content: center;
     gap: min(12.5rem, 100% - 6.5rem);
-    block-size: ${BAR}px;
+    align-items: start;
+    padding-block-end: 8px;
     background: inherit;
 }
+[hidden] { display: none !important }
 button {
     inline-size: 44px;
     block-size: 44px;
@@ -51,23 +62,23 @@ svg { position: absolute; inset: 0 0 auto; inline-size: 100% }
 .focus { fill: none; stroke: currentColor; stroke-width: 2px }
 .lines { fill: none; stroke: var(--klados-line-color, light-dark(#7d8790, #8b949e)) }
 .lines > path { stroke-width: calc(var(--_share) * var(--klados-line-width, 2px)) }
-:host(:not(:state(drawn))) .all { all: unset; display: block }
-:host(:not(:state(drawn))) .all > :not(slot) { display: none }
+:host(:not(:state(drawn))) :has(slot) { all: unset; display: block }
+:host(:not(:state(drawn))) :not(:has(slot), slot) { display: none !important }
 `;
 
 const html = `
 <div class="all">
-    <div class="room"></div>
-    <svg aria-hidden="true"><g class="lines"></g><path class="lost"/><path class="won"/><path class="over"/><path class="focus"/></svg>
-    <slot></slot>
-    <div class="bar"><button data-zoom="out" aria-label="More rounds">−</button><button data-zoom="in" aria-label="Fewer rounds">+</button></div>
+    <div class="box">
+        <div class="room"></div>
+        <svg aria-hidden="true"><g class="lines"></g><path class="lost"/><path class="won"/><path class="over"/><path class="focus"/></svg>
+        <slot></slot>
+    </div>
+    <div class="bar" part="zoom"><button data-zoom="out" part="button out" aria-label="More rounds">−</button><button data-zoom="in" part="button in" aria-label="Fewer rounds">+</button></div>
 </div>
 `;
 
 /** What the view writes on. */
 export const WRITTEN: string = `[data-match], [data-match] *, ${HEADINGS}`;
-
-export type Way = 'in' | 'out';
 
 /** The shadow root of the circle, and all that is drawn there or written on the page's elements. */
 export class Drawing {
@@ -76,6 +87,8 @@ export class Drawing {
     readonly #pen = document.createElement('canvas').getContext('2d');
     readonly svg: SVGSVGElement;
     readonly bar: HTMLElement;
+    readonly room: HTMLElement;
+    readonly #box: HTMLElement;
     /** What shows at this moment. */
     #now: ReadonlyMap<Match, Piece> = new Map();
     #size: { readonly width: number; readonly height: number } = { width: 0, height: 0 };
@@ -94,6 +107,8 @@ export class Drawing {
         this.#root = root;
         this.svg = this.#find<SVGSVGElement>('svg');
         this.bar = this.#find<HTMLElement>('.bar');
+        this.room = this.#find<HTMLElement>('.room');
+        this.#box = this.#find<HTMLElement>('.box');
     }
 
     get now(): ReadonlyMap<Match, Piece> {
@@ -114,18 +129,35 @@ export class Drawing {
     }
 
     #fit(apart: number, again: boolean): Pick<Scene, 'width' | 'height' | 'size'> {
-        const room = this.#find<HTMLElement>('.room');
+        const { room } = this;
         const width = room.clientWidth;
         const natural = Math.min(width, Math.max(300, innerHeight * 0.85));
-        const asked = Math.ceil(BAR + height(natural, width, apart));
+        const asked = Math.ceil(height(natural, width, apart));
         room.style.flexBasis = `${asked}px`;
         if (again && room.clientWidth !== width) return this.#fit(apart, false); // the page has won or lost its scrollbar
         const given = room.clientHeight;
         let size = given === asked ? natural : width;
-        while (size > 2 && Math.ceil(BAR + height(size, width, apart)) > given) size--;
+        while (size > 2 && Math.ceil(height(size, width, apart)) > given) size--;
         this.#size = { width, height: given };
         this.svg.style.blockSize = `${given}px`;
         return { width, height: given, size };
+    }
+
+    /** Hides the buttons when the page asks to, their row with them: the circle itself then takes the keys. */
+    offer(): void {
+        const hidden = isHidden(this.#host, 'hide-zoom-buttons');
+        const { bar, room } = this;
+        if (bar.hidden === hidden) return;
+        const { activeElement } = this.#root;
+        if (hidden) {
+            room.tabIndex = 0;
+            if (bar.contains(activeElement)) room.focus({ preventScroll: true });
+            bar.hidden = true;
+        } else {
+            bar.hidden = false;
+            if (activeElement === room) (this.buttons[0] as HTMLElement).focus({ preventScroll: true });
+            room.removeAttribute('tabindex');
+        }
     }
 
     ink(side: Side): Ink {
@@ -174,12 +206,22 @@ export class Drawing {
         this.#now = new Map();
     }
 
+    /** Puts the title level with the buttons, wherever the site has them. */
+    align(): void {
+        const { offsetTop, offsetHeight } = this.buttons[0] as HTMLElement;
+        this.#box.style.setProperty('--_middle', `${offsetTop + offsetHeight / 2 - this.#box.offsetTop}px`);
+    }
+
     /** The title and the buttons: what does not move. */
-    dress(rounds: readonly Round[], centre: Match | undefined, can: Readonly<Record<Way, boolean>>): void {
-        for (const { title } of rounds) title?.style.setProperty('--_shown', title === centre?.round.title ? 'none' : 'inset(50%)');
+    dress(rounds: readonly Round[], centre: Match | undefined, can: Readonly<Record<'in' | 'out', boolean>>): void {
+        this.align();
+        for (const { title } of rounds) {
+            title?.style.setProperty('--_shown', title === centre?.round.title && !this.bar.hidden ? 'none' : 'inset(50%)');
+        }
         for (const button of this.buttons) {
-            const way = button.dataset.zoom as Way;
+            const way = button.dataset.zoom as 'in' | 'out';
             button.ariaDisabled = `${!can[way]}`;
+            button.part.toggle('disabled', !can[way]);
             button.dataset.name ??= button.ariaLabel ?? '';
             button.ariaLabel = named(this.#host, way, button.dataset.name);
         }

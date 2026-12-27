@@ -1,7 +1,5 @@
 import { forPlaces, type Match, type Side } from '../../reading/page.ts';
 
-/** The height of the buttons and of the title above the circle, in pixels. */
-export const BAR = 52;
 /** The space between two rings when they fit together, in pixels. */
 const JOINT = 3;
 /** The line between two opponents, half of it, in pixels. */
@@ -41,7 +39,7 @@ export interface Scene {
     /** How many rounds show at most. */
     readonly rounds: number;
     readonly width: number;
-    /** That of the whole frame, buttons included. */
+    /** That of the whole frame, buttons left out. */
     readonly height: number;
     /** The height of the circle, buttons and matches for places left out. */
     readonly size: number;
@@ -112,7 +110,7 @@ export function wheel(matches: readonly Match[]): Wheel {
     return { seats, last, apart };
 }
 
-/** The height of the view under its buttons: the first two matches for places stand in the lower corners, the others in rows below. */
+/** The height of the view, buttons left out: the first two matches for places stand in the lower corners, the others in rows below. */
 export function height(size: number, width: number, apart: number): number {
     if (!apart) return size;
     const radius = size / 2 - 1;
@@ -146,7 +144,7 @@ export function arrange({ seats, last, apart }: Wheel, scene: Scene, ink: (side:
     const drawn = new Map([...seats.keys(), ...apart].flatMap(({ sides }) => sides.map((side) => [side, ink(side)])));
     const images = [...drawn.values()].some(({ image }) => image);
     const x = width / 2;
-    const y = BAR + size / 2;
+    const y = size / 2;
     const radius = size / 2 - 1;
     const { edge, space } = rings(radius, count, hollow, images, Math.hypot(x, Math.max(y, scene.height - y)) + 2);
 
@@ -161,7 +159,7 @@ export function arrange({ seats, last, apart }: Wheel, scene: Scene, ink: (side:
     );
     for (const [index, match] of apart.entries()) {
         const { x: across, y: down } = corner(index, apart.length, radius, size, width, whole ? 0 : scene.height);
-        places.set(match, { x: across, y: BAR + down, inner: 0, outer: small, reach: 0, from: -90, span: 360, line: 0 });
+        places.set(match, { x: across, y: down, inner: 0, outer: small, reach: 0, from: -90, span: 360, line: 0 });
     }
 
     const inks = (match: Match): Ink[] => match.sides.slice(0, 2).map((side) => drawn.get(side) as Ink);

@@ -88,7 +88,7 @@
         /* Between the two buttons, that of the match in the centre; a screen reader reads them all. */
         [data-round] :is(h1, h2, h3, h4, h5, h6):not([data-match] *) {
             position: var(--_as, static) !important;
-            inset: 0 0 auto !important;
+            inset: calc(var(--_middle, 22px) - 22px) 0 auto !important; /* half its height */
             z-index: 2;
             box-sizing: border-box !important;
             inline-size: min(12rem, 100% - 7rem) !important;

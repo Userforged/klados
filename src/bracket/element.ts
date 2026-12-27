@@ -3,7 +3,7 @@ import { reach } from '../accessibility/reach.ts';
 import { Camera } from '../animation/camera.ts';
 import type { Kind } from '../animation/motion.ts';
 import { type Arrow, Arrows, css as arrows } from '../components/arrows.ts';
-import { Buttons, css as buttons, type Move, type Way, type Zoom } from '../components/buttons.ts';
+import { Buttons, css as buttons, HIDING, type Way, type Zoom } from '../components/buttons.ts';
 import { css as frame, marks, Parts, tall } from '../components/frame.ts';
 import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
@@ -176,6 +176,7 @@ export abstract class KladosBracket extends Base {
             if (to) this.#visitor.turnTo(to.round.section);
             for (const state of ['drawn', 'boxed', this.view]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
             const { room } = this.#parts;
+            this.#buttons.offer();
             const show = (again: boolean): void => {
                 this.#levels.refresh(reading, again);
                 this.#show(crop(reading, this.#levels.level, column ?? here, reading.sides.get(this.#visitor.section)), id, here);
@@ -289,7 +290,14 @@ export abstract class KladosBracket extends Base {
     #pen(): Pen {
         const { width, gap } = this.#parts.columns;
         const { pitch, sides } = this.#fit;
-        return { pitch, starts: sides.map(({ start }) => start), width, gap, reach: this.look.arrows?.reach ?? 0, still: this.#rounds.still && !this.#camera.running };
+        return {
+            pitch,
+            starts: sides.map(({ start }) => start),
+            width,
+            gap,
+            reach: this.#arrows.reach,
+            still: this.#rounds.still && !this.#camera.running,
+        };
     }
 
     #rest(): (match: Match) => Spot | undefined {
@@ -354,20 +362,22 @@ export abstract class KladosBracket extends Base {
     }
 
     /** One step that way: the round or the group beside. Leading nowhere, it does nothing. */
-    move(way: Move): void {
-        this.lead(way)?.();
+    move(way: Way): void {
+        if (this.#screen !== NOTHING) this.lead(way)?.();
     }
 
     #zooming(way: Zoom): (() => void) | undefined {
         if (this.#screen === NOTHING) return;
         const by = way === 'in' || way === 'max' ? -1 : 1;
         const { section } = this.#visitor;
-        const level = way === 'in' || way === 'out' ? this.#levels.beside(by, section) : this.#levels.end(by, section);
+        let level: Step | undefined;
+        if (way === 'in' || way === 'out') level = this.#levels.beside(by, section);
+        else if (way === 'min' || way === 'max') level = this.#levels.end(by, section);
         return level && (() => this.#zoomTo(level));
     }
 
     /** The move that way, from where the view is going: asked twice in a row, it moves by two. None when it leads nowhere. */
-    protected lead(way: Move): (() => void) | undefined {
+    protected lead(way: Way): (() => void) | undefined {
         if (this.#screen === NOTHING) return;
         const by = way === 'left' || way === 'up' ? -1 : 1;
         if (way === 'left' || way === 'right') return this.#rounds.hasMore(way) ? () => this.#rounds.turnTo(this.#screen.first + by) : undefined;
@@ -378,11 +388,13 @@ export abstract class KladosBracket extends Base {
 
     /** To the match this player comes from. Players are counted from 1, in the order of the page. */
     back(match: string, player = 1): void {
+        if (this.#screen === NOTHING) return;
         this.#visit(this.#visitor.named(match)?.sides[player - 1]?.from);
     }
 
     /** To the next match of whoever took this place: 1 for the winner, 2 for the loser. */
     forward(match: string, place = 1): void {
+        if (this.#screen === NOTHING) return;
         const from = this.#visitor.named(match);
         this.#visit(this.#screen.matches.find(({ sides }) => sides.some((side) => from && side.from === from && place === (side.lost ? 2 : 1))));
     }
@@ -476,6 +488,12 @@ export abstract class KladosBracket extends Base {
         const { first, end } = this.#screen;
         const titles = rounds.filter(({ column }) => column >= first && column < end).flatMap(({ title }) => title ?? []);
         const shown = matches.map(({ element }) => element).filter(({ hidden }) => !hidden);
-        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), ['min-zoom', 'max-zoom', ...READ, ...labels(this.#buttons.words)]);
+        this.#watch.follow(new Set([this, this.#parts.probe, this.#parts.frame, ...titles, ...shown]), [
+            'min-zoom',
+            'max-zoom',
+            ...HIDING,
+            ...READ,
+            ...labels(this.#buttons.words),
+        ]);
     }
 }

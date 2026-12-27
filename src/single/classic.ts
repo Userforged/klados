@@ -98,7 +98,7 @@ const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></sv
 /** Small points that lead where a line or a group goes on, and the two buttons of the zoom. */
 const classic: Look = {
     farPress: 'aim',
-    above: `<div class="zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="in" aria-label="Zoom in">+</button></div><button data-move="up" aria-label="Further up">${arrow}</button>`,
+    above: `<div class="zoom" part="zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="in" aria-label="Zoom in">+</button></div><button data-move="up" aria-label="Further up">${arrow}</button>`,
     below: `<button data-move="down" aria-label="Further down">${arrow}</button>`,
     arrows: {
         back: `<button aria-label="Previous match, player">${arrow}</button>`,
@@ -115,12 +115,11 @@ const classic: Look = {
     font: 600 1.25rem / 1 system-ui;
 }
 .zoom [aria-disabled=true] { opacity: .3 }
-button svg { display: block; inline-size: 12px; block-size: 20px; margin: auto; fill: color-mix(in srgb, currentColor 50%, Canvas) }
-button:hover svg { fill: currentColor }
+button svg { display: block; inline-size: 12px; block-size: 20px; margin: auto }
+button { fill: color-mix(in srgb, currentColor 50%, Canvas) }
+button:hover { fill: currentColor }
 .zoom button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 10%, transparent) }
 .back, .forward { inline-size: 24px; block-size: 40px }
-.back { margin-inline-start: -24px }
-.forward { margin-inline-end: -24px }
 .back svg { translate: 3px }
 .forward svg { translate: -3px; scale: -1 1 }
 [data-move=up], [data-move=down] {

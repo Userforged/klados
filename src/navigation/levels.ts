@@ -92,7 +92,8 @@ export class Levels {
         const settings = [paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd].map((size) => Math.round(Number.parseFloat(size))); // Safari gives 31.99 for 32 once zoomed
         const dressed = Number.parseFloat(getComputedStyle((reading.matches[0] as Match).element).minInlineSize) > 0; // by the view's own stylesheet
         const links = reading.matches.map(({ column, sides }) => [column, ...sides.map(({ from, lost }) => from && `${lost} ${from.element.dataset.match}`)]); // a page may add them to matches already there
-        const reason = [this.#least, this.#most, room, ...reading.sides, links, width, ...settings, dressed].join();
+        const around = Math.round(this.#parts.around); // a late stylesheet may make the buttons taller
+        const reason = [this.#least, this.#most, around, room, ...reading.sides, links, width, ...settings, dressed].join();
         const again = reason !== this.#reason || host.clientHeight !== this.#tag;
         if (!again && !stale) return;
         const { places } = this.#lay(crop(reading, { ...NEAREST, count: reading.columns }, 0)); // all rounds, names in full

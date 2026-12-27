@@ -194,6 +194,12 @@ export const control = (way: string): string => `[data-${kind(way)}="${way}"]`;
 
 export const off = async (page: Page, way: string, tag = SINGLE): Promise<boolean> => (await page.locator(`${tag} ${control(way)}`).getAttribute('aria-disabled')) === 'true';
 
+/** Asks the view itself, as a page would. */
+export async function ask(page: Page, way: string, tag = SINGLE): Promise<void> {
+    await page.locator(tag).evaluate((host, [method, way]) => (host as unknown as Record<string, (way: string) => void>)[method]?.(way), [kind(way), way] as const);
+    await rest(page, tag);
+}
+
 export async function press(page: Page, way: string, tag = SINGLE): Promise<void> {
     await page.locator(`${tag} ${control(way)}`).click();
     await rest(page, tag);

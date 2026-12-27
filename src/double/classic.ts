@@ -1,7 +1,7 @@
 import { KladosBracket } from '../bracket/element.ts';
 import type { Layout, Pen, Sector } from '../bracket/layout.ts';
 import type { Look } from '../bracket/look.ts';
-import type { Move } from '../components/buttons.ts';
+import type { Way } from '../components/buttons.ts';
 import { aside, type Line } from '../components/lines.ts';
 import type { Place } from '../components/place.ts';
 import type { Point, Spot } from '../components/point.ts';
@@ -104,7 +104,7 @@ const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></sv
 /** Small points that lead where a line or a group goes on, and the two buttons of the zoom. */
 const classic: Look = {
     farPress: 'aim',
-    above: `<div class="zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="in" aria-label="Zoom in">+</button><button data-move="side"><span data-label="losers">Losers</span><span data-label="winners">Winners</span></button></div><button data-move="up" aria-label="Further up">${arrow}</button>`,
+    above: `<div class="zoom" part="zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="in" aria-label="Zoom in">+</button><button data-move="side"><span data-label="losers">Losers</span><span data-label="winners">Winners</span></button></div><button data-move="up" aria-label="Further up">${arrow}</button>`,
     below: `<button data-move="down" aria-label="Further down">${arrow}</button>`,
     arrows: {
         back: `<button aria-label="Previous match, player">${arrow}</button>`,
@@ -112,15 +112,17 @@ const classic: Look = {
         reach: 10,
     },
     css: `
-.zoom { display: grid; grid-template-columns: 1fr 44px 44px 1fr; gap: 8px }
+.zoom { display: grid; grid-template-columns: 1fr auto auto 1fr; gap: 8px }
 .zoom > :first-child { grid-column: 2 }
 .zoom [data-move=side] {
+    grid-column: 4;
     justify-self: start;
     inline-size: auto;
     padding-inline: 14px;
     font-size: .9375rem;
     &[aria-disabled=true] { visibility: hidden }
 }
+.zoom [hidden] ~ [data-move=side] { grid-column: 1 / -1; justify-self: center }
 [data-side=losers] [data-move=side] > :first-child, :not([data-side=losers]) > .zoom [data-move=side] > :last-child { display: none }
 .zoom button {
     inline-size: 44px;
@@ -130,12 +132,11 @@ const classic: Look = {
     font: 600 1.25rem / 1 system-ui;
 }
 .zoom [aria-disabled=true] { opacity: .3 }
-button svg { display: block; inline-size: 12px; block-size: 20px; margin: auto; fill: color-mix(in srgb, currentColor 50%, Canvas) }
-button:hover svg { fill: currentColor }
+button svg { display: block; inline-size: 12px; block-size: 20px; margin: auto }
+button { fill: color-mix(in srgb, currentColor 50%, Canvas) }
+button:hover { fill: currentColor }
 .zoom button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 10%, transparent) }
 .back, .forward { inline-size: 24px; block-size: 40px }
-.back { margin-inline-start: -24px }
-.forward { margin-inline-end: -24px }
 .back svg { translate: 3px }
 .forward svg { translate: -3px; scale: -1 1 }
 [data-move=up], [data-move=down] {
@@ -205,11 +206,11 @@ export class KladosDoubleClassic extends KladosBracket {
     protected override readonly sections: readonly string[] = ['losers'];
 
     /** `'side'`: to the other side of the bracket. */
-    override move(way: Move | 'side'): void {
-        super.move(way as Move);
+    override move(way: Way | 'side'): void {
+        super.move(way as Way);
     }
 
-    protected override lead(way: Move | 'side'): (() => void) | undefined {
+    protected override lead(way: Way | 'side'): (() => void) | undefined {
         return way === 'side' ? this.cross() : super.lead(way);
     }
 

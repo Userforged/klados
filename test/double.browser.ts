@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { double, list, play, rounds, write } from './brackets.js';
-import { arrow, type Box, DOUBLE, draw, inside, joins, kind, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat, serve } from './page.ts';
+import { arrow, ask, type Box, DOUBLE, draw, inside, joins, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat, serve } from './page.ts';
 
 type Data = ReturnType<typeof double>;
 
@@ -8,12 +8,7 @@ const bracket = (data: Data, attributes = ''): string => write(data, attributes,
 const start = (page: Page, data: Data, attributes = ''): Promise<void> => open(page, bracket(data, attributes), DOUBLE);
 const onScreen = async (page: Page): Promise<string[]> => (await look(page, DOUBLE)).on.sort();
 
-async function go(page: Page, way: string): Promise<void> {
-    await page
-        .locator(DOUBLE)
-        .evaluate((host, [method, way]) => (host as unknown as Record<string, (way: string) => void>)[method as string]?.(way as string), [kind(way), way] as const);
-    await rest(page, DOUBLE);
-}
+const go = (page: Page, way: string): Promise<void> => ask(page, way, DOUBLE);
 
 async function replace(page: Page, data: Data): Promise<void> {
     await page.locator(DOUBLE).evaluate((host, html) => {
