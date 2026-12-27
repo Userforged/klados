@@ -34,6 +34,13 @@ form.addEventListener('input', ({ target }) => {
     clearTimeout(pauses.get(target));
     pauses.set(target, setTimeout(target === css ? dress : draw, 200));
 });
+for (const button of form.querySelectorAll('[data-css]')) {
+    button.addEventListener('click', async () => {
+        css.value = await (await fetch(button.dataset.css)).text();
+        colour([html, css]);
+        dress();
+    });
+}
 form.addEventListener('submit', (event) => event.preventDefault());
 form.addEventListener('reset', () => setTimeout(start)); // the fields get their text back after this event
 
