@@ -74,7 +74,7 @@ export const css: string = `
     --_title-gap: var(--klados-title-gap, .5rem);
     --_least: var(--klados-column-gap, 1.5rem);
     --_spread: calc((var(--_room, 0px) - var(--_count, 1) * var(--_width)) / max(1, var(--_count, 1) - 1));
-    --_gap: clamp(var(--_least), var(--_spread), 3 * var(--_least));
+    --_gap: var(--klados-column-gap, clamp(var(--_least), var(--_spread), 3 * var(--_least)));
     position: relative;
     inline-size: max-content;
     background: inherit;

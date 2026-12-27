@@ -2,7 +2,7 @@
 @layer klados {
     :state(boxed) {
         --_two: 2ch;
-        --_side: 1.75rem;
+        --_side: var(--klados-player-height, 1.75rem);
         --_place: calc(var(--_two) + 0.75rem);
         --_line: var(--klados-box-line, light-dark(#c4cad1, #4b535c));
         --_fill: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36));
@@ -41,7 +41,7 @@
             }
         }
         &:has([data-place="above"]) {
-            --_side: 2.5rem;
+            --_side: var(--klados-player-height, 2.5rem);
         }
 
         [data-place="above"] {

@@ -26,4 +26,4 @@ First version, not on npm yet.
 - The browser's own search and links reach the matches of a bracket that are off screen, where the browser knows `hidden="until-found"`.
 - Wrong HTML never loses a match, nor a player of a round robin: the console says what is wrong.
 - One script and one stylesheet per view, each complete: nothing else to load.
-- Eighteen custom properties for the colours, the lines, the gaps, the width of a match and the font. The contract says which view each one is for.
+- Nineteen custom properties for the colours, the lines, the gaps, the width of a match, the height of a player and the font. The contract says which view each one is for.
