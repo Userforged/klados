@@ -12,6 +12,14 @@ klados-double-classic {
     --klados-box-line: #999;
 }
 
+/* Both sides at once, as in the original, where the window has room for eight rounds. */
+@media (width >= 1560px) {
+    klados-double-classic {
+        margin-inline: -145px;
+        block-size: 1280px;
+    }
+}
+
 /* The rest is your HTML: any rule of yours reaches it. */
 [data-round] h3 {
     font-size: 14px;

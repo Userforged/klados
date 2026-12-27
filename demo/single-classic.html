@@ -52,6 +52,10 @@
   max-zoom="3"
 >
   <!-- Left out, these attributes keep their default.
+    hide-zoom-buttons
+    hide-move-buttons
+    hide-arrows
+    hide-controls
     label-in="Zoom in"
     label-out="Zoom out"
     label-up="Further up"
@@ -191,14 +195,18 @@ klados-single-classic {
 [data-round] h3 {
   font-style: normal;
 }
+/* The buttons are Klados' own: `::part()` reaches them. */
+klados-single-classic::part(button) {
+  color: inherit;
+}
 </textarea>
                 </div>
             </div>
             <div class="buttons">
                 <button type="reset">Back to the defaults</button>
-                <button type="button" data-css="wikipedia.css">Theme: Wikipedia</button>
-                <button type="button" data-css="liquipedia.css">Theme: Liquipedia</button>
-                <button type="button" data-css="jquery-bracket.css">Theme: jQuery Bracket</button>
+                <button type="button" data-css="wikipedia.css" data-attribute="hide-controls">Theme: Wikipedia</button>
+                <button type="button" data-css="liquipedia.css" data-attribute="hide-controls">Theme: Liquipedia</button>
+                <button type="button" data-css="jquery-bracket.css" data-attribute="hide-controls">Theme: jQuery Bracket</button>
             </div>
         </form>
     </details>

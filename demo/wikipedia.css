@@ -20,6 +20,14 @@ klados-double-classic {
     --klados-box-fill: light-dark(#f8f9fa, #202122);
 }
 
+/* Both sides at once, as in the original, where the window has room for eight rounds. */
+@media (width >= 1910px) {
+    klados-double-classic {
+        margin-inline: -326px;
+        block-size: 1282px;
+    }
+}
+
 /* The rest is your HTML: any rule of yours reaches it. */
 [data-round] h3 {
     border: 1px solid light-dark(#a2a9b1, #72777d);
