@@ -80,7 +80,7 @@ src/table/page.css         on the page's elements: what the table shows leaves t
 src/<format>/<view>.ts     one view: its rows or its cells, its look, its answers to the engine or to `KladosTable`, its registration
 src/<format>/<view>/       the parts of a view too long for one file: they ship inside it, never as scripts of their own
 src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css"; the standings add the match box and the grid of their matches
-demo/<format>-<view>.html  a view to try: its settings, its HTML; playground.js and page.css serve them all
+demo/<format>-<view>.html  a view to try: its HTML, its CSS; playground.js, colour.js and page.css serve them all
 test/*.test.ts             geometry, cells and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
 test/brackets.js           writes brackets of any size for the tests
@@ -191,8 +191,9 @@ Known limits:
 
 **Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others, under its format: a format with several views opens a menu.
 
-- Each page writes its own fields: only the settings that change this view. A setting added, removed or given another default in the contract changes them too.
-- `playground.js` knows no setting: a field's name says where its value goes, `data-unit` what to add to it, `data-default` the default a colour picker opens on.
+- Each page writes its own HTML and CSS, in two text fields: only the attributes and the properties that change this view, at their default. One added, removed or given another default in the contract changes them too. What has no fixed default stands in a comment: the attributes below the tag, since HTML knows no comment inside one.
+- The CSS ends with a few rules on the page's own HTML: they show what needs no property.
+- `playground.js` knows no setting: it copies the tag, its attributes and its content, and the CSS. `colour.js` colours both texts, with patterns rather than a parser: a rare writing may take the wrong colour.
 - Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
 `package.json` does not change: the build and the export patterns cover new files. A new format, a new folder, is added to the patterns of its `build`, and to the formats of `test/weight.test.ts`. Keep exactly one folder between `dist/` and the view, or `sideEffects` misses it and bundlers drop the import.
