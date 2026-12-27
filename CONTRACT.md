@@ -33,7 +33,9 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 Give every tag an `aria-label` that names what it shows; Klados sets the role that goes with it. The settings below and the moves are those of the brackets; § 9 gives those of the round robin.
 
-- `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`. The closest is always one match.
+- `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
+- `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
+- `hide-zoom-buttons`, `hide-move-buttons`, `hide-arrows`, on the tag, without a value: hides « − » and « + »; the buttons further up, further down and, in `<klados-double-classic>`, towards the other side; the arrows beside the matches. `hide-controls` hides them all. As with any boolean attribute of HTML, a value changes nothing: take the attribute away to show them. Hiding takes nothing else away: fingers, wheel, keyboard, links and the methods below act as before. On a computer, only the buttons zoom, but for a press in the furthest step (§ 7).
 - `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
 ### The moves
@@ -42,13 +44,15 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 
 | Method | Does |
 |---|---|
-| `go(way)` | one step: `'in'` or `'out'` for the zoom, `'left'` or `'right'` for the rounds, `'up'` or `'down'` for the groups; `<klados-single-circle>` takes `'in'` and `'out'` only |
+| `zoom(way)` | `'in'`, `'out'`: one step closer, one step further; `'max'`, `'min'`: the closest and the furthest step, those that repeated presses on « + » and « − » would reach |
+| `move(way)` | `'left'`, `'right'`: the round before, the round after; `'up'`, `'down'`: the group of matches above, below; not in `<klados-single-circle>` |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
 - `match` is the identifier you wrote in `data-match`. Players are counted from 1, in the order of the page, those without an origin included.
-- `<klados-double-classic>` alone also takes `go('side')`: to the other side of the bracket. It keeps the rounds on screen when that side has some there, and goes to its last match otherwise.
-- A match several rounds away is reached in one movement. A move that leads nowhere does nothing.
+- `<klados-double-classic>` alone also takes `move('side')`: to the other side of the bracket. It keeps the rounds on screen when that side has some there, and goes to its last match otherwise.
+- A match several rounds away is reached in one movement. A method that leads nowhere does nothing, without an error; a button of yours is not told so.
+- The buttons and the arrows of the view call these same methods.
 
 ## 3. The attributes
 
@@ -183,7 +187,7 @@ The rest of this section is about the brackets.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
-- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds that come one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size: one by one, matches for places come after the others of their column.
+- **The zoom goes by rounds.** The view opens at 100 %, each match at the size you gave it, on as many rounds as hold whole in the frame; when not even one match holds, it is shown smaller. Further back, rounds come one by one while matches keep half of their size or more, then all those that hold at the lowest zoom at once. In a double elimination, the rounds that come one by one are those of the winners' side. Closer, they leave one by one, down to a single match, up to three times its size, or to `max-zoom`: one by one, matches for places come after the others of their column.
 - **One ladder of steps, the same in and out.** Each step takes the roundest size that costs at most a tenth of what the frame allows: a multiple of 100 %, else of 50 %, 25 %, 10 %, 5 % or 2.5 %, else the exact one. Each one changes what one sees: a step that shows nothing more of the side on screen than a closer one, only smaller, is left out, and so is one, further back than 100 %, that shows fewer matches than the step before it. The step that shows the most is always offered. Two fingers go through the same steps on a touch screen; on a trackpad, they zoom the page.
 - **The view always stands on one of these steps.** It opens on the one described above, or on a closer one that shows as much of the first side: larger than 100 %, then. When the frame, a setting or the bracket changes, a step the visitor chose gives way to the one that shows the nearest number of matches. When only the height of the matches changes, as a result may do, the view keeps its number of rounds, or the nearest one still offered. In the furthest level, pressing a spot may lead back there, at the size the view opens at on that side: the view chooses, `<klados-single-classic>` and `<klados-double-classic>` do.
 - **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds that hold at 100 %, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
@@ -195,6 +199,31 @@ The rest of this section is about the brackets.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
 - Whoever asks their device for less motion sees each change at once.
 - The view goes from left to right whatever the direction of the page; names keep the direction of the page.
+
+### The buttons and the arrows
+
+Your CSS dresses them through `::part()`, in the three views of a bracket:
+
+```css
+klados-single-classic::part(button) { border-radius: 0; background: gold }
+klados-single-classic::part(button):hover { background: orange }
+klados-single-classic::part(disabled) { opacity: .2 }
+klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below the bracket */
+```
+
+| Part | What it is |
+|---|---|
+| `button` | every button, the arrows left out |
+| `arrow` | every arrow beside a match |
+| `in`, `out`, `up`, `down`, `side`, `back`, `forward` | one of them: `side` leads to the other side of a double elimination, `back` and `forward` are arrows |
+| `zoom` | the row that holds « − » and « + », and `side` with them |
+| `disabled` | a button that leads nowhere for now |
+
+- Put `:hover`, `:active` or `:focus-visible` after a part. An attribute selector there matches nothing, hence `disabled`.
+- **Above or below**: `order: 1` on `zoom`, `up` or `down` puts it under the view, `order: -1` above. In the circle, only `zoom` stands there.
+- **Hide a button that leads nowhere with `visibility`**, not `display`: the frame would change height during a scroll, and the zoom with it. The settings of § 2 hide a whole block, and win over your `display`.
+- **The points drawn in `up`, `down` and the arrows** take their colour from `fill`, and keep their size.
+- **An arrow stands in the 24 pixels beside the view**: wider, it is cut. Taller than a player, it covers the arrow of the other one. Its place belongs to Klados: `position`, `inset`, `margin`, `translate`, `justify-self`, `align-self`, its cell in the grid.
 
 ## 8. The circle
 
@@ -212,8 +241,8 @@ The rest of this section is about the brackets.
 - **Scores show all together or not at all**: as soon as those of every match on screen can be read. `score-rounds="3"` on the tag also hides them when more than three rounds show, `score-rounds="0"` always.
 - **`data-winner` colours the slice**, and tells where the line to the next match begins: this view does read it, § 1 notwithstanding.
 - **It opens on the whole bracket.** `in` takes the outer round away, `out` brings it back. When there is room, the rings come apart, and a curved line leads each winner to its slice in the next match; before a result, it leaves from between the two players.
-- **Pressing a match puts it in the middle**, with those that lead to it, on as many rounds as were on screen at most. `out` then brings back its outer rounds, then puts the next match in the middle, and so on to the whole bracket. Pressing the match in the middle also leads to the next one, or opens its page when the match is a link. `back` and `forward` put the match they lead to in the middle; `go()` takes `'in'` and `'out'` only.
-- Between the two buttons stands the title of the round of the match in the middle; the others are there for screen readers only.
+- **Pressing a match puts it in the middle**, with those that lead to it, on as many rounds as were on screen at most. `out` then brings back its outer rounds, then puts the next match in the middle, and so on to the whole bracket. Pressing the match in the middle also leads to the next one, or opens its page when the match is a link. `back` and `forward` put the match they lead to in the middle; `zoom('max')` leaves the match in the middle alone, `zoom('min')` shows the whole bracket.
+- Between the two buttons stands the title of the round of the match in the middle; the others are there for screen readers only. With `hide-zoom-buttons` or `hide-controls`, the buttons take that title and their row with them; `hide-move-buttons` and `hide-arrows` change nothing here.
 - **A bracket that stops before its final** leaves the middle empty, its last matches side by side on the first ring. A player who enters late leaves an empty place outside.
 - **Matches for places** (§ 4.6) are small circles of their own, in the lower corners, then in rows below. They show with the whole bracket only, and never go to the middle: what leads to one shows the whole bracket, and a press opens its page when it is a link.
 - **Its size**: as wide as the tag, and 85 % of the window high at most, 300 pixels at least, buttons and matches for places not counted. A height you give to the tag is kept, all included.
@@ -221,9 +250,9 @@ The rest of this section is about the brackets.
 - `hidden` marks the matches that are off screen; the browser's search and a link put them in the middle.
 - Two fingers do not zoom the view.
 - A press on a slice belongs to the view: a link or a button inside a side does not receive it. The keyboard reaches a match that is a link, and brings it in sight.
-- **With the keyboard**, on one of the two buttons, the up and down arrows put in the middle the match shown above or below it, and the right arrow the next one. When the bracket stops before its final, the right arrow goes from one last match to another. A key that leads nowhere scrolls the page as usual.
+- **With the keyboard**, on one of the two buttons, the up and down arrows put in the middle the match shown above or below it, and the right arrow the next one. When the bracket stops before its final, the right arrow goes from one last match to another. A key that leads nowhere scrolls the page as usual. When the buttons are hidden, the view itself takes the focus for these keys.
 - **A background or a border on a match or a side does not show**: `--klados-box-fill` and `--klados-slice-winner` colour the slices. The colour, the font family and the weight of a side are yours; its size and its spacing belong to Klados. A name takes the size of a new font at the next change of the page.
-- The table of § 7 says which properties act here. `min-zoom` does not: the furthest level is always the whole bracket.
+- The table of § 7 says which properties act here. `min-zoom` and `max-zoom` do not: the furthest level is always the whole bracket.
 
 ## 9. The round robin
 
