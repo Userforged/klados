@@ -36,7 +36,7 @@ form.addEventListener('input', ({ target }) => {
 });
 for (const button of form.querySelectorAll('[data-css]')) {
     button.addEventListener('click', async () => {
-        css.value = await (await fetch(button.dataset.css)).text();
+        css.value = await (await fetch(button.dataset.css, { cache: 'no-cache' })).text();
         colour([html, css]);
         dress();
     });

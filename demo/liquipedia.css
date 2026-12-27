@@ -1,0 +1,47 @@
+/* The look of Liquipedia's brackets: the same HTML, another CSS. */
+body {
+    background: light-dark(#fdfcff, #121212);
+}
+
+klados-single-classic,
+klados-double-classic {
+    color: light-dark(#1b1b1b, #e2e2e6);
+    background: light-dark(#fdfcff, #121212);
+    --klados-font: "Open Sans", Arial, sans-serif;
+    --klados-player-height: 24px;
+    --klados-match-width: 150px;
+    --klados-match-gap: 12px;
+    --klados-column-gap: 20px;
+    --klados-title-gap: 6px;
+    --klados-section-gap: 10px;
+    --klados-line-color: #aaa;
+    --klados-line-width: 2px;
+}
+
+/* The rest is your HTML: any rule of yours reaches it. */
+[data-round] h3 {
+    border-radius: 2px;
+    font-size: 13px;
+    font-weight: normal;
+    line-height: 25px;
+    background: light-dark(#cfcfcf, #282828);
+}
+[data-match] {
+    border: 0;
+    border-radius: 2px;
+    font-size: 11px;
+    background: light-dark(#f2f2f2, #181818);
+}
+[data-match] p {
+    border: 1px solid light-dark(#aaa, #282828);
+}
+[data-match] [data-place="left"] {
+    background: none;
+}
+[data-match] [data-place="right"] {
+    color: light-dark(#1b1b1b, #e2e2e6);
+    background: light-dark(#ebebeb, #282828);
+}
+[data-place="left"] img {
+    inline-size: 18px;
+}

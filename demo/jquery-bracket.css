@@ -1,0 +1,43 @@
+/* The look of jQuery Bracket (Teijo Laine, MIT licence): the same HTML, another CSS. */
+klados-single-classic,
+klados-double-classic {
+    --klados-font: Arial, "Liberation Sans", sans-serif;
+    --klados-player-height: 22px;
+    --klados-match-width: 150px;
+    --klados-match-gap: 20px;
+    --klados-column-gap: 40px;
+    --klados-section-gap: 40px;
+    --klados-line-color: #666;
+    --klados-line-width: 2px;
+    --klados-box-line: #999;
+}
+
+/* The rest is your HTML: any rule of yours reaches it. */
+[data-round] h3 {
+    font-size: 14px;
+    font-weight: normal;
+}
+[data-match] {
+    border: 0;
+    border-radius: 0;
+    font-size: 14px;
+}
+[data-match] p {
+    color: #999;
+    background: #ddd;
+}
+[data-match] p[data-winner] {
+    font-weight: normal;
+    color: #333;
+    background: #eee;
+}
+[data-match] [data-place="left"] {
+    background: none;
+}
+[data-match] [data-place="right"] {
+    color: #900;
+    background: #ffffff4d;
+}
+[data-match] [data-winner] [data-place="right"] {
+    color: #060;
+}

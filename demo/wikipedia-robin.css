@@ -1,0 +1,45 @@
+/* The look of Wikipedia's tables: the same HTML, another CSS. */
+body {
+    background: light-dark(#fff, #101418);
+}
+
+klados-robin-crosstable,
+klados-robin-standings {
+    color: light-dark(#202122, #eaecf0);
+    background: light-dark(#fff, #101418);
+    --klados-font: Arial, "Liberation Sans", sans-serif;
+    --klados-robin-win: light-dark(#bbf3ff, #1d3f4a);
+    --klados-robin-draw: light-dark(#ffb, #494120);
+    --klados-robin-loss: light-dark(#fbb, #54272a);
+    --klados-winner-color: light-dark(#a2a9b1, #72777d);
+    --klados-box-line: light-dark(#a2a9b1, #72777d);
+    --klados-box-fill: light-dark(#eaecf0, #27292d);
+    --klados-player-height: 24px;
+    --klados-match-width: 220px;
+}
+klados-robin-standings::part(qualified) {
+    color: #000;
+    background: #bbf3bb;
+}
+
+/* The matches are your HTML: any rule of yours reaches it. */
+[data-round] h4 {
+    font-size: 14.4px;
+}
+[data-match] {
+    border-radius: 0;
+    font-size: 14.4px;
+    background: light-dark(#f8f9fa, #202122);
+}
+[data-match] p {
+    color: light-dark(#36c, #88a3e8);
+}
+[data-match] img {
+    block-size: 14px;
+    vertical-align: -0.1em;
+}
+[data-match] [data-place="right"] {
+    border-left: 1px solid light-dark(#a2a9b1, #72777d);
+    color: light-dark(#202122, #eaecf0);
+    background: none;
+}

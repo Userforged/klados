@@ -193,7 +193,7 @@ Known limits:
 
 - Each page writes its own HTML and CSS, in two text fields: only the attributes and the properties that change this view, at their default. One added, removed or given another default in the contract changes them too. What has no fixed default stands in a comment: the attributes below the tag, since HTML knows no comment inside one.
 - The CSS ends with a few rules on the page's own HTML: they show what needs no property.
-- A button with `data-css` puts a stylesheet of `demo/` in the CSS field: `wikipedia.css` gives the look of its brackets to the same HTML. Such a file is written here, with nothing taken from the site: no image, no font, no code.
+- A button with `data-css` puts a stylesheet of `demo/` in the CSS field: the same HTML takes the look of a site or a library that visitors know, in light and in dark. One file per site for the brackets, `wikipedia.css`, another for the tables, `wikipedia-robin.css`. A button only where the original has that format: jQuery Bracket has no round robin. Such a file is written here: colours and sizes are read on the original, never recalled; no image, no font, no code is taken.
 - `playground.js` knows no setting: it copies the tag, its attributes and its content, and the CSS. `colour.js` colours both texts, with patterns rather than a parser: a rare writing may take the wrong colour.
 - Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
