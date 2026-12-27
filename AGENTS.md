@@ -13,7 +13,7 @@ Update this section when it stops being true.
 - There: five views, `<klados-single-classic>`, `<klados-double-classic>`, `<klados-single-circle>`, `<klados-robin-crosstable>` and `<klados-robin-standings>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`zoom`, `move`, `back`, `forward`), buttons and arrows that a site hides by attributes and dresses through `::part()`, a frame of fixed height, lit edges, live updates, wrong HTML, a page to try each. The circle has its own zoom, by rounds and by centre, its lines and its movements; its buttons are hidden and dressed the same way. The two views of the round robin are tables, without zoom nor movement.
 - Not there: npm release, React component.
 - Order of work: 1. the first npm release; 2. the rest, one pull request per capability a visitor can see: Swiss, other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
-- `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each on a machine of its own.
+- `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each cut in three parts, every part on a machine of its own.
 - The look of a new view is chosen on images attached to its issue.
 
 ## Rules
@@ -216,7 +216,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - Rootless Docker: no `-u` flag, the container's root is already you. With ordinary Docker, the files it creates belong to root.
 - Build before `npm test` and before the demo: weight, browsers, `publint` and the demo pages read `dist/`. Geometry alone needs no build: `node --test test/rows.test.ts`.
 - `main` is built and put online at each merge, with the demo pages: <https://userforged.github.io/klados/>.
-- When a browser test fails in CI, the run keeps its images: one artifact per browser, `test-results-Chrome` for instance.
+- When a browser test fails in CI, the run keeps its images: one artifact per browser and part, `test-results-Chrome-1` for instance.
 - `npm run lint` only checks; `npx biome check --write` fixes. `tsc` covers `src/` only: a type error in a test goes unnoticed.
 - `@playwright/test` and the image tag in the workflow carry the same version: change both together. Dependabot leaves them out, and brings the rest in at most two pull requests a month, npm security fixes aside.
 - `.npmrc` refuses package versions less than 7 days old: that is usually why an install finds no matching version.
@@ -232,6 +232,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - **Nothing cut**: a view 0.02 px too short erased the bottom border of its last matches while every overlap check was green. The height of the frame is rounded up: keep it so.
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
 - A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-zoom]`, `[data-move]`, `.room`, `.back` and `.forward`, and a table by its rows, its cells and `[part]`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
+- **Short loop**: while working, Chromium alone, about 2 minutes in two containers side by side (`npx playwright test --project='Desktop Chrome' --fully-parallel --workers=4 --shard=1/2 --output=/tmp/results`, then `2/2`), or the tests of the part touched (`-g 'B8'`). The three engines run once at the end, before the pull request. One browser suite at a time on the machine.
 - **Faster**: the browser suite takes about 7 minutes with `npm test`, about 3 with two shards per engine, in containers side by side: `npx playwright test --project='Desktop Chrome' --fully-parallel --shard=1/2 --workers=2 --output=/tmp/results`, and so on. Without `--output`, they erase each other's `test-results`.
 - Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players. The pages to try are the exception: each shows a real event, its public results only, players by the name they compete under.
 
