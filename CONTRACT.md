@@ -150,7 +150,7 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 
 ## 7. Style
 
-Fifteen custom properties, set on the tag or above it. All are optional. A round robin takes seven of them and adds three of its own (§ 9).
+Sixteen custom properties, set on the tag or above it. All are optional. A round robin takes eight of them and adds three of its own (§ 9).
 
 | Custom property | For | Sets | Default |
 |---|---|---|---|
@@ -158,8 +158,9 @@ Fifteen custom properties, set on the tag or above it. All are optional. A round
 | `--klados-line-width` | every bracket | their thickness | `1px`; in the circle, `2px` |
 | `--klados-line-radius` | the two `classic` | the rounding of their corners | `0px` |
 | `--klados-match-width` | the two `classic`, `<klados-robin-standings>` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow; in the standings, `11.25rem` at least, the room of a line being shared |
+| `--klados-player-height` | the two `classic`, `<klados-robin-standings>` | in the match box, the height of each side, the line above included; what does not fit is cut, so leave room for the line above if you write one; one match alone on screen may be taller, to show its names in full | `1.75rem`; `2.5rem` as soon as one side of the view has a line above |
 | `--klados-match-gap` | the two `classic`, `<klados-robin-standings>` | the smallest space between two matches of a round | `0.75rem` |
-| `--klados-column-gap` | the two `classic` | the smallest space between two rounds, stretched up to three times when there is room | `1.5rem` |
+| `--klados-column-gap` | the two `classic` | the space between two rounds | from `1.5rem` to `4.5rem`, as the room allows |
 | `--klados-title-gap` | the two `classic`, `<klados-robin-standings>` | the space between the title of a round and the first match below it; in a bracket, never less than half of `--klados-match-gap` | `0.5rem` |
 | `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
 | `--klados-font` | every view | the font of the view | the fixed-width font of the device; in the circle, that of the page |
@@ -177,8 +178,8 @@ Fifteen custom properties, set on the tag or above it. All are optional. A round
 The rest of this section is about the brackets.
 
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
-- **Every match has the same height**, taller as soon as one side of the view has a line above. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
-- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides and places, the height of the sides, the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
+- **Every match has the same height**: twice `--klados-player-height`, plus its lines. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
+- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides and places, the height of the sides (`--klados-player-height` sets it), the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
@@ -348,7 +349,7 @@ klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) 
 | `--klados-robin-draw` | the cross table | that of a draw | `light-dark(#f3ecc8, #494120)` |
 | `--klados-robin-loss` | the cross table | that of a loss | `light-dark(#f9dcdc, #54272a)` |
 
-Of the properties of § 7, these act here too: `--klados-font`, `--klados-box-line` for the lines, `--klados-box-fill` for the headings and the rows of the qualified, and, in the standings, `--klados-winner-color` for the mark of the qualified and the line after them, `--klados-match-width`, `--klados-match-gap` and `--klados-title-gap` for the matches.
+Of the properties of § 7, these act here too: `--klados-font`, `--klados-box-line` for the lines, `--klados-box-fill` for the headings and the rows of the qualified, and, in the standings, `--klados-winner-color` for the mark of the qualified and the line after them, `--klados-player-height`, `--klados-match-width`, `--klados-match-gap` and `--klados-title-gap` for the matches.
 
 ### When this HTML is wrong
 

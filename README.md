@@ -6,7 +6,7 @@ Tournament brackets and round robins as web components. You write the matches in
 
 > **Status: in development.** Five views work in this repository. Three draw a bracket, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Two show a round robin as a table: `<klados-robin-crosstable>`, who beat whom, and `<klados-robin-standings>`, the players from first to last. Nothing is on npm yet.
 
-**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html), [cross table](https://userforged.github.io/klados/demo/robin-crosstable.html), [standings](https://userforged.github.io/klados/demo/robin-standings.html). Change the settings and the HTML of a view, and see it follow. They run the latest code of this repository.
+**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html), [cross table](https://userforged.github.io/klados/demo/robin-crosstable.html), [standings](https://userforged.github.io/klados/demo/robin-standings.html). Change the HTML and the CSS of a view, and see it follow. They run the latest code of this repository.
 
 ## The idea
 
@@ -66,7 +66,7 @@ Any other look of a match in a bracket, its background, its border or its fonts,
 
 ## The demo pages
 
-One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html` and `demo/robin-standings.html`: its settings and its HTML, to try.
+One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html` and `demo/robin-standings.html`: its HTML and its CSS, to change and see.
 
 In a clone of this repository, with Node 26 or later:
 

@@ -939,6 +939,44 @@ test.describe('B7: the page around the view', () => {
     });
 });
 
+test.describe('B7: the sizes a site sets', () => {
+    test.use({ viewport: { width: 1600, height: 900 } });
+
+    const set = async (page: Page, property: string, value: string): Promise<void> => {
+        await page.locator(TAG).evaluate((host: HTMLElement, [property, value]) => host.style.setProperty(property, value), [property, value] as const);
+        await rest(page);
+    };
+
+    test('B7: the space between two rounds is the one the site sets', async ({ page }) => {
+        const space = async (): Promise<number> => {
+            const { matches } = await measure(page);
+            const [first, final] = ['1', '3'].map((name) => matches.find(({ id }) => id === name) as Box) as [Box, Box];
+            return final.left - first.right;
+        };
+        await open(page, write(rounds(4)));
+        expect(await space()).toBeGreaterThan(24);
+
+        await set(page, '--klados-column-gap', '2rem');
+
+        expect(await space()).toBeCloseTo(32, 0);
+    });
+
+    test('B7: each side has the height the site sets, with or without a line above', async ({ page }) => {
+        const sides = (): Promise<number[]> =>
+            page.locator('[data-match] > :not([data-place])').evaluateAll((all) => [...new Set(all.map((side) => side.getBoundingClientRect().height))]);
+        await open(page, write(rounds(4)));
+
+        await set(page, '--klados-player-height', '3.5rem');
+
+        expect(await sides()).toEqual([56]);
+
+        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('afterbegin', '<span data-place="above">Kame House</span>'));
+        await rest(page);
+
+        expect(await sides()).toEqual([56]);
+    });
+});
+
 /** Whole groups on screen, nothing cut, nothing on top of anything. */
 async function whole(page: Page, tag = TAG): Promise<Level> {
     const level = await look(page, tag);

@@ -49,6 +49,73 @@ header :is(a, button) {
 header :is(a, button):hover {
     text-decoration: underline;
 }
+.scheme {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+    padding-block: 0.75rem;
+    cursor: pointer;
+}
+/* Wide enough for the bold: nothing moves when it changes side. */
+.scheme span {
+    inline-size: 2.75em;
+    font-size: 0.875rem;
+}
+.scheme span:first-child {
+    text-align: end;
+}
+.scheme:has(:checked) span:first-child,
+.scheme:not(:has(:checked)) span:last-child {
+    color: color-mix(in srgb, var(--ink) 65%, var(--soft));
+}
+.scheme:has(:checked) span:last-child,
+.scheme:not(:has(:checked)) span:first-child {
+    font-weight: 700;
+}
+.scheme input {
+    appearance: none;
+    inline-size: 2.75rem;
+    block-size: 1.5rem;
+    margin: 0;
+    padding: 0.125rem;
+    border-radius: 1rem;
+    background: var(--field);
+    cursor: inherit;
+}
+.scheme input::before {
+    content: "";
+    display: block;
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    border-radius: 50%;
+    background: Canvas;
+}
+.scheme input:checked {
+    background: var(--accent);
+}
+.scheme input:checked::before {
+    translate: 1.25rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .scheme input::before {
+        transition: translate 0.2s;
+    }
+}
+@media (forced-colors: active) {
+    .scheme input {
+        appearance: auto;
+    }
+    .scheme input::before {
+        content: none;
+    }
+}
+@media (width < 40rem) {
+    nav {
+        order: 1;
+        inline-size: 100%;
+    }
+}
 nav button::after {
     content: " ▾" / "";
 }
@@ -87,16 +154,7 @@ h1 {
     font-size: 1.75rem;
     line-height: 1.2;
 }
-h2 {
-    margin: 0;
-    font-size: 1.125rem;
-}
-code,
-textarea {
-    font-family: ui-monospace, monospace;
-    font-size: 0.875rem;
-}
-:is(a, input, select, button, textarea, summary):focus-visible {
+:is(a, button, summary, .scheme input):focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
 }
@@ -111,66 +169,19 @@ textarea {
     font-weight: 600;
     cursor: pointer;
 }
-.panel form summary {
-    padding: 0.5rem 0;
-}
 .panel form {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
-    gap: 1.5rem 3rem;
-    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
+    gap: 1rem;
     padding: 0.5rem 1rem 1rem;
 }
-.panel fieldset,
-.panel form details[open]::details-content {
-    display: grid;
+.buttons {
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    border: 0;
-}
-.panel legend {
-    margin-block-end: 0.5rem;
-    padding: 0;
-    font-weight: 600;
-}
-.panel label {
-    display: grid;
-    grid-template-columns: 1fr 9rem;
-    align-items: center;
-    gap: 0 1rem;
-}
-.panel p {
-    margin: 0;
-    font-size: 0.875rem;
-    opacity: 0.75;
-}
-.panel small {
-    display: block;
-    opacity: 0.75;
-}
-.panel :is(input, select) {
-    inline-size: 100%;
-    min-block-size: 2.25rem;
-    padding: 0.25rem 0.5rem;
-    border: 1px solid var(--field);
-    border-radius: 4px;
-    font: inherit;
-    color: inherit;
-    background: Canvas;
-}
-.panel input[type="color"] {
-    padding: 0.125rem;
-}
-.panel ::placeholder {
-    color: inherit;
-    opacity: 0.75;
-}
-.panel input:out-of-range {
-    outline: 2px solid light-dark(#b42318, #ff8a80);
+    grid-column: 1 / -1;
 }
 .panel button {
-    justify-self: start;
     padding: 0.5rem 1rem;
     border: 1px solid var(--rule);
     border-radius: 4px;
@@ -179,21 +190,68 @@ textarea {
     background: Canvas;
     cursor: pointer;
 }
-
-.source {
+.code {
     display: grid;
     gap: 0.5rem;
 }
-.source textarea {
-    inline-size: 100%;
-    block-size: 28rem;
-    padding: 1rem;
+.code label {
+    font-weight: 600;
+}
+.editor {
+    display: grid;
+    grid-template-rows: minmax(max-content, 1fr);
+    block-size: 24rem;
+    overflow: auto;
+    resize: vertical;
     border: 1px solid var(--field);
     border-radius: 8px;
-    line-height: 1.5;
-    color: inherit;
-    background: var(--soft);
-    resize: vertical;
+    color: light-dark(#29242a, #f8f8f2);
+    background: light-dark(#ffffff, #272822);
+}
+.editor:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.editor > * {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: 1rem;
+    border: 0;
+    font:
+        0.8125rem / 1.5 ui-monospace,
+        monospace;
+    white-space: pre;
+    tab-size: 4;
+}
+.editor > pre {
+    min-inline-size: max-content;
+}
+.editor > textarea {
+    overflow: hidden;
+    resize: none;
+    outline: none;
+    color: transparent;
+    caret-color: light-dark(#29242a, #f8f8f2);
+    background: none;
+}
+/* Monokai, its light palette a little darker so that each colour reads on its background. */
+::highlight(tag) {
+    color: light-dark(#dd2f63, #fa4e8c);
+}
+::highlight(attribute) {
+    color: light-dark(#21865a, #a6e22e);
+}
+::highlight(string) {
+    color: light-dark(#ab6608, #e6db74);
+}
+::highlight(property) {
+    color: light-dark(#1a819b, #66d9ef);
+}
+::highlight(number) {
+    color: light-dark(#7058be, #ae81ff);
+}
+::highlight(comment) {
+    color: light-dark(#7c7576, #95917b);
 }
 
 /* What this page brings to the matches. */

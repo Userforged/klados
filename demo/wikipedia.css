@@ -1,0 +1,46 @@
+/* The look of Wikipedia's brackets: the same HTML, another CSS. */
+body {
+    background: light-dark(#fff, #101418);
+}
+
+klados-single-classic,
+klados-double-classic {
+    color: light-dark(#202122, #eaecf0);
+    background: light-dark(#fff, #101418);
+    --klados-font: Arial, "Liberation Sans", sans-serif;
+    --klados-player-height: 24px;
+    --klados-match-width: 220px;
+    --klados-match-gap: 15px;
+    --klados-column-gap: 12px;
+    --klados-title-gap: 23px;
+    --klados-section-gap: 24px;
+    --klados-line-color: light-dark(#202122, #eaecf0);
+    --klados-line-width: 2px;
+    --klados-box-line: light-dark(#a2a9b1, #72777d);
+    --klados-box-fill: light-dark(#f8f9fa, #202122);
+}
+
+/* The rest is your HTML: any rule of yours reaches it. */
+[data-round] h3 {
+    border: 1px solid light-dark(#a2a9b1, #72777d);
+    font-size: 14.4px;
+    font-weight: normal;
+    line-height: 23px;
+    background: light-dark(#eaecf0, #27292d);
+}
+[data-match] {
+    border-radius: 0;
+    font-size: 14.4px;
+    background: light-dark(#f8f9fa, #202122);
+}
+[data-match] p {
+    color: light-dark(#36c, #88a3e8);
+}
+[data-match] [data-place="left"] {
+    background: none;
+}
+[data-match] [data-place="right"] {
+    border-left: 1px solid light-dark(#a2a9b1, #72777d);
+    color: light-dark(#202122, #eaecf0);
+    background: none;
+}
