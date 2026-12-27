@@ -5,8 +5,6 @@ import { type Arrangement, arrange, between, height, type Ink, line, type Piece,
 import { rounds } from './brackets.js';
 
 const RADIAN = Math.PI / 180;
-/** The height of the buttons above the circle. */
-const BAR = 52;
 const SIZES: readonly [width: number, size: number][] = [
     [300, 300],
     [390, 390],
@@ -76,7 +74,7 @@ const irregulars = (count: number): Match[][] => {
     return Array.from({ length: count }, () => irregular(random));
 };
 
-const sceneOf = (width: number, size: number, centre?: Match, shown = Infinity): Scene => ({ centre, rounds: shown, width, height: BAR + size, size, scores: Infinity });
+const sceneOf = (width: number, size: number, centre?: Match, shown = Infinity): Scene => ({ centre, rounds: shown, width, height: size, size, scores: Infinity });
 
 /** Each match as centre, the whole circle included, with each number of rounds. */
 function* scenes(matches: Match[], width: number, size: number, inkOf: (player: number) => Ink): Generator<{ scene: Scene; laid: Arrangement; around: Wheel; name: string }> {
@@ -130,7 +128,7 @@ function geometry(matches: Match[], width: number, size: number): string[] {
                 if (b.inner >= a.outer - 1e-6) break;
                 if (a.from < b.from + b.span - 1e-6 && b.from < a.from + a.span - 1e-6) fault('two matches over each other on a ring');
             }
-            if (a.x !== width / 2 || a.y !== BAR + size / 2 || a.outer > size / 2 + 1e-6) fault('a match leaves the circle');
+            if (a.x !== width / 2 || a.y !== size / 2 || a.outer > size / 2 + 1e-6) fault('a match leaves the circle');
             for (const player of [0, 1]) {
                 if (!points(slice(a, player)).every(([x, y]) => held(a, player, x, y))) fault('a slice leaves its half of the match');
             }
@@ -146,9 +144,9 @@ function geometry(matches: Match[], width: number, size: number): string[] {
         }
         if (scene.centre === undefined && laid.shown === laid.depth) {
             const places = around.apart.map((one) => laid.pieces.get(one) as Piece);
-            const low = BAR + height(size, width, places.length);
+            const low = height(size, width, places.length);
             for (const [index, { x, y, outer }] of places.entries()) {
-                if (Math.hypot(x - width / 2, y - BAR - size / 2) < size / 2 - 1 + outer - 0.5) fault('a match for places touches the circle');
+                if (Math.hypot(x - width / 2, y - size / 2) < size / 2 - 1 + outer - 0.5) fault('a match for places touches the circle');
                 if (places.slice(index + 1).some((other) => Math.hypot(x - other.x, y - other.y) < outer + other.outer - 0.5)) fault('two matches for places touch');
                 if (x - outer < -0.5 || x + outer > width + 0.5 || y + outer > low + 0.5) fault('a match for places leaves the view');
             }

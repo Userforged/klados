@@ -38,8 +38,12 @@ form.addEventListener('input', ({ target }) => {
 for (const button of form.querySelectorAll('[data-css]')) {
     button.addEventListener('click', async () => {
         css.value = await (await fetch(button.dataset.css, { cache: 'no-cache' })).text();
+        const { attribute } = button.dataset;
+        // From the comment, where it waits, into the tag.
+        if (attribute && !tag.hasAttribute(attribute)) html.value = html.value.replace(`    ${attribute}\n`, '').replace('\n>', `\n  ${attribute}\n>`);
         colour([html, css]);
         dress();
+        draw();
     });
 }
 form.addEventListener('submit', (event) => event.preventDefault());

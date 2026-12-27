@@ -1,15 +1,16 @@
 import { calm } from '../accessibility/calm.ts';
 import { reach } from '../accessibility/reach.ts';
+import type { Zoom } from '../components/buttons.ts';
 import { Base, define } from '../element.ts';
 import { type Match, READ, type Round, read } from '../reading/page.ts';
 import { Watch } from '../reading/watch.ts';
-import { Drawing, type Way, WRITTEN } from './circle/drawing.ts';
+import { Drawing, WRITTEN } from './circle/drawing.ts';
 import { type Arrangement, arrange, between, type Piece, type Scene, unwind, type Wheel, wheel } from './circle/wheel.ts';
 
 /** How long a movement takes, in milliseconds. */
 const TIME = 600;
 
-const SETTINGS = ['data-winner', 'score-rounds', 'label-in', 'label-out'];
+const SETTINGS = ['data-winner', 'score-rounds', 'hide-zoom-buttons', 'hide-controls', 'label-in', 'label-out'];
 
 const NOTHING: Arrangement = { pieces: new Map(), shown: 0, depth: 0, scores: false };
 
@@ -48,14 +49,19 @@ export class KladosSingleCircle extends Base {
         this.#laid = NOTHING;
     }
 
-    /** One round less, or one more; with none left around this centre, the next match takes its place. */
-    go(way: Way): void {
+    /**
+     * One round less, or one more; with none left around this centre, the next match takes its place.
+     * `max` leaves one round, `min` shows the whole bracket.
+     */
+    zoom(way: Zoom): void {
         const { shown, depth } = this.#laid;
+        const can = this.#can;
         const centre = this.#named(this.#centre);
-        if (way === 'in' && shown > 1) this.#rounds = shown - 1;
-        else if (way === 'out' && shown < depth) this.#rounds = shown + 1;
-        else if (way === 'out' && centre) {
-            this.#centre = this.#after(centre);
+        if (can.in && way === 'in') this.#rounds = shown - 1;
+        else if (can.in && way === 'max') this.#rounds = 1;
+        else if (can.out && way === 'out' && shown < depth) this.#rounds = shown + 1;
+        else if (can.out && (way === 'out' || way === 'min')) {
+            this.#centre = way === 'out' && centre ? this.#after(centre) : undefined;
             this.#rounds = Infinity;
         } else return;
         this.#draw();
@@ -68,6 +74,12 @@ export class KladosSingleCircle extends Base {
     forward(match: string, place = 1): void {
         const from = this.#named(match);
         if (from) this.#visit(place === 1 ? from.next : this.#matches.find(({ sides }) => sides.some((side) => side.lost && side.from === from)));
+    }
+
+    /** Whether the zoom leads somewhere, each way. */
+    get #can(): Readonly<Record<'in' | 'out', boolean>> {
+        const { shown, depth } = this.#laid;
+        return { in: shown > 1, out: shown < depth || this.#named(this.#centre) !== undefined };
     }
 
     get #matches(): Match[] {
@@ -99,14 +111,18 @@ export class KladosSingleCircle extends Base {
         const drawing = new Drawing(this);
         this.#drawing = drawing;
         this.#internals.role = 'region';
-        for (const button of drawing.buttons) button.addEventListener('click', () => this.go(button.dataset.go as Way));
-        drawing.bar.addEventListener('keydown', (event) => {
+        for (const button of drawing.buttons) button.addEventListener('click', () => this.zoom(button.dataset.zoom as Zoom));
+        const steer = (event: KeyboardEvent): void => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // the browser's own shortcuts, such as the page before
             const to = this.#toward(event.key);
             if (!to) return;
             event.preventDefault();
             this.#visit(to);
-        });
+        };
+        drawing.bar.addEventListener('keydown', steer);
+        drawing.room.addEventListener('keydown', steer);
+        // No size tells that the site moved the bar to the other end.
+        new IntersectionObserver(() => drawing.align(), { root: drawing.bar.parentElement, rootMargin: '0px 0px -50%' }).observe(drawing.bar);
 
         const over = (event: PointerEvent): void => {
             const match = drawing.at(event);
@@ -173,6 +189,7 @@ export class KladosSingleCircle extends Base {
         } else if (this.clientWidth) {
             for (const state of ['drawn', 'single-circle']) this.#internals.states.add(state);
             const before = new Map([...this.#drawing.now].map(([{ element }, piece]) => [element.dataset.match, piece]));
+            this.#drawing.offer();
             this.#wheel = wheel(matches);
             const centre = matches.find(({ element }) => element.dataset.match === this.#centre);
             if (!centre || !this.#wheel.seats.has(centre)) this.#centre = undefined;
@@ -189,7 +206,7 @@ export class KladosSingleCircle extends Base {
             if (still) this.#drawing.show(this.#laid.pieces, this.#laid.pieces, this.#laid.pieces);
             else this.#move(new Map(matches.map((match) => [match, before.get(match.element.dataset.match) as Piece])));
         }
-        this.#watch.follow(new Set([this]), [...READ, ...SETTINGS]);
+        this.#watch.follow(new Set([this, this.#drawing.room]), [...READ, ...SETTINGS]);
     }
 
     #scene(): Scene {
@@ -203,11 +220,11 @@ export class KladosSingleCircle extends Base {
     }
 
     #dress(rounds: readonly Round[]): void {
-        const { shown, depth, scores } = this.#laid;
+        const { scores } = this.#laid;
         const { last } = this.#wheel;
         const centre = this.#named(this.#centre) ?? (last.length === 1 ? last[0] : undefined);
         this.#internals.states[scores ? 'delete' : 'add']('far');
-        this.#drawing.dress(rounds, centre, { in: shown > 1, out: shown < depth || this.#centre !== undefined });
+        this.#drawing.dress(rounds, centre, this.#can);
     }
 
     #move(from: ReadonlyMap<Match, Piece>): void {

@@ -143,7 +143,7 @@ export const css: string = `
 }
 
 :host(:not(:state(drawn))) :has(slot) { all: unset; display: block }
-:host(:not(:state(drawn))) :not(:has(slot), slot) { display: none }
+:host(:not(:state(drawn))) :not(:has(slot), slot) { display: none !important }
 `;
 
 const shadow = `

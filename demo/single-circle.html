@@ -50,6 +50,8 @@
   aria-label="2026 World Cup, knockout stage"
 >
   <!-- Left out, these attributes keep their default.
+    hide-zoom-buttons
+    hide-controls
     score-rounds="3", no limit by default
     label-in="Fewer rounds"
     label-out="More rounds"
@@ -241,6 +243,11 @@ klados-single-circle {
 }
 [data-match] [data-place="right"] {
   font-weight: 600;
+}
+/* The buttons are Klados' own: `::part()` reaches them. */
+klados-single-circle::part(button) {
+  border-radius: 10px;
+  color: inherit;
 }
 </textarea>
                 </div>

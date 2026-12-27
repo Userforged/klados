@@ -15,9 +15,9 @@ Tournament brackets and round robins as web components. You write the matches in
 - **Your ranking.** You give the places and the figures of a round robin; Klados shows them and computes none.
 - **Readable without JavaScript.** The page then shows the matches as a list, round by round, and the players of a round robin as another.
 - **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures.
-- **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
+- **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through four methods, beside those of the view or in their place.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 20 kB in all, gzipped, for a bracket, under 11 kB for the circle, under 6 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 21 kB in all, gzipped, for a bracket, under 11 kB for the circle, under 6 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
@@ -63,6 +63,15 @@ klados-single-classic {
 ```
 
 Any other look of a match in a bracket, its background, its border or its fonts, is ordinary CSS on your own elements.
+
+The buttons and the arrows of a bracket are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
+
+```css
+klados-single-classic::part(button) {
+  border-radius: 0;
+  background: gold;
+}
+```
 
 ## The demo pages
 

@@ -49,8 +49,13 @@
 <klados-double-classic
   aria-label="Evo 2014, Ultra Street Fighter IV, top 32"
   min-zoom="0.1"
+  max-zoom="3"
 >
   <!-- Left out, these attributes keep their default.
+    hide-zoom-buttons
+    hide-move-buttons
+    hide-arrows
+    hide-controls
     label-losers="Losers"
     label-winners="Winners"
     label-in="Zoom in"
@@ -371,14 +376,18 @@ klados-double-classic {
 [data-round] h3 {
   font-style: normal;
 }
+/* The buttons are Klados' own: `::part()` reaches them. */
+klados-double-classic::part(button) {
+  color: inherit;
+}
 </textarea>
                 </div>
             </div>
             <div class="buttons">
                 <button type="reset">Back to the defaults</button>
-                <button type="button" data-css="wikipedia.css">Theme: Wikipedia</button>
-                <button type="button" data-css="liquipedia.css">Theme: Liquipedia</button>
-                <button type="button" data-css="jquery-bracket.css">Theme: jQuery Bracket</button>
+                <button type="button" data-css="wikipedia.css" data-attribute="hide-controls">Theme: Wikipedia</button>
+                <button type="button" data-css="liquipedia.css" data-attribute="hide-controls">Theme: Liquipedia</button>
+                <button type="button" data-css="jquery-bracket.css" data-attribute="hide-controls">Theme: jQuery Bracket</button>
             </div>
         </form>
     </details>
