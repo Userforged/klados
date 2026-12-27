@@ -1,4 +1,5 @@
 import { colour } from './colour.js';
+import './scheme.js';
 
 const tag = document.querySelector('[data-demo]');
 const form = document.querySelector('.panel form');

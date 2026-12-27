@@ -80,7 +80,7 @@ src/table/page.css         on the page's elements: what the table shows leaves t
 src/<format>/<view>.ts     one view: its rows or its cells, its look, its answers to the engine or to `KladosTable`, its registration
 src/<format>/<view>/       the parts of a view too long for one file: they ship inside it, never as scripts of their own
 src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css"; the standings add the match box and the grid of their matches
-demo/<format>-<view>.html  a view to try: its HTML, its CSS; playground.js, colour.js and page.css serve them all
+demo/<format>-<view>.html  a view to try: its HTML, its CSS; playground.js, colour.js, scheme.js and page.css serve them all
 test/*.test.ts             geometry, cells and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
 test/brackets.js           writes brackets of any size for the tests
@@ -194,6 +194,7 @@ Known limits:
 - Each page writes its own HTML and CSS, in two text fields: only the attributes and the properties that change this view, at their default. One added, removed or given another default in the contract changes them too. What has no fixed default stands in a comment: the attributes below the tag, since HTML knows no comment inside one.
 - The CSS ends with a few rules on the page's own HTML: they show what needs no property.
 - A button with `data-css` puts a stylesheet of `demo/` in the CSS field: the same HTML takes the look of a site or a library that visitors know, in light and in dark. One file per site for the brackets, `wikipedia.css`, another for the tables, `wikipedia-robin.css`. A button only where the original has that format: jQuery Bracket has no round robin. Such a file is written here: colours and sizes are read on the original, never recalled; no image, no font, no code is taken.
+- `scheme.js` is the switch between light and dark, in the header of every page: the device's choice until the visitor makes one, kept from page to page.
 - `playground.js` knows no setting: it copies the tag, its attributes and its content, and the CSS. `colour.js` colours both texts, with patterns rather than a parser: a rare writing may take the wrong colour.
 - Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
