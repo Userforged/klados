@@ -76,7 +76,7 @@ const inScene = (page: Page): Promise<number[]> =>
     });
 
 async function go(page: Page, way: string): Promise<void> {
-    await page.locator(TAG).evaluate((host, way) => (host as HTMLElement & { go(way: string): void }).go(way), way);
+    await page.locator(TAG).evaluate((host, way) => (host as HTMLElement & { zoom(way: string): void }).zoom(way), way);
     await still(page);
 }
 
@@ -87,7 +87,7 @@ async function press(page: Page, id: number): Promise<void> {
     await still(page);
 }
 
-const disabled = (page: Page): Promise<(string | null)[]> => Promise.all(['out', 'in'].map((way) => page.locator(`${TAG} [data-go="${way}"]`).getAttribute('aria-disabled')));
+const disabled = (page: Page): Promise<(string | null)[]> => Promise.all(['out', 'in'].map((way) => page.locator(`${TAG} [data-zoom="${way}"]`).getAttribute('aria-disabled')));
 
 const whole = (matches: number): number[] => Array.from({ length: matches }, (_, i) => i + 1);
 
@@ -97,7 +97,7 @@ test.describe('C1: the rounds of the circle', () => {
         expect(await inScene(page)).toEqual(whole(7));
         expect(await disabled(page)).toEqual(['true', 'false']);
 
-        await page.locator(`${TAG} [data-go="in"]`).click();
+        await page.locator(`${TAG} [data-zoom="in"]`).click();
         await still(page);
         expect(await inScene(page)).toEqual([5, 6, 7]);
         expect(await disabled(page)).toEqual(['false', 'false']);
@@ -108,7 +108,7 @@ test.describe('C1: the rounds of the circle', () => {
 
         await go(page, 'out');
         expect(await inScene(page)).toEqual([5, 6, 7]);
-        await page.locator(`${TAG} [data-go="out"]`).click();
+        await page.locator(`${TAG} [data-zoom="out"]`).click();
         await still(page);
         expect(await inScene(page)).toEqual(whole(7));
     });
@@ -171,7 +171,7 @@ test.describe('C2: the match in the middle', () => {
             return inScene(page);
         };
         await show(page, circle(rounds(16)));
-        await page.locator(`${TAG} [data-go="in"]`).focus();
+        await page.locator(`${TAG} [data-zoom="in"]`).focus();
         expect(await key('ArrowRight'), 'nothing after the final').toEqual(whole(15));
         expect(await key('ArrowDown')).toEqual([5, 6, 7, 8, 11, 12, 14]);
         expect(await key('ArrowUp')).toEqual([5, 6, 11]);
@@ -180,7 +180,7 @@ test.describe('C2: the match in the middle', () => {
         expect(await key('ArrowRight')).toEqual(whole(15));
 
         await show(page, circle(rounds(16).slice(0, 2)));
-        await page.locator(`${TAG} [data-go="in"]`).focus();
+        await page.locator(`${TAG} [data-zoom="in"]`).focus();
         expect(await key('ArrowRight'), 'without a final, round the last matches').toEqual([3, 4, 10]);
         for (const _ of [11, 12]) await key('ArrowRight');
         expect(await key('ArrowRight')).toEqual([1, 2, 9]);
@@ -454,12 +454,12 @@ test('C8: the search and the Tab key bring a match in sight, at once for whoever
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const links = circle(rounds(16), 'label-in="Closer"').replace(/<li data-match="(\d+)">(.*?)<\/li>/g, '<li><a data-match="$1" href="#page-$1">$2</a></li>');
     await show(page, links);
-    await expect(page.locator(`${TAG} [data-go="in"]`)).toHaveAccessibleName('Closer');
+    await expect(page.locator(`${TAG} [data-zoom="in"]`)).toHaveAccessibleName('Closer');
     const hidden = (): Promise<number> => page.locator(`${TAG} [data-match][hidden]`).count();
 
     // In the same task: nothing moves.
     const after = await page.locator(TAG).evaluate((host) => {
-        (host as HTMLElement & { go(way: string): void }).go('in');
+        (host as HTMLElement & { zoom(way: string): void }).zoom('in');
         return host.querySelectorAll('[data-match][hidden]').length;
     });
     expect(after).toBe(8);
@@ -542,21 +542,21 @@ test('C7: a movement cut short by another keeps every line between two slices', 
     await show(page, circle(data));
 
     const { frames, lines, off } = await page.locator(TAG).evaluate(async (host) => {
-        const tag = host as HTMLElement & { go(way: string): void; back(match: string, player: number): void };
+        const tag = host as HTMLElement & { zoom(way: string): void; back(match: string, player: number): void };
         const root = host.shadowRoot as ShadowRoot;
         const svg = root.querySelector('svg') as SVGSVGElement;
         const slices = [...root.querySelectorAll<SVGPathElement>('.lost, .won')];
         for (const path of slices) Object.assign(path.style, { stroke: 'transparent', strokeWidth: '3px' });
         const seen = { frames: 0, lines: 0, off: [] as string[] };
         const moves = [
-            () => tag.go('in'),
+            () => tag.zoom('in'),
             () => tag.back('15', 1),
             () => tag.back('15', 2),
-            () => tag.go('out'),
+            () => tag.zoom('out'),
             () => tag.back('13', 2),
-            () => tag.go('in'),
-            () => tag.go('out'),
-            () => tag.go('out'),
+            () => tag.zoom('in'),
+            () => tag.zoom('out'),
+            () => tag.zoom('out'),
         ];
         const { width, height } = svg.getBoundingClientRect();
         for (const [turn, move] of moves.entries()) {

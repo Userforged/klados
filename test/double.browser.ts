@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { double, list, play, rounds, write } from './brackets.js';
-import { arrow, type Box, DOUBLE, draw, inside, joins, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat, serve } from './page.ts';
+import { arrow, type Box, DOUBLE, draw, inside, joins, kind, listen, look, measure, middle, near, off, open, overlaps, press, rest, SINGLE, seat, serve } from './page.ts';
 
 type Data = ReturnType<typeof double>;
 
@@ -9,7 +9,9 @@ const start = (page: Page, data: Data, attributes = ''): Promise<void> => open(p
 const onScreen = async (page: Page): Promise<string[]> => (await look(page, DOUBLE)).on.sort();
 
 async function go(page: Page, way: string): Promise<void> {
-    await page.locator(DOUBLE).evaluate((host, way) => (host as unknown as { go(way: string): void }).go(way), way);
+    await page
+        .locator(DOUBLE)
+        .evaluate((host, [method, way]) => (host as unknown as Record<string, (way: string) => void>)[method as string]?.(way as string), [kind(way), way] as const);
     await rest(page, DOUBLE);
 }
 
@@ -91,7 +93,7 @@ interface Sight {
 function walk(page: Page, way?: 'down' | 'up'): Promise<Sight[]> {
     return page.evaluate(
         async ([tag, way]) => {
-            const host = document.querySelector(tag as string) as HTMLElement & { go(way: string): void };
+            const host = document.querySelector(tag as string) as HTMLElement & { move(way: string): void };
             const root = host.shadowRoot as ShadowRoot;
             const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
             const side = (element: Element): string => element.closest<HTMLElement>('[data-round]')?.dataset.section ?? 'winners';
@@ -136,13 +138,13 @@ function walk(page: Page, way?: 'down' | 'up'): Promise<Sight[]> {
                 };
             };
             const seen = [see()];
-            const button = way && root.querySelector(`[data-go="${way}"]`);
+            const button = way && root.querySelector(`[data-move="${way}"]`);
             while (button && button.getAttribute('aria-disabled') !== 'true' && seen.length < 100) {
                 const rested = new Promise((done) => {
                     root.querySelector('.down')?.addEventListener('scrollend', done, { once: true });
                     setTimeout(done, 250); // longer than the view waits for a scroll that says nothing
                 });
-                host.go(way as string);
+                host.move(way as string);
                 await rested;
                 await frames();
                 seen.push(see());
@@ -513,7 +515,7 @@ test.describe('B19: the page changed on the way to the other side', () => {
                     const root = host.shadowRoot as ShadowRoot;
                     const down = root.querySelector('.down') as Element;
                     const from = down.scrollTop;
-                    (root.querySelector('[data-go="side"]') as HTMLElement).click();
+                    (root.querySelector('[data-move="side"]') as HTMLElement).click();
                     for (let frames = 0; frames < 120 && down.scrollTop < from + 400; frames++) await new Promise((done) => requestAnimationFrame(done));
                     const reached = down.scrollTop - from;
                     if (html) host.innerHTML = html;
@@ -628,7 +630,7 @@ test.describe('B13: the words on the side button', () => {
         const label = (key: string, turn: string): string => `${turn} <img src=x onerror="window.ran=1"><b>${key}</b> &amp;`;
         const escaped = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;');
         await start(page, double(16), ['winners', 'losers'].map((key) => `label-${key}="${escaped(label(key, 'first'))}"`).join(' '));
-        const button = page.locator(`${DOUBLE} [data-go="side"]`);
+        const button = page.locator(`${DOUBLE} [data-move="side"]`);
         const shows = (key: string, turn: string): Promise<void> => expect(button).toHaveText(label(key, turn), { useInnerText: true });
 
         await shows('losers', 'first');

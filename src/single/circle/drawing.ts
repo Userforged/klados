@@ -60,7 +60,7 @@ const html = `
     <div class="room"></div>
     <svg aria-hidden="true"><g class="lines"></g><path class="lost"/><path class="won"/><path class="over"/><path class="focus"/></svg>
     <slot></slot>
-    <div class="bar"><button data-go="out" aria-label="More rounds">−</button><button data-go="in" aria-label="Fewer rounds">+</button></div>
+    <div class="bar"><button data-zoom="out" aria-label="More rounds">−</button><button data-zoom="in" aria-label="Fewer rounds">+</button></div>
 </div>
 `;
 
@@ -105,7 +105,7 @@ export class Drawing {
     }
 
     get buttons(): NodeListOf<HTMLElement> {
-        return this.#root.querySelectorAll<HTMLElement>('[data-go]');
+        return this.#root.querySelectorAll<HTMLElement>('[data-zoom]');
     }
 
     /** As wide as the tag, never taller than 85 % of the window, unless the page sets a height. */
@@ -178,7 +178,7 @@ export class Drawing {
     dress(rounds: readonly Round[], centre: Match | undefined, can: Readonly<Record<Way, boolean>>): void {
         for (const { title } of rounds) title?.style.setProperty('--_shown', title === centre?.round.title ? 'none' : 'inset(50%)');
         for (const button of this.buttons) {
-            const way = button.dataset.go as Way;
+            const way = button.dataset.zoom as Way;
             button.ariaDisabled = `${!can[way]}`;
             button.dataset.name ??= button.ariaLabel ?? '';
             button.ariaLabel = named(this.#host, way, button.dataset.name);

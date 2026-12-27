@@ -104,12 +104,18 @@ export class Levels {
     }
 
     /** The next level for whoever looks at this side: closer (-1) or further (1). One that shows nothing more of it than a closer one does is skipped. */
-    beside(way: number, section: string | undefined): Step | undefined {
-        const { level } = this;
-        if (way > 0) return this.#levels.slice(this.#levels.indexOf(level)).find((step) => !covers(level, step, section));
-        const largest = this.#largest(level, section);
+    beside(way: number, section: string | undefined, from: Step = this.level): Step | undefined {
+        if (way > 0) return this.#levels.slice(this.#levels.indexOf(from)).find((step) => !covers(from, step, section));
+        const largest = this.#largest(from, section);
         const closer = this.#largest(this.#levels[this.#levels.indexOf(largest) - 1] ?? largest, section);
-        return closer === level ? undefined : closer;
+        return closer === from ? undefined : closer;
+    }
+
+    /** Where repeated steps that way stop; none when there is not even one. */
+    end(way: number, section: string | undefined): Step | undefined {
+        let last: Step | undefined;
+        for (let step = this.beside(way, section); step; step = this.beside(way, section, step)) last = step;
+        return last;
     }
 
     /** The level that shows this side at its natural size, or the one that shows the same matches larger. */

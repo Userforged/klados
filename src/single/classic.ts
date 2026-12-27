@@ -98,8 +98,8 @@ const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></sv
 /** Small points that lead where a line or a group goes on, and the two buttons of the zoom. */
 const classic: Look = {
     farPress: 'aim',
-    above: `<div class="zoom"><button data-go="out" aria-label="Zoom out">−</button><button data-go="in" aria-label="Zoom in">+</button></div><button data-go="up" aria-label="Further up">${arrow}</button>`,
-    below: `<button data-go="down" aria-label="Further down">${arrow}</button>`,
+    above: `<div class="zoom"><button data-zoom="out" aria-label="Zoom out">−</button><button data-zoom="in" aria-label="Zoom in">+</button></div><button data-move="up" aria-label="Further up">${arrow}</button>`,
+    below: `<button data-move="down" aria-label="Further down">${arrow}</button>`,
     arrows: {
         back: `<button aria-label="Previous match, player">${arrow}</button>`,
         forward: `<button aria-label="Next match">${arrow}</button>`,
@@ -123,7 +123,7 @@ button:hover svg { fill: currentColor }
 .forward { margin-inline-end: -24px }
 .back svg { translate: 3px }
 .forward svg { translate: -3px; scale: -1 1 }
-[data-go=up], [data-go=down] {
+[data-move=up], [data-move=down] {
     flex: none;
     margin-inline: auto;
     inline-size: 56px;
@@ -132,7 +132,7 @@ button:hover svg { fill: currentColor }
     /* The keyboard stays on it until it leaves by itself. */
     &[aria-disabled=true]:not(:focus-visible) { visibility: hidden }
 }
-[data-go=down] svg { rotate: -90deg }`,
+[data-move=down] svg { rotate: -90deg }`,
 };
 
 /** Goes past the edge of the frame, which cuts it. */

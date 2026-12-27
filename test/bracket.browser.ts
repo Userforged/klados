@@ -3,12 +3,14 @@ import { list, rounds, write } from './brackets.js';
 import {
     arrow,
     type Box,
+    control,
     cut,
     type Drawn,
     dist,
     draw,
     inside,
     joins,
+    kind,
     type Level,
     listen,
     look,
@@ -996,10 +998,10 @@ async function through<T>(page: Page, way: string, seen: () => Promise<T>, tag =
     return all;
 }
 
-const call = (page: Page, method: 'go' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> =>
+const call = (page: Page, method: 'zoom' | 'move' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> =>
     page.locator(TAG).evaluate((host, [method, args]) => (host as unknown as Record<string, (...all: (string | number)[]) => void>)[method]?.(...args), [method, args] as const);
 
-async function move(page: Page, method: 'go' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> {
+async function move(page: Page, method: 'zoom' | 'move' | 'back' | 'forward', ...args: (string | number)[]): Promise<void> {
     await call(page, method, ...args);
     await rest(page);
 }
@@ -1214,7 +1216,7 @@ test.describe('B8: the steps of the zoom', () => {
     test('B8: on the last rounds, a wider window keeps the final', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await open(page, write(rounds(16)));
-        while (!(await look(page)).on.includes('15')) await move(page, 'go', 'right');
+        while (!(await look(page)).on.includes('15')) await move(page, 'move', 'right');
 
         for (const width of [500, 844]) {
             await page.setViewportSize({ width, height: 844 });
@@ -1266,7 +1268,7 @@ test.describe('B9: the frame', () => {
             all.push(await seen());
         }
         for (let round = 0; round < 5; round++) {
-            await page.locator(tag).evaluate((host) => (host as unknown as { go(way: string): void }).go('right'));
+            await page.locator(tag).evaluate((host) => (host as unknown as { move(way: string): void }).move('right'));
             await rest(page, tag);
             all.push(await seen());
         }
@@ -1313,8 +1315,8 @@ test.describe('B10: the moves', () => {
         await open(page, write(rounds(64)));
         const opening = await whole(page);
         const twice = async (way: string): Promise<void> => {
-            await call(page, 'go', way);
-            await move(page, 'go', way);
+            await call(page, kind(way), way);
+            await move(page, kind(way), way);
         };
 
         await twice('right');
@@ -1327,7 +1329,7 @@ test.describe('B10: the moves', () => {
         expect((await whole(page)).rounds).toBe(opening.rounds + 2);
 
         await open(page, write(rounds(64)));
-        await move(page, 'go', 'right');
+        await move(page, 'move', 'right');
         await twice('right');
         expect(await first(page), 'two to the right from the second round').toBe(4);
     });
@@ -1391,9 +1393,9 @@ test.describe('B10: the moves', () => {
         const still = await state();
 
         for (const [method, ...args] of [
-            ['go', 'left'],
-            ['go', 'up'],
-            ['go', 'side'],
+            ['move', 'left'],
+            ['move', 'up'],
+            ['move', 'side'],
             ['back', '1', 1],
             ['back', '31', 3],
             ['back', 'nowhere'],
@@ -1416,8 +1418,8 @@ test.describe('B10: the moves', () => {
         for (const way of ['in', 'out']) {
             await through(page, way, () => Promise.resolve());
             const furthest = await state();
-            await move(page, 'go', way);
-            expect(await state(), `go('${way}') at the end`).toEqual(furthest);
+            await move(page, kind(way), way);
+            expect(await state(), `${kind(way)}('${way}') at the end`).toEqual(furthest);
         }
     });
 });
@@ -1446,7 +1448,7 @@ const traces = (page: Page): Promise<unknown> =>
                 element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
                 at(element),
             ]),
-            shadow: [...root.querySelectorAll('.frame, .across, .down, .group, .board > svg > path, [data-go], .back, .forward')].map((element) => [
+            shadow: [...root.querySelectorAll('.frame, .across, .down, .group, .board > svg > path, [data-zoom], [data-move], .back, .forward')].map((element) => [
                 ...written(element),
                 element.getAttribute('d'),
                 element.getAttribute('aria-disabled'),
@@ -1465,7 +1467,7 @@ const interrupted: { name: string; moves: (page: Page, pause: Pause) => Promise<
         name: 'zooms that follow each other',
         moves: async (page, pause) => {
             for (const way of ['out', 'out', 'in']) {
-                await call(page, 'go', way);
+                await call(page, kind(way), way);
                 await pause();
             }
         },
@@ -1474,7 +1476,7 @@ const interrupted: { name: string; moves: (page: Page, pause: Pause) => Promise<
         name: 'rounds, a group and a zoom that follow each other',
         moves: async (page, pause) => {
             for (const way of ['right', 'right', 'left', 'down', 'out']) {
-                await call(page, 'go', way);
+                await call(page, kind(way), way);
                 await pause();
             }
         },
@@ -1505,9 +1507,9 @@ test.describe('B11: the movements', () => {
         /** Where the matches on screen stand just after a move, and once all is over. */
         const after = async (way: string): Promise<[string[], string[]]> => {
             const early = await page.locator(TAG).evaluate(
-                (host, way) =>
+                (host, [method, way]) =>
                     new Promise<string[]>((done) => {
-                        (host as unknown as { go(way: string): void }).go(way);
+                        (host as unknown as Record<string, (way: string) => void>)[method as string]?.(way as string);
                         setTimeout(
                             () =>
                                 done(
@@ -1518,7 +1520,7 @@ test.describe('B11: the movements', () => {
                             60,
                         );
                     }),
-                way,
+                [kind(way), way] as const,
             );
             await rest(page);
             const seen = (await look(page)).on;
@@ -1725,9 +1727,9 @@ test.describe('B13: the names of the buttons', () => {
     test('B13: a label holding markup is read as text, and its button follows a change', async ({ page }) => {
         const label = (key: string, turn: string): string => `${turn} <img src=x onerror="window.ran=1"><b>${key}</b> &amp;`;
         await open(page, write(rounds(32), keys.map((key) => `label-${key}="${escaped(label(key, 'first'))}"`).join(' ')));
-        await move(page, 'go', 'right');
+        await move(page, 'move', 'right');
         const named = async (turn: string): Promise<void> => {
-            for (const way of ['in', 'out', 'up', 'down']) await expect(page.locator(`${TAG} [data-go="${way}"]`)).toHaveAttribute('aria-label', label(way, turn));
+            for (const way of ['in', 'out', 'up', 'down']) await expect(page.locator(`${TAG} ${control(way)}`)).toHaveAttribute('aria-label', label(way, turn));
             await expect(page.locator(`${TAG} .forward`).first()).toHaveAttribute('aria-label', label('forward', turn));
             for (const player of [1, 2]) await expect(page.locator(`${TAG} .back`).nth(player - 1)).toHaveAttribute('aria-label', `${label('back', turn)} ${player}`);
             await expect(page.locator(`${TAG} img, ${TAG} b`)).toHaveCount(0);
@@ -1829,14 +1831,14 @@ test.describe('B15: corrections of the review', () => {
         expect((await whole(page)).rounds).toBe(2);
         expect(await overflows(), 'cut with two rounds on screen').toBe(true);
 
-        await move(page, 'go', 'in');
+        await move(page, 'zoom', 'in');
         expect((await whole(page)).rounds).toBe(1);
         expect(await overflows(), 'in full with one').toBe(false);
 
-        await move(page, 'go', 'right');
-        await move(page, 'go', 'right');
+        await move(page, 'move', 'right');
+        await move(page, 'move', 'right');
         expect((await whole(page)).on).toEqual(['7']);
-        await move(page, 'go', 'down');
+        await move(page, 'move', 'down');
         expect((await whole(page)).on).toEqual(['8']);
     });
 
@@ -1887,7 +1889,7 @@ test.describe('B15: corrections of the review', () => {
         const both = (one: string, other: string): Promise<void> =>
             page.locator(TAG).evaluate(
                 (host, ways) => {
-                    for (const way of ways) (host as unknown as { go(way: string): void }).go(way);
+                    for (const way of ways) (host as unknown as { move(way: string): void }).move(way);
                 },
                 [one, other],
             );
@@ -1899,9 +1901,9 @@ test.describe('B15: corrections of the review', () => {
         await rest(page);
         expect(await groupsDown(page)).toBeCloseTo(0, 1);
 
-        await call(page, 'go', 'right');
+        await call(page, 'move', 'right');
         await page.waitForTimeout(60);
-        await move(page, 'go', 'out');
+        await move(page, 'zoom', 'out');
         const after = await whole(page);
         expect(after.lowest).toBe(2);
         expect(after.rounds).toBe(opening.rounds + 1);
@@ -1909,7 +1911,7 @@ test.describe('B15: corrections of the review', () => {
 
     test('B15: the keyboard stays in the view down to the last group', async ({ page }) => {
         await open(page, write(rounds(32)));
-        await page.locator(`${TAG} [data-go="down"]`).focus();
+        await page.locator(`${TAG} [data-move="down"]`).focus();
 
         for (let times = 0; !(await off(page, 'down')); times++) {
             expect(times, 'comes to an end').toBeLessThan(20);

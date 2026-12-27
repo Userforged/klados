@@ -187,10 +187,15 @@ export async function look(page: Page, tag = SINGLE): Promise<Level> {
     };
 }
 
-export const off = async (page: Page, way: string, tag = SINGLE): Promise<boolean> => (await page.locator(`${tag} [data-go="${way}"]`).getAttribute('aria-disabled')) === 'true';
+/** The method a way belongs to. */
+export const kind = (way: string): 'zoom' | 'move' => (['in', 'out', 'min', 'max'].includes(way) ? 'zoom' : 'move');
+
+export const control = (way: string): string => `[data-${kind(way)}="${way}"]`;
+
+export const off = async (page: Page, way: string, tag = SINGLE): Promise<boolean> => (await page.locator(`${tag} ${control(way)}`).getAttribute('aria-disabled')) === 'true';
 
 export async function press(page: Page, way: string, tag = SINGLE): Promise<void> {
-    await page.locator(`${tag} [data-go="${way}"]`).click();
+    await page.locator(`${tag} ${control(way)}`).click();
     await rest(page, tag);
 }
 

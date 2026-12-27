@@ -3,7 +3,7 @@ import { reach } from '../accessibility/reach.ts';
 import { Camera } from '../animation/camera.ts';
 import type { Kind } from '../animation/motion.ts';
 import { type Arrow, Arrows, css as arrows } from '../components/arrows.ts';
-import { Buttons, css as buttons, type Go, type Way } from '../components/buttons.ts';
+import { Buttons, css as buttons, type Move, type Way, type Zoom } from '../components/buttons.ts';
 import { css as frame, marks, Parts, tall } from '../components/frame.ts';
 import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
@@ -82,8 +82,8 @@ export abstract class KladosBracket extends Base {
         this.#fitting = new Fitting(this.#parts, lay);
         this.#levels = new Levels(this.#parts, this.#fitting, lay);
         this.#buttons = new Buttons(this.#parts, this.look, {
-            go: (way) => this.go(way),
-            leadsNowhere: (way) => !this.lead(way),
+            zoom: { take: (way) => this.zoom(way), leadsNowhere: (way) => !this.#zooming(way) },
+            move: { take: (way) => this.move(way), leadsNowhere: (way) => !this.lead(way) },
         });
         this.#arrows = new Arrows(this.#parts, this.look.arrows, {
             shown: () => this.#arrowed(),
@@ -348,19 +348,28 @@ export abstract class KladosBracket extends Base {
         return new Set([...this.#placed].filter(({ hidden }) => !hidden));
     }
 
-    /** One step that way: a round nearer or further, the round or the group beside. Leading nowhere, it does nothing. */
-    go(way: Go): void {
+    /** A step closer or further, or straight to the last one that way. Leading nowhere, it does nothing. */
+    zoom(way: Zoom): void {
+        this.#zooming(way)?.();
+    }
+
+    /** One step that way: the round or the group beside. Leading nowhere, it does nothing. */
+    move(way: Move): void {
         this.lead(way)?.();
     }
 
-    /** The step that way, from where the view is going: asked twice in a row, it moves by two. None when it leads nowhere. */
-    protected lead(way: Go): (() => void) | undefined {
+    #zooming(way: Zoom): (() => void) | undefined {
         if (this.#screen === NOTHING) return;
-        const by = way === 'in' || way === 'left' || way === 'up' ? -1 : 1;
-        if (way === 'in' || way === 'out') {
-            const level = this.#levels.beside(by, this.#visitor.section);
-            return level && (() => this.#zoomTo(level));
-        }
+        const by = way === 'in' || way === 'max' ? -1 : 1;
+        const { section } = this.#visitor;
+        const level = way === 'in' || way === 'out' ? this.#levels.beside(by, section) : this.#levels.end(by, section);
+        return level && (() => this.#zoomTo(level));
+    }
+
+    /** The move that way, from where the view is going: asked twice in a row, it moves by two. None when it leads nowhere. */
+    protected lead(way: Move): (() => void) | undefined {
+        if (this.#screen === NOTHING) return;
+        const by = way === 'left' || way === 'up' ? -1 : 1;
         if (way === 'left' || way === 'right') return this.#rounds.hasMore(way) ? () => this.#rounds.turnTo(this.#screen.first + by) : undefined;
         if (way !== 'up' && way !== 'down') return;
         const stop = this.#groups.beside(by);

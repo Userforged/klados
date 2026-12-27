@@ -1,9 +1,10 @@
 import { calm } from '../accessibility/calm.ts';
 import { reach } from '../accessibility/reach.ts';
+import type { Zoom } from '../components/buttons.ts';
 import { Base, define } from '../element.ts';
 import { type Match, READ, type Round, read } from '../reading/page.ts';
 import { Watch } from '../reading/watch.ts';
-import { Drawing, type Way, WRITTEN } from './circle/drawing.ts';
+import { Drawing, WRITTEN } from './circle/drawing.ts';
 import { type Arrangement, arrange, between, type Piece, type Scene, unwind, type Wheel, wheel } from './circle/wheel.ts';
 
 /** How long a movement takes, in milliseconds. */
@@ -48,12 +49,19 @@ export class KladosSingleCircle extends Base {
         this.#laid = NOTHING;
     }
 
-    /** One round less, or one more; with none left around this centre, the next match takes its place. */
-    go(way: Way): void {
+    /**
+     * One round less, or one more; with none left around this centre, the next match takes its place.
+     * `max` leaves one round, `min` shows the whole bracket.
+     */
+    zoom(way: Zoom): void {
         const { shown, depth } = this.#laid;
         const centre = this.#named(this.#centre);
         if (way === 'in' && shown > 1) this.#rounds = shown - 1;
-        else if (way === 'out' && shown < depth) this.#rounds = shown + 1;
+        else if (way === 'max' && shown > 1) this.#rounds = 1;
+        else if (way === 'min' && (shown < depth || centre)) {
+            this.#centre = undefined;
+            this.#rounds = Infinity;
+        } else if (way === 'out' && shown < depth) this.#rounds = shown + 1;
         else if (way === 'out' && centre) {
             this.#centre = this.#after(centre);
             this.#rounds = Infinity;
@@ -99,7 +107,7 @@ export class KladosSingleCircle extends Base {
         const drawing = new Drawing(this);
         this.#drawing = drawing;
         this.#internals.role = 'region';
-        for (const button of drawing.buttons) button.addEventListener('click', () => this.go(button.dataset.go as Way));
+        for (const button of drawing.buttons) button.addEventListener('click', () => this.zoom(button.dataset.zoom as Zoom));
         drawing.bar.addEventListener('keydown', (event) => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return; // the browser's own shortcuts, such as the page before
             const to = this.#toward(event.key);
