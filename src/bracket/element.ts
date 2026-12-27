@@ -476,6 +476,6 @@ export abstract class KladosBracket extends Base {
         const { first, end } = this.#screen;
         const titles = rounds.filter(({ column }) => column >= first && column < end).flatMap(({ title }) => title ?? []);
         const shown = matches.map(({ element }) => element).filter(({ hidden }) => !hidden);
-        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), ['min-zoom', ...READ, ...labels(this.#buttons.words)]);
+        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), ['min-zoom', 'max-zoom', ...READ, ...labels(this.#buttons.words)]);
     }
 }

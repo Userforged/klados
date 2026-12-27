@@ -14,7 +14,7 @@ export interface Step extends Level, Fit {
 /** The smallest scale there is: below, the names and the lines of a match no longer have a pixel each. */
 const LEAST = 0.1;
 const NEAREST: Level = { count: 1, alone: true, far: false };
-/** Closer than at the opening, matches never grow beyond this. */
+/** Closer than at the opening, matches never grow beyond this, or beyond less when the page says so. */
 const LARGEST = 3;
 
 interface Laid {
@@ -92,7 +92,7 @@ export class Levels {
         const settings = [paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd].map((size) => Math.round(Number.parseFloat(size))); // Safari gives 31.99 for 32 once zoomed
         const dressed = Number.parseFloat(getComputedStyle((reading.matches[0] as Match).element).minInlineSize) > 0; // by the view's own stylesheet
         const links = reading.matches.map(({ column, sides }) => [column, ...sides.map(({ from, lost }) => from && `${lost} ${from.element.dataset.match}`)]); // a page may add them to matches already there
-        const reason = [this.#least, room, ...reading.sides, links, width, ...settings, dressed].join();
+        const reason = [this.#least, this.#most, room, ...reading.sides, links, width, ...settings, dressed].join();
         const again = reason !== this.#reason || host.clientHeight !== this.#tag;
         if (!again && !stale) return;
         const { places } = this.#lay(crop(reading, { ...NEAREST, count: reading.columns }, 0)); // all rounds, names in full
@@ -163,7 +163,11 @@ export class Levels {
             const step = this.#try(reading, rounds(count));
             if (step.scale > steps[0].scale) steps.unshift(step);
         }
-        if (!natural.alone) steps.unshift(this.#try(reading, NEAREST));
+        if (!natural.alone) {
+            const nearest = this.#try(reading, NEAREST);
+            // Under a lower `max-zoom`, a single match may be no larger than a few: it would only show less.
+            if (this.#most === LARGEST || nearest.scale > steps[0].scale) steps.unshift(nearest);
+        }
         this.#start = natural;
 
         // Past the last round of the first side, smaller matches would show nothing more of it.
@@ -203,6 +207,11 @@ export class Levels {
         return Math.min(1, Math.max(LEAST, asked));
     }
 
+    get #most(): number {
+        const asked = Number.parseFloat(this.#parts.host.getAttribute('max-zoom') ?? '');
+        return Number.isNaN(asked) ? LARGEST : Math.min(LARGEST, Math.max(1, asked));
+    }
+
     #try(reading: Reading, level: Level): Step {
         const key = [level.count, level.alone, level.far, this.#largestFor(level), this.#fitting.height].join();
         const known = this.#tried.get(key);
@@ -218,7 +227,7 @@ export class Levels {
 
     /** At its opening size and further back, a match keeps the size the site gave it at most; closer, it grows. */
     #largestFor({ count, alone }: Pick<Level, 'count' | 'alone'>): number {
-        return count < this.#natural.count || (alone && !this.#natural.alone) ? LARGEST : 1;
+        return count < this.#natural.count || (alone && !this.#natural.alone) ? this.#most : 1;
     }
 }
 
