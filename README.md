@@ -1,22 +1,23 @@
 # Klados
 
-Tournament brackets as web components. You write the matches in HTML; Klados places them and draws the lines between them.
+Tournament brackets and round robins as web components. You write the matches in HTML; Klados places them and draws the lines between them, or makes a table of them.
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** Three views work in this repository, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Nothing is on npm yet.
+> **Status: in development.** Five views work in this repository. Three draw a bracket, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Two show a round robin as a table: `<klados-robin-crosstable>`, who beat whom, and `<klados-robin-standings>`, the players from first to last. Nothing is on npm yet.
 
-**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html). Change the settings and the HTML of a bracket, and see it follow. They run the latest code of this repository.
+**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html), [cross table](https://userforged.github.io/klados/demo/robin-crosstable.html), [standings](https://userforged.github.io/klados/demo/robin-standings.html). Change the settings and the HTML of a view, and see it follow. They run the latest code of this repository.
 
 ## The idea
 
-- **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them.
-- **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing.
-- **Readable without JavaScript.** The page then shows the matches as a list, round by round.
-- **Readable on a phone.** The view opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next.
-- **Seen from afar or up close.** Two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
+- **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them. The tables of a round robin show copies of them, coloured by custom properties.
+- **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing. In a cross table, a match still to come shows as an open place.
+- **Your ranking.** You give the places and the figures of a round robin; Klados shows them and computes none.
+- **Readable without JavaScript.** The page then shows the matches as a list, round by round, and the players of a round robin as another.
+- **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures.
+- **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through three methods.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 20 kB in all, gzipped, for a bracket, under 11 kB for the circle, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 20 kB in all, gzipped, for a bracket, under 11 kB for the circle, under 6 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
@@ -47,11 +48,11 @@ Tournament brackets as web components. You write the matches in HTML; Klados pla
 </klados-single-classic>
 ```
 
-What each attribute means, the match for third place, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
+What each attribute means, the match for third place, the players of a round robin, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
 
 ## Styling
 
-Your matches are your elements: style them with your own CSS. The view has a few settings of its own, as custom properties:
+In a bracket, your matches are your elements: style them with your own CSS. Each view has a few settings of its own, as custom properties:
 
 ```css
 klados-single-classic {
@@ -65,7 +66,7 @@ Any other look of a match in a bracket, its background, its border or its fonts,
 
 ## The demo pages
 
-One page per view, `demo/single-classic.html`, `demo/double-classic.html` and `demo/single-circle.html`: its settings and its HTML, to try.
+One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html` and `demo/robin-standings.html`: its settings and its HTML, to try.
 
 In a clone of this repository, with Node 26 or later:
 

@@ -8,7 +8,7 @@ import { css as frame, marks, Parts, tall } from '../components/frame.ts';
 import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
 import type { Spot } from '../components/point.ts';
-import { Base } from '../element.ts';
+import { Base, styled } from '../element.ts';
 import { Fitting, READABLE, type Rest } from '../navigation/fit.ts';
 import { Gestures } from '../navigation/gestures.ts';
 import { Groups } from '../navigation/groups.ts';
@@ -17,7 +17,7 @@ import { Pinch } from '../navigation/pinch.ts';
 import { Rounds } from '../navigation/rounds.ts';
 import { crop, NOTHING, type Screen } from '../navigation/screen.ts';
 import { Visitor } from '../navigation/visitor.ts';
-import { type Match, type Reading, read } from '../reading/page.ts';
+import { type Match, READ, type Reading, read } from '../reading/page.ts';
 import { Watch } from '../reading/watch.ts';
 import type { Layout, Pen, Sector } from './layout.ts';
 import type { Look } from './look.ts';
@@ -467,12 +467,6 @@ export abstract class KladosBracket extends Base {
         const { first, end } = this.#screen;
         const titles = rounds.filter(({ column }) => column >= first && column < end).flatMap(({ title }) => title ?? []);
         const shown = matches.map(({ element }) => element).filter(({ hidden }) => !hidden);
-        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), labels(this.#buttons.words));
+        this.#watch.follow(new Set([this, this.#parts.probe, ...titles, ...shown]), ['min-zoom', ...READ, ...labels(this.#buttons.words)]);
     }
-}
-
-function styled(own: string): CSSStyleSheet {
-    const sheet = new CSSStyleSheet();
-    sheet.replaceSync(own);
-    return sheet;
 }

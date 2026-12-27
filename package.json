@@ -1,11 +1,14 @@
 {
     "name": "@userforged/klados",
     "version": "0.0.0",
-    "description": "Tournament brackets as web components: your HTML, placed and linked.",
+    "description": "Tournament brackets and round robins as web components, from your own HTML.",
     "keywords": [
         "tournament",
         "bracket",
         "single elimination",
+        "round robin",
+        "cross table",
+        "standings",
         "web component",
         "custom element"
     ],
@@ -30,7 +33,7 @@
         "access": "public"
     },
     "scripts": {
-        "build": "rm -rf dist && tsc && esbuild 'src/single/*.ts' 'src/double/*.ts' --bundle --format=esm --outdir=dist --outbase=src && node minify.js dist/single/*.js dist/double/*.js && esbuild 'src/single/*.css' 'src/double/*.css' --bundle --minify --outdir=dist --outbase=src",
+        "build": "rm -rf dist && tsc && esbuild 'src/single/*.ts' 'src/double/*.ts' 'src/robin/*.ts' --bundle --format=esm --outdir=dist --outbase=src && node minify.js dist/single/*.js dist/double/*.js dist/robin/*.js && esbuild 'src/single/*.css' 'src/double/*.css' 'src/robin/*.css' --bundle --minify --outdir=dist --outbase=src",
         "demo": "esbuild --servedir=. --serve=127.0.0.1:8000",
         "lint": "biome ci",
         "test": "node --test 'test/*.test.ts' && playwright test && publint"

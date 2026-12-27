@@ -133,7 +133,7 @@ const NAMES = [
 
 const seeds = (size) => (size === 1 ? [1] : seeds(size / 2).flatMap((seed) => [seed, size + 1 - seed]));
 
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+export const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const title = (index, count) => ['Final', 'Semi-finals', 'Quarter-finals'][count - index - 1] ?? `Round ${index + 1}`;
 

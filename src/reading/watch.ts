@@ -27,11 +27,11 @@ export class Watch {
         });
     }
 
-    /** What was written since the last call is taken as our own, and never calls back. */
-    follow(elements: Set<Element>, own: readonly string[]): void {
+    /** What was written since the last call is taken as our own, and never calls back. Without `attributes`, a change of any of them does. */
+    follow(elements: Set<Element>, attributes?: readonly string[]): void {
         this.#content.takeRecords();
-        const attributeFilter = ['min-zoom', ...own, 'data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'data-place', 'style', 'hidden'];
-        this.#content.observe(this.#host, { subtree: true, childList: true, attributes: true, attributeFilter, characterData: this.#texts });
+        const only = attributes && { attributeFilter: ['style', 'hidden', ...attributes] };
+        this.#content.observe(this.#host, { subtree: true, childList: true, attributes: true, ...only, characterData: this.#texts });
         for (const old of new Set(this.#sizes.keys()).difference(elements)) this.#resize.unobserve(old);
         for (const element of elements.difference(this.#sizes)) this.#resize.observe(element, { box: 'border-box' });
         this.#sizes = new Map([...elements].map((element) => [element, size(element)]));

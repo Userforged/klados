@@ -1,0 +1,10 @@
+/* !important in a layer beats the site's own rules: it marks what Klados owns (CONTRACT.md § 9). */
+@layer klados {
+    :state(tabled) {
+        /* What the table shows, then what holds players or matches, all of them gone. */
+        :is([data-player]:not([data-match] *), [data-match])[hidden],
+        :has([data-player], [data-match]):not(:has([data-player]:not([data-match] *, [hidden]), [data-match]:not([hidden]))):not([data-match], [data-match] *) {
+            display: none !important;
+        }
+    }
+}

@@ -1,3 +1,5 @@
+import { report } from './faults.ts';
+
 /** One player of a match. */
 export interface Side {
     readonly element: Element;
@@ -40,11 +42,13 @@ export interface Reading {
 }
 
 export const HEADINGS = 'h1, h2, h3, h4, h5, h6';
+/** The attributes `read()` depends on. */
+export const READ: readonly string[] = ['data-round', 'data-section', 'data-match', 'data-winner-of', 'data-loser-of', 'data-place'];
 const ORIGIN = ':is([data-winner-of], [data-loser-of])';
 const PLAYER = `${ORIGIN}, :not([data-place], :has(${ORIGIN})):is([data-match] > *)`;
 const TITLE = `:is(${HEADINGS}):not([data-match], [data-match] *)`;
 
-/** Reads the page as it is written. What it cannot use, it leaves out, and says so in the console, once: `warned` keeps what was said. */
+/** Reads the page as it is written. What it cannot use, it leaves out and reports. */
 export function read(root: HTMLElement, sections: readonly string[], warned: Set<string>): Reading {
     const faults = new Set<string>();
     const byElement = readRounds(root, sections, faults);
@@ -57,10 +61,7 @@ export function read(root: HTMLElement, sections: readonly string[], warned: Set
     }
     const matches = readMatches(root, byElement, faults);
     link(matches, faults);
-    for (const fault of faults.difference(warned)) {
-        console.warn(`<${root.localName}> ${fault}`, root);
-        warned.add(fault);
-    }
+    report(root, faults, warned);
     return { matches, rounds, sides, columns: Math.max(0, ...sides.values()) };
 }
 

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados: round robin, cross table</title>
+<meta name="description" content="Try Klados, a web component that draws tournaments from plain HTML: change the settings and the HTML of a round robin as a cross table, and see it follow.">
+<link rel="stylesheet" href="../dist/robin/crosstable.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" blocking="render" src="../dist/robin/crosstable.js"></script>
+<script type="module" blocking="render" src="playground.js"></script>
+</head>
+<body>
+<header>
+    <a href="https://github.com/Userforged/klados">Klados</a>
+    <nav aria-label="Views">
+        <div>
+            <button type="button" popovertarget="single">Single elimination</button>
+            <div id="single" popover>
+                <a href="single-classic.html">Bracket</a>
+                <a href="single-circle.html">Circle</a>
+            </div>
+        </div>
+        <a href="double-classic.html">Double elimination</a>
+        <div>
+            <button type="button" popovertarget="robin">Round robin</button>
+            <div id="robin" popover>
+                <a href="robin-standings.html">Standings</a>
+                <a href="robin-crosstable.html" aria-current="page">Cross table</a>
+            </div>
+        </div>
+    </nav>
+</header>
+<main>
+    <h1>Round robin, cross table</h1>
+    <details class="panel">
+        <summary>Settings: parameters and variables</summary>
+        <form>
+            <fieldset>
+                <legend>HTML attributes</legend>
+                <label><span><code>meetings</code><small>How many times two players meet</small></span><input type="number" min="1" max="9" name="meetings" placeholder="1"></label>
+                <label><span><code>home-away</code><small>Each match in the row of the player at home only</small></span><select name="home-away"><option value="">no</option><option>yes</option></select></label>
+                <label><span><code>short-player</code><small>The heading of the names</small></span><input name="short-player" placeholder="none"></label>
+                <label><span><code>short-won</code><small>The letter of a match won, when it has no score</small></span><input name="short-won" placeholder="W"></label>
+                <label><span><code>short-drawn</code><small>The letter of a match drawn, when it has no score</small></span><input name="short-drawn" placeholder="D"></label>
+                <label><span><code>short-lost</code><small>The letter of a match lost, when it has no score</small></span><input name="short-lost" placeholder="L"></label>
+                <details>
+                    <summary>Accessibility</summary>
+                    <p>What screen readers say; the names of the columns also show under the pointer.</p>
+                    <label><span><code>aria-label</code><small>The name of the table</small></span><input name="aria-label" value="2026 World Cup, group H"></label>
+                    <label><span><code>label-won</code><small>Said after the score</small></span><input name="label-won" placeholder="Won"></label>
+                    <label><span><code>label-drawn</code><small>Said after the score</small></span><input name="label-drawn" placeholder="Drawn"></label>
+                    <label><span><code>label-lost</code><small>Said after the score</small></span><input name="label-lost" placeholder="Lost"></label>
+                    <label><span><code>label-open</code><small>A match still to play</small></span><input name="label-open" placeholder="To play"></label>
+                    <label><span><code>label-player</code><small>The heading of the names</small></span><input name="label-player" placeholder="Player"></label>
+                </details>
+            </fieldset>
+            <fieldset>
+                <legend>CSS variables</legend>
+                <label><span><code>--klados-font</code><small>The font of the view</small></span><input name="--klados-font" list="fonts" placeholder="monospace"></label>
+                <datalist id="fonts"><option value="system-ui"></option><option value="Georgia, serif"></option><option value="Impact, sans-serif"></option></datalist>
+                <label><span><code>--klados-robin-win</code><small>A win</small></span><input type="color" value="#000000" name="--klados-robin-win" data-default="light-dark(#cfeeda, #1d4a30)"></label>
+                <label><span><code>--klados-robin-draw</code><small>A draw</small></span><input type="color" value="#000000" name="--klados-robin-draw" data-default="light-dark(#f3ecc8, #494120)"></label>
+                <label><span><code>--klados-robin-loss</code><small>A loss</small></span><input type="color" value="#000000" name="--klados-robin-loss" data-default="light-dark(#f9dcdc, #54272a)"></label>
+                <label><span><code>--klados-box-line</code><small>The lines</small></span><input type="color" value="#000000" name="--klados-box-line" data-default="light-dark(#c4cad1, #4b535c)"></label>
+                <label><span><code>--klados-box-fill</code><small>The headings</small></span><input type="color" value="#000000" name="--klados-box-fill" data-default="light-dark(#eef0f2, #2a2f36)"></label>
+            </fieldset>
+            <button type="reset">Back to the defaults</button>
+        </form>
+    </details>
+    <klados-robin-crosstable data-demo aria-label="2026 World Cup, group H"></klados-robin-crosstable>
+    <section class="source">
+        <h2><label for="html">HTML inside <code>&lt;klados-robin-crosstable&gt;</code></label></h2>
+        <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+<section>
+  <h3>Teams</h3>
+  <ol>
+    <li data-player="es" data-qualified>
+      <span data-figure="place">1</span> <span data-name data-short="ESP"><img src="flags/es.svg" alt=""> Spain</span>:
+      <span data-figure="points">7</span> points, <span data-figure="played">3</span> played, <span data-figure="won">2</span> won, <span data-figure="drawn">1</span> drawn, <span data-figure="lost">0</span> lost,
+      <span data-figure="for">5</span> goals for, <span data-figure="against">0</span> against, difference <span data-figure="difference">+5</span>
+    </li>
+    <li data-player="cv" data-qualified>
+      <span data-figure="place">2</span> <span data-name data-short="CPV"><img src="flags/cv.svg" alt=""> Cape Verde</span>:
+      <span data-figure="points">3</span> points, <span data-figure="played">3</span> played, <span data-figure="won">0</span> won, <span data-figure="drawn">3</span> drawn, <span data-figure="lost">0</span> lost,
+      <span data-figure="for">2</span> goals for, <span data-figure="against">2</span> against, difference <span data-figure="difference">0</span>
+    </li>
+    <li data-player="uy">
+      <span data-figure="place">3</span> <span data-name data-short="URU"><img src="flags/uy.svg" alt=""> Uruguay</span>:
+      <span data-figure="points">2</span> points, <span data-figure="played">3</span> played, <span data-figure="won">0</span> won, <span data-figure="drawn">2</span> drawn, <span data-figure="lost">1</span> lost,
+      <span data-figure="for">3</span> goals for, <span data-figure="against">4</span> against, difference <span data-figure="difference">−1</span>
+    </li>
+    <li data-player="sa">
+      <span data-figure="place">4</span> <span data-name data-short="KSA"><img src="flags/sa.svg" alt=""> Saudi Arabia</span>:
+      <span data-figure="points">2</span> points, <span data-figure="played">3</span> played, <span data-figure="won">0</span> won, <span data-figure="drawn">2</span> drawn, <span data-figure="lost">1</span> lost,
+      <span data-figure="for">1</span> goals for, <span data-figure="against">5</span> against, difference <span data-figure="difference">−4</span>
+    </li>
+  </ol>
+</section>
+<section>
+  <h3>Matches</h3>
+  <ol>
+    <li data-round="1">
+      <h4>Matchday 1</h4>
+      <ol>
+        <li data-match="1" data-draw>
+          <p data-player="es"><img src="flags/es.svg" alt=""> Spain <span data-place="right">0</span></p>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
+        </li>
+        <li data-match="2" data-draw>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">1</span></p>
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">1</span></p>
+        </li>
+      </ol>
+    </li>
+    <li data-round="2">
+      <h4>Matchday 2</h4>
+      <ol>
+        <li data-match="3">
+          <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">4</span></p>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
+        </li>
+        <li data-match="4" data-draw>
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">2</span></p>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">2</span></p>
+        </li>
+      </ol>
+    </li>
+    <li data-round="3">
+      <h4>Matchday 3</h4>
+      <ol>
+        <li data-match="5" data-draw>
+          <p data-player="cv"><img src="flags/cv.svg" alt=""> Cape Verde <span data-place="right">0</span></p>
+          <p data-player="sa"><img src="flags/sa.svg" alt=""> Saudi Arabia <span data-place="right">0</span></p>
+        </li>
+        <li data-match="6">
+          <p data-player="uy"><img src="flags/uy.svg" alt=""> Uruguay <span data-place="right">0</span></p>
+          <p data-player="es" data-winner><img src="flags/es.svg" alt=""> Spain <span data-place="right">1</span></p>
+        </li>
+      </ol>
+    </li>
+  </ol>
+</section>
+</textarea>
+    </section>
+</main>
+</body>
+</html>
