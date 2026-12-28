@@ -1,5 +1,5 @@
 import { define, styled } from '../element.ts';
-import type { Meeting, Player, Pool } from '../reading/pool.ts';
+import type { Meeting, Player, Pool } from '../reading/ranking.ts';
 import { type Built, element, header, KladosTable, keyed, tableOf } from '../table/element.ts';
 
 export interface Cell {
@@ -9,7 +9,7 @@ export interface Cell {
 }
 
 /** Of each player, their cell against each of the others. With `isHome`, a match stands in the row of the player written first only. */
-export function cells({ players, meetings }: Pool, times: number, isHome: boolean): ReadonlyMap<Player, ReadonlyMap<Player, Cell>> {
+export function cells({ players, meetings }: Pick<Pool, 'players' | 'meetings'>, times: number, isHome: boolean): ReadonlyMap<Player, ReadonlyMap<Player, Cell>> {
     const between = byPair(meetings);
     const cell = (row: Player, column: Player): Cell => {
         const all = between.get(pair(row, column)) ?? [];
@@ -73,7 +73,7 @@ export class KladosRobinCrosstable extends KladosTable {
         const headings = [this.heading('player', 'name'), ...pool.players.map((player) => this.#columnHeading(player))];
         const rows = [...cells(pool, times, this.hasAttribute('home-away'))].map(([player, own]) => {
             const name = header('row', 'name', this.copy(player));
-            places.set(player.element, name);
+            for (const listed of player.elements) places.set(listed, name);
             const others = pool.players.map((column) => this.#cell(player, own.get(column), places));
             return element('tr', '', name, ...others);
         });

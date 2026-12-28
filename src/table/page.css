@@ -1,5 +1,9 @@
 /* !important in a layer beats the site's own rules: it marks what Klados owns (CONTRACT.md § 9). */
 @layer klados {
+    /* Before the table is there, and in whatever it leaves out. */
+    [data-standings] [data-stat]::before {
+        content: attr(data-stat) " ";
+    }
     :state(tabled) {
         /* What the table shows, then what holds players or matches, all of them gone. */
         :is([data-player]:not([data-match] *), [data-match])[hidden],

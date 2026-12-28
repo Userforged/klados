@@ -5,11 +5,11 @@ import { draw, listen, open, rest, serve } from './page.ts';
 const CROSS = 'klados-robin-crosstable';
 const STANDINGS = 'klados-robin-standings';
 
-const player = (id: string, name: string, attributes = '', figures = ''): string => `<li data-player="${id}" ${attributes}><b data-name>${name}</b>${figures}</li>`;
+const player = (id: string, name: string, attributes = '', figures = ''): string => `<li data-player="${id}" ${attributes}><b>${name}</b>${figures}</li>`;
 
-const side = (id: string, score: string, won = false): string => `<p data-player="${id}" ${won ? 'data-winner' : ''}>${id} <span data-place="right">${score}</span></p>`;
+const side = (id: string, score: string, won = false): string => `<li data-player="${id}" ${won ? 'data-winner' : ''}>${id} <span data-score>${score}</span></li>`;
 
-const lists = (players: string[], matches: string[]): string => `<section><ol>${players.join('')}</ol></section><section><ol>${matches.join('')}</ol></section>`;
+const lists = (players: string[], matches: string[]): string => `<section><ol data-standings>${players.join('')}</ol></section><section>${matches.join('')}</section>`;
 
 const pool = (tag: string, players: string[], matches: string[], attributes = ''): string => `<${tag} aria-label="Pool A" ${attributes}>${lists(players, matches)}</${tag}>`;
 
@@ -17,7 +17,8 @@ for (const tag of [CROSS, STANDINGS]) {
     test(`B2: ${tag} keeps every player and every match in the table or readable below, wrong HTML included`, async ({ page }) => {
         const heard = listen(page);
         const players = [player('goku', 'Goku'), player('batman', 'Batman'), player('pikachu', 'Pikachu'), player('goku', 'Vegeta')];
-        const match = (id: string, ...sides: [player: string, score: string][]): string => `<li data-match="${id}">${sides.map(([who, score]) => side(who, score)).join('')}</li>`;
+        const match = (id: string, ...sides: [player: string, score: string][]): string =>
+            `<section data-match="${id}"><ul>${sides.map(([who, score]) => side(who, score)).join('')}</ul></section>`;
         // Scores no other text holds: a match is told by them.
         const matches = [
             match('1', ['goku', '1x'], ['batman', '2x']),
@@ -37,21 +38,21 @@ for (const tag of [CROSS, STANDINGS]) {
                     const { width, height } = element.getBoundingClientRect();
                     return width > 0 && height > 0 && element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
                 };
-                return [...host.querySelectorAll('li')]
+                return [...host.querySelectorAll('[data-match], [data-player]:not([data-match] *)')]
                     .filter((own) => {
-                        const scores = [...own.querySelectorAll('[data-place]')].map((score) => score.textContent);
-                        return !readable(own) && !table.includes(own.querySelector('[data-name]')?.textContent ?? scores.join('–'));
+                        const scores = [...own.querySelectorAll('[data-score]')].map((score) => score.textContent);
+                        return !readable(own) && !table.includes(own.querySelector('b')?.textContent ?? scores.join('–'));
                     })
                     .map((own) => own.textContent);
             });
         expect(await lost()).toEqual([]);
         // Who meets how often is the cross table's affair.
-        const faults = tag === CROSS ? 6 : 5;
+        const faults = tag === CROSS ? 5 : 4;
         expect(heard.warnings).toHaveLength(faults);
         expect(new Set(heard.warnings).size).toBe(faults);
 
         await page
-            .locator(`${tag} [data-name]`)
+            .locator(`${tag} [data-player] > b`)
             .first()
             .evaluate((name) => name.replaceChildren('Gohan'));
         await rest(page, tag);
@@ -62,15 +63,15 @@ for (const tag of [CROSS, STANDINGS]) {
     });
 }
 
-test('B3: markup characters in a name, a heading or a group show as written', async ({ page }) => {
+test('B3: markup, quotes and braces in a name, a heading or a group show as written, and add no rule to a stylesheet', async ({ page }) => {
     const heard = listen(page);
-    const markup = (word: string): string => `<img src=x onerror="window.ran='${word}'">`;
+    const markup = (word: string): string => `"'} * { display: none } </style><img src=x onerror="window.ran='${word}'">`;
     const group = `"> ${markup('group')}`;
     const players = [
-        `<li data-player="goku" data-qualified="${escapeHtml(group)}"><b data-name data-short="${escapeHtml(markup('short'))}">${escapeHtml(markup('name'))}</b> <i data-figure="points">3</i></li>`,
+        `<li data-player="goku" data-qualified="${escapeHtml(group)}" data-short="${escapeHtml(markup('short'))}"><b>${escapeHtml(markup('name'))}</b> <i data-stat="${escapeHtml(markup('heading'))}">3</i></li>`,
         player('batman', 'Batman'),
     ];
-    const settings = `short-points="${escapeHtml(markup('heading'))}" label-player="${escapeHtml(markup('label'))}"`;
+    const settings = `label-player="${escapeHtml(markup('label'))}"`;
     const read = (tag: string) =>
         page.locator(tag).evaluate((host) => {
             const root = host.shadowRoot as ShadowRoot;
@@ -78,9 +79,19 @@ test('B3: markup characters in a name, a heading or a group show as written', as
                 text: root.querySelector('table')?.textContent ?? '',
                 made: root.querySelectorAll('img').length,
                 parts: [...root.querySelectorAll('tr[part]')].map((row) => row.getAttribute('part')),
+                // What each rule applies to, in the sheets of the view and in any the tables could have made.
+                rules: [...root.adoptedStyleSheets, ...root.styleSheets, ...document.styleSheets].map((sheet) =>
+                    [...sheet.cssRules].map((rule) => (rule as Partial<CSSStyleRule & CSSContainerRule>).selectorText ?? (rule as CSSContainerRule).conditionText ?? rule.cssText),
+                ),
                 ran: (window as Window & { ran?: string }).ran,
             };
         });
+
+    const plain = [player('goku', 'Goku', 'data-qualified="europa"', ' <i data-stat="Points">3</i>'), player('batman', 'Batman')];
+    await open(page, pool(CROSS, plain, []), CROSS);
+    const plainCross = await read(CROSS);
+    await open(page, pool(STANDINGS, plain, []), STANDINGS);
+    const plainStandings = await read(STANDINGS);
 
     await open(page, pool(CROSS, players, [], settings), CROSS);
     const cross = await read(CROSS);
@@ -92,12 +103,13 @@ test('B3: markup characters in a name, a heading or a group show as written', as
     expect(standings.parts).toEqual([`qualified ${group}`]);
     expect([cross.made, standings.made]).toEqual([0, 0]);
     expect([cross.ran, standings.ran]).toEqual([undefined, undefined]);
+    expect([cross.rules, standings.rules]).toEqual([plainCross.rules, plainStandings.rules]);
     expect(heard.errors).toEqual([]);
 });
 
 test('B4: after a change of the page, the keyboard is on the same link, and the table is not made again', async ({ page }) => {
     const players = [player('goku', 'Goku'), player('batman', 'Batman'), player('pikachu', 'Pikachu')];
-    const match = (score: string): string => `<li><a data-match="1" href="/match/1">${side('goku', score, true)}${side('batman', '0')}</a></li>`;
+    const match = (score: string): string => `<a data-match="1" href="/match/1"><ul>${side('goku', score, true)}${side('batman', '0')}</ul></a>`;
     await open(page, pool(CROSS, players, [match('2')]), CROSS);
     // The row of Goku, the column of Batman.
     const cell = page.locator(`${CROSS} tbody tr`).nth(0).locator(':scope > *').nth(2).locator('a');
@@ -110,7 +122,7 @@ test('B4: after a change of the page, the keyboard is on the same link, and the 
     };
 
     await page
-        .locator(`${CROSS} a[data-match] [data-place]`)
+        .locator(`${CROSS} a[data-match] [data-score]`)
         .first()
         .evaluate((score) => score.replaceChildren('3'));
     await held();
@@ -151,7 +163,7 @@ test.describe('B5: a direct link to a match', () => {
     const [HOME, AWAY] = [8, 9];
 
     const body = (): string => {
-        const match = `<li><a data-match="1" id="bout" href="/match/1">${side(NAMES[HOME] as string, '2', true)}${side(NAMES[AWAY] as string, '1')}</a></li>`;
+        const match = `<a data-match="1" id="bout" href="/match/1"><ul>${side(NAMES[HOME] as string, '2', true)}${side(NAMES[AWAY] as string, '1')}</ul></a>`;
         const players = NAMES.map((name) => player(name, name));
         return `<p><a href="#bout">The bout</a></p>${pool(CROSS, players, [match])}<div style="height: 900px"></div>`;
     };
@@ -204,16 +216,16 @@ test.describe('B5: a direct link to a match', () => {
 test.describe('the look', () => {
     test.use({ viewport: { width: 700, height: 500 } });
 
-    const figures = (...values: string[]): string =>
-        ['place', 'played', 'won', 'drawn', 'lost', 'points'].map((figure, index) => ` <span data-figure="${figure}">${values[index]}</span>`).join('');
+    // The points come first: in a site's own ranking, the first figure is the record.
+    const figures = (...values: string[]): string => ['Pts', 'P', 'W', 'D', 'L'].map((figure, index) => ` <span data-stat="${figure}">${values[index]}</span>`).join('');
     const players = [
-        player('goku', 'Goku', 'data-qualified', figures('1', '3', '2', '1', '0', '7')),
-        player('batman', 'Batman', 'data-qualified="europa"', figures('2', '3', '1', '2', '0', '5')),
-        player('pikachu', 'Pikachu', '', figures('3', '2', '0', '1', '1', '1')),
-        player('frieren', 'Frieren', '', figures('4', '2', '0', '0', '2', '0')),
+        player('goku', 'Goku', 'value="1" data-qualified', figures('7', '3', '2', '1', '0')),
+        player('batman', 'Batman', 'value="2" data-qualified="europa"', figures('5', '3', '1', '2', '0')),
+        player('pikachu', 'Pikachu', 'value="3"', figures('1', '2', '0', '1', '1')),
+        player('frieren', 'Frieren', 'value="4"', figures('0', '2', '0', '0', '2')),
     ];
     const match = (id: string, one: string, mine: string, other: string, theirs: string): string =>
-        `<li data-match="${id}" ${mine && mine === theirs ? 'data-draw' : ''}>${side(one, mine, mine > theirs)}${side(other, theirs, theirs > mine)}</li>`;
+        `<section data-match="${id}" ${mine && mine === theirs ? 'data-draw' : ''}><ul>${side(one, mine, mine > theirs)}${side(other, theirs, theirs > mine)}</ul></section>`;
     const matches = [
         match('1', 'goku', '2', 'batman', '1'),
         match('2', 'pikachu', '', 'frieren', ''),
@@ -227,7 +239,9 @@ test.describe('the look', () => {
         test(`${tag}: 4 players, a few results`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'one screenshot, in one browser');
 
-            const rounds = [0, 1, 2].map((round) => `<li data-round="${round + 1}"><h4>Round ${round + 1}</h4><ol>${matches.slice(2 * round, 2 * round + 2).join('')}</ol></li>`);
+            const rounds = [0, 1, 2].map(
+                (round) => `<fieldset data-round="${round + 1}"><legend><h4>Round ${round + 1}</h4></legend>${matches.slice(2 * round, 2 * round + 2).join('')}</fieldset>`,
+            );
             await open(page, pool(tag, players, rounds), tag);
 
             await expect(page.locator(tag)).toHaveScreenshot(`${tag.replace('klados-', '')}.png`);
@@ -237,7 +251,7 @@ test.describe('the look', () => {
 
 test('B6: a match taken from a drawn table shows in the other view', async ({ page }) => {
     const players = [player('goku', 'Goku'), player('batman', 'Batman')];
-    await open(page, pool(CROSS, players, [`<li data-match="1">${side('goku', '2', true)}${side('batman', '1')}</li>`]), CROSS);
+    await open(page, pool(CROSS, players, [`<section data-match="1"><ul>${side('goku', '2', true)}${side('batman', '1')}</ul></section>`]), CROSS);
     const drawn = await page.locator(CROSS).innerHTML();
     await open(page, `<${STANDINGS}>${drawn}</${STANDINGS}>`, STANDINGS);
 
@@ -246,8 +260,8 @@ test('B6: a match taken from a drawn table shows in the other view', async ({ pa
 
 test('B7: the keyboard never stops on a match that shows in the table', async ({ page }) => {
     const players = [player('goku', 'Goku'), player('batman', 'Batman')];
-    const matches = `<a data-match="1" href="/match/1">${side('goku', '2', true)}${side('batman', '1')}</a>`;
-    await open(page, `<${CROSS}><ol>${players.join('')}</ol>${matches}</${CROSS}>`, CROSS);
+    const matches = `<a data-match="1" href="/match/1"><ul>${side('goku', '2', true)}${side('batman', '1')}</ul></a>`;
+    await open(page, `<${CROSS}><ol data-standings>${players.join('')}</ol>${matches}</${CROSS}>`, CROSS);
     const stops = await page.locator(CROSS).evaluate((host) => {
         const own = host.querySelector<HTMLElement>(':scope > a[data-match]');
         own?.focus();
@@ -260,9 +274,9 @@ test('B7: the keyboard never stops on a match that shows in the table', async ({
 test('B8: in a table taller than the window, the headings stay in sight, a change moves nothing, and a cell reached stands below them', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 300 });
     const names = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Mario', 'Link', 'Samus', 'Kirby', 'Sonic', 'Zelda', 'Lara', 'Fern'];
-    const match = `<li><a data-match="1" id="bout" href="/match/1">${side('Pikachu', '2', true)}${side('Goku', '1')}</a></li>`;
+    const match = `<a data-match="1" id="bout" href="/match/1"><ul>${side('Pikachu', '2', true)}${side('Goku', '1')}</ul></a>`;
     // A short name on three lines: the headings are taller than a row.
-    const players = names.map((name) => `<li data-player="${name}"><b data-name data-short="${name === 'Mario' ? 'Mario Super Bros' : name}">${name}</b></li>`);
+    const players = names.map((name) => player(name, name, `data-short="${name === 'Mario' ? 'Mario Super Bros' : name}"`));
     await open(page, `<p><a href="#bout">The bout</a></p>${pool(CROSS, players, [match])}`, CROSS);
     const sight = () =>
         page.locator(CROSS).evaluate((host) => {
@@ -282,7 +296,7 @@ test('B8: in a table taller than the window, the headings stay in sight, a chang
     expect(low.scrolled).toBeGreaterThan(100);
 
     await page
-        .locator(`${CROSS} li [data-name]`)
+        .locator(`${CROSS} [data-player] > b`)
         .last()
         .evaluate((name) => name.replaceChildren('Stark'));
     await rest(page, CROSS);
@@ -295,20 +309,19 @@ test('B8: in a table taller than the window, the headings stay in sight, a chang
 
 test('B9: under the standings, the matches of a round share a line, whatever holds them, and a page without rounds has one grid', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 700 });
-    const match = (id: string, isLink = false): string => {
-        const sides = `${side('goku', '112', true)}${side('batman', '98')}`;
-        return isLink ? `<li><a data-match="${id}" href="/match/${id}">${sides}</a></li>` : `<li data-match="${id}">${sides}</li>`;
-    };
+    const sides = `<ul>${side('goku', '112', true)}${side('batman', '98')}</ul>`;
+    const link = (id: string): string => `<a data-match="${id}" href="/match/${id}">${sides}</a>`;
+    const match = (id: string, isLink = false): string => (isLink ? `<li>${link(id)}</li>` : `<li data-match="${id}">${sides}</li>`);
     const players = [player('goku', 'Goku'), player('batman', 'Batman')];
-    const list = `<ol>${players.join('')}</ol>`;
+    const list = `<ol data-standings>${players.join('')}</ol>`;
     const rows = () =>
         page.locator(STANDINGS).evaluate((host) => {
             const byLine = Map.groupBy(host.querySelectorAll('[data-match]'), (match) => Math.round(match.getBoundingClientRect().top));
             return [...byLine.values()].map((line) => line.map((match) => match.getAttribute('data-match')).join(' '));
         });
 
-    const rounds = `<ol><li data-round="1"><h4>Round 1</h4><ol>${match('1', true)}${match('2', true)}</ol></li><li data-round="2"><ol>${match('3', true)}</ol></li></ol>
-        <section data-round="3"><h4>Round 3</h4><div data-match="4">${side('goku', '1')}${side('batman', '2')}</div></section>`;
+    const rounds = `<ol><li data-round="1"><h4>Round 1</h4><ol>${match('1', true)}${match('2', true)}</ol></li></ol><fieldset data-round="2">${link('3')}</fieldset>
+        <section data-round="3"><h4>Round 3</h4><div data-match="4"><ul>${side('goku', '1')}${side('batman', '2')}</ul></div></section>`;
     await open(page, `<${STANDINGS}>${list}${rounds}</${STANDINGS}>`, STANDINGS);
     expect(await rows()).toEqual(['1 2', '3', '4']);
 

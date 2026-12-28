@@ -1,8 +1,9 @@
 import { reach } from '../accessibility/reach.ts';
 import { hide, release } from '../components/place.ts';
+import { entitle } from '../components/title.ts';
 import { Base, styled } from '../element.ts';
 import { report } from '../reading/faults.ts';
-import { type Player, type Pool, readPool } from '../reading/pool.ts';
+import { type Player, type Pool, readPool } from '../reading/ranking.ts';
 import { Watch } from '../reading/watch.ts';
 import { type Form, WORDS, type Word } from './words.ts';
 
@@ -15,6 +16,7 @@ const css = `
 }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
 :host(:not(:state(tabled))) .frame { display: none }
+.title { display: block }
 .frame {
     position: relative;
     overflow-x: auto;
@@ -77,14 +79,14 @@ export abstract class KladosTable extends Base {
     }
 
     /** The name as the page wrote it, or the short one, in the link the page gave it. */
-    protected copy(player: Player, isShort = false): HTMLElement {
-        const name = player.name.cloneNode(true) as HTMLElement;
-        for (const figure of name.querySelectorAll('[data-figure]')) figure.remove();
-        const short = isShort ? player.short : undefined;
-        const words = short === undefined ? [...name.childNodes] : [short];
-        const link = linkAround(player) ?? (short === undefined ? null : name.querySelector('a[href]'));
+    protected copy({ id, source, short }: Player, isShort = false): HTMLElement {
+        const name = source.cloneNode(true) as HTMLElement;
+        for (const other of name.querySelectorAll('[data-score], [data-stat], [data-place]')) other.remove();
+        const shortened = isShort ? short : undefined;
+        const words = shortened === undefined ? [...name.childNodes] : [shortened];
+        const link = this.#linkAround(source) ?? (shortened === undefined ? null : name.querySelector('a[href]'));
         const box = element('span', 'label', ...(link ? [within(link, words)] : words));
-        for (const [index, own] of box.querySelectorAll('a').entries()) keyed(own, 'player', player.id, isShort, index);
+        for (const [index, own] of box.querySelectorAll('a').entries()) keyed(own, 'player', id, isShort, index);
         return box;
     }
 
@@ -98,16 +100,23 @@ export abstract class KladosTable extends Base {
         return th;
     }
 
+    /** A link around a match names no one. */
+    #linkAround(source: Element): Element | null {
+        const link = source.closest('a[href]:not([data-match], :has([data-match]))');
+        return this.contains(link) ? link : null;
+    }
+
     #build(): void {
-        const root = this.attachShadow({ mode: 'open' });
+        const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
         root.adoptedStyleSheets = [base, ...this.sheets];
         this.#frame.tabIndex = this.tabStop;
-        root.append(this.#frame, document.createElement('slot'));
+        root.append(element('slot', 'title'), this.#frame, element('slot'));
         this.#internals.role = 'region';
         reach(this, (target) => this.#goTo(target));
     }
 
     #draw(): void {
+        entitle(this, this.#internals);
         const faults = new Set<string>();
         const pool = readPool(this, faults);
         if (pool.players.length) this.#show(this.table(pool, faults));
@@ -184,11 +193,6 @@ export function tableOf(headings: readonly HTMLTableCellElement[], rows: readonl
 export function keyed(link: HTMLElement, ...key: readonly unknown[]): void {
     release(link);
     link.dataset.key = JSON.stringify(key);
-}
-
-function linkAround({ element: player, name }: Player): Element | null {
-    const link = name.closest('a[href]');
-    return player.contains(link) ? link : null;
 }
 
 function within(link: Element, words: readonly (Node | string)[]): Element {

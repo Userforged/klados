@@ -1,70 +1,83 @@
 import { define, styled } from '../element.ts';
-import type { Figure, Player, Pool } from '../reading/pool.ts';
+import type { Column, Player, Pool, Standing } from '../reading/ranking.ts';
 import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
 
-type Column = Figure | 'player';
-
-/** The first to go when the room is short. */
-const LEAST: readonly Figure[] = ['against', 'for', 'lost', 'drawn', 'won', 'played', 'difference'];
-
-/** The place, the name, then each figure where the page first writes it. */
-function columns(players: readonly Player[]): readonly Column[] {
-    const written = new Set(players.flatMap(({ figures }) => [...figures.keys()]));
-    const figures = [...written].filter((figure) => figure !== 'place');
-    return written.has('place') ? ['place', 'player', ...figures] : ['player', ...figures];
+/** The figure that stays: the points, else the wins; in the site's own ranking, the first. */
+function recordOf(columns: readonly Column[]): number {
+    return Math.max(
+        0,
+        columns.findLastIndex(({ figure }) => figure === 'won' || figure === 'points'),
+    );
 }
 
-/** Those that leave a narrow table, in that order: never the points, nor the wins of a game without them. */
-function leaving(shown: readonly Column[]): readonly Figure[] {
-    const stays: Figure = shown.includes('points') ? 'points' : 'won';
-    return LEAST.filter((figure) => figure !== stays && shown.includes(figure));
+/** In rem, for the longest of these texts: past the widest, it goes on several lines. */
+function widthOf(texts: readonly string[]): number {
+    const characters = Math.max(...texts.map((text) => [...text].length));
+    return Math.min(10, Math.max(3.25, 0.55 * characters + 0.75));
 }
 
-/** One rule per figure, for the columns this pool has: the browser then follows the width by itself. */
-function drops(shown: readonly Column[]): string {
-    const figures = shown.length - 1;
-    // In rem: the narrowest a name may get, and the width of a figure.
-    return leaving(shown)
-        .map((figure, gone) => `@container (inline-size < ${9 + 3.25 * (figures - gone)}rem) { .${figure} { display: none } }`)
-        .join('\n');
+/** The width of each column, the rank first, and one rule per figure that may leave, the last one first: the browser then follows the width by itself. */
+function fit([rank = 0, ...figures]: readonly number[], record: number): string {
+    const nth = (figure: number): string => `:nth-child(${figure + 3})`; // after the rank and the name
+    const rules = [`thead th:first-child { inline-size: ${rank}rem }`, `td${nth(record)} { font-weight: 700 }`];
+    for (const [index, width] of figures.entries()) rules.push(`thead th${nth(index)} { inline-size: ${width}rem }`);
+    // 9rem: the narrowest a name may get.
+    let needed = figures.reduce((sum, width) => sum + width, 9 + rank);
+    for (const [index, width] of [...figures.entries()].reverse()) {
+        if (index === record) continue;
+        rules.push(`@container (inline-size < ${needed}rem) { tr > ${nth(index)} { display: none } }`);
+        needed -= width;
+    }
+    return rules.join('\n');
 }
 
 const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
-thead th:not(.name) { inline-size: 3.25rem }
 td { block-size: 2.25rem; overflow-wrap: anywhere }
-td.points, table:not(:has(.points)) td.won { font-weight: 700 }
 tr[part] { background: var(--_fill) }
 tr[part] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 .end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+slot:not(.title) {
+    display: var(--_rest, contents);
+    grid-template-columns: var(--_columns);
+    gap: var(--_match-gap);
+}
+::slotted(:not([data-match])) { grid-column: 1 / -1 }
 `;
 
 const sheet = globalThis.CSSStyleSheet && styled(css);
 
-/** The players from first to last, with their place and their figures. */
+/** The players from first to last, with their rank and their figures. */
 export class KladosRobinStandings extends KladosTable {
     protected override readonly states: readonly string[] = ['robin-standings', 'boxed'];
-    readonly #drops = new CSSStyleSheet();
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, this.#drops];
+    readonly #widths = new CSSStyleSheet();
+    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, this.#widths];
     protected override readonly tabStop = -1;
 
-    protected override table({ players }: Pool): Built {
-        const shown = columns(players);
-        this.#drops.replaceSync(drops(shown));
+    protected override table({ columns, standings }: Pool): Built {
+        this.#widths.replaceSync(fit(this.#measure(columns, standings), recordOf(columns)));
         const places = new Map<HTMLElement, HTMLElement>();
-        const rows = players.map((player, index) => {
-            const row = this.#row(player, shown, players[index + 1]);
-            places.set(player.element, row);
+        const rows = standings.map((standing, index) => {
+            const row = this.#row(standing, standings[index + 1]?.player);
+            for (const listed of standing.player.elements) places.set(listed, row);
             return row;
         });
-        const headings = shown.map((column) => this.heading(column, column === 'player' ? 'name' : column));
-        return { table: tableOf(headings, rows), places };
+        const headings = columns.map(({ figure, heading }) => (figure ? this.heading(figure, '') : header('col', '', heading)));
+        return { table: tableOf([this.heading('rank', ''), this.heading('player', 'name'), ...headings], rows), places };
     }
 
-    #row(player: Player, shown: readonly Column[], next: Player | undefined): HTMLTableRowElement {
-        const cells = shown.map((column) => (column === 'player' ? header('row', 'name', this.copy(player)) : element('td', column, player.figures.get(column) ?? '')));
-        const row = element('tr', '', ...cells);
+    #measure(columns: readonly Column[], standings: readonly Standing[]): readonly number[] {
+        const ranks = [this.word('rank', 'short'), ...standings.map(({ rank }) => String(rank ?? ''))];
+        const figures = columns.map(({ figure, heading }, index) =>
+            widthOf([figure ? this.word(figure, 'short') : heading, ...standings.map((standing) => standing.figures[index] ?? '')]),
+        );
+        return [widthOf(ranks), ...figures];
+    }
+
+    #row({ player, rank, figures }: Standing, next: Player | undefined): HTMLTableRowElement {
+        const cells = figures.map((value) => element('td', '', value));
+        const row = element('tr', '', element('td', '', String(rank ?? '')), header('row', 'name', this.copy(player)), ...cells);
         if (player.group === undefined) return row;
         row.setAttribute('part', `qualified ${player.group}`.trim()); // open to the site's CSS
         if (next?.group !== player.group) row.className = 'end';
