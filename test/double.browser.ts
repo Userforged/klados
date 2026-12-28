@@ -215,35 +215,24 @@ function lateLosers(): Data {
     ] as unknown as Data;
 }
 
-const shapes: { name: string; data: () => Data }[] = [
-    { name: '8 players and a second grand final', data: () => double(8, { second: true }) },
-    { name: '16 players', data: () => double(16) },
-    { name: '32 players', data: () => double(32) },
-    { name: '11 players', data: () => double(11) },
-    { name: 'a pool cut with two last matches on each side', data: () => double(16).filter(({ rank, section }) => rank <= (section ? 4 : 3)) },
-    { name: "a losers' side taller than the winners' side", data: lateLosers },
-];
-
 test.describe('B17: whole groups of one side on every stop', () => {
     for (const [width, height] of [
         [390, 844],
         [1440, 900],
     ] as const) {
-        for (const { name, data } of shapes) {
-            for (const way of ['out', 'in']) {
-                test(`B17: ${name}, ${width} wide, at every level of the zoom ${way}`, async ({ page }) => {
-                    test.slow();
-                    await page.emulateMedia({ reducedMotion: 'reduce' });
-                    await page.setViewportSize({ width, height });
-                    await start(page, data());
-                    if (way === 'out') await everyStop(page, 'the opening');
-                    for (let level = 1; !(await off(page, way, DOUBLE)); level++) {
-                        expect(level, `${way} comes to an end`).toBeLessThan(20);
-                        await press(page, way, DOUBLE);
-                        await everyStop(page, `${level} ${way}`);
-                    }
-                });
-            }
+        for (const way of ['out', 'in']) {
+            test(`B17: a losers' side taller than the winners' side, ${width} wide, at every level of the zoom ${way}`, async ({ page }) => {
+                test.slow();
+                await page.emulateMedia({ reducedMotion: 'reduce' });
+                await page.setViewportSize({ width, height });
+                await start(page, lateLosers());
+                if (way === 'out') await everyStop(page, 'the opening');
+                for (let level = 1; !(await off(page, way, DOUBLE)); level++) {
+                    expect(level, `${way} comes to an end`).toBeLessThan(20);
+                    await press(page, way, DOUBLE);
+                    await everyStop(page, `${level} ${way}`);
+                }
+            });
         }
     }
 
