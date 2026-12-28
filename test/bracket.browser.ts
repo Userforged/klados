@@ -259,12 +259,23 @@ test.describe('B2: gestures and keys', () => {
         }
     });
 
+    test('B2: past the first group, an arrow key scrolls the page', async ({ page }) => {
+        const room = '<div style="height: 1500px"></div>';
+        await open(page, `${room}${write(rounds(32))}${room}`);
+        await page.evaluate(() => scrollTo(0, 1450));
+        await page.locator(`${TAG} .down`).evaluate((down) => (down as HTMLElement).focus({ preventScroll: true }));
+
+        await page.keyboard.press('ArrowUp');
+
+        await expect.poll(() => page.evaluate(() => scrollY)).toBe(1410);
+    });
+
     test.describe('on a phone', () => {
         test.skip(({ browserName }) => browserName !== 'chromium', 'only Chromium lets a test move a finger');
         test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true });
 
-        /** A finger that slides from one point to another, in even steps. */
-        const slide = async (page: Page, [x, y]: readonly [number, number], [toX, toY]: readonly [number, number], steps: number): Promise<void> => {
+        /** A finger that slides from one point to another, in even steps. `held`: before it leaves. */
+        const slide = async (page: Page, [x, y]: readonly [number, number], [toX, toY]: readonly [number, number], steps: number, held?: () => Promise<void>): Promise<void> => {
             const session = await page.context().newCDPSession(page);
             const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) =>
                 session.send('Input.dispatchTouchEvent', { type, touchPoints });
@@ -273,6 +284,7 @@ test.describe('B2: gestures and keys', () => {
                 await page.waitForTimeout(16);
                 await send('touchMove', [{ x: x + ((toX - x) * step) / steps, y: y + ((toY - y) * step) / steps }]);
             }
+            await held?.();
             await send('touchEnd', []);
         };
 
@@ -302,12 +314,13 @@ test.describe('B2: gestures and keys', () => {
                 }
         });
 
-        test('B2: the red edge leaves with the finger', async ({ page }) => {
+        test('B2: the red edge comes and leaves with the finger', async ({ page }) => {
             await open(page, write(rounds(16)));
+            const frame = page.locator(`${TAG} .frame`);
 
-            await slide(page, [100, 150], [300, 150], 10);
+            await slide(page, [100, 150], [300, 150], 10, () => expect(frame).toHaveClass(/lit/));
 
-            await expect(page.locator(`${TAG} .frame`)).not.toHaveClass(/lit/, { timeout: 100 });
+            await expect(frame).not.toHaveClass(/lit/, { timeout: 100 });
         });
     });
 
