@@ -175,8 +175,8 @@ test.describe('B2: the look', () => {
                 const [first, second] = match.sides;
                 if (index) Object.assign(match, { right: 'TV' });
                 else {
-                    Object.assign(first, { left: 'JP', above: 'Kame House', right: '2', winner: true });
-                    Object.assign(second, { left: 'US', above: 'Gotham', right: '1' });
+                    Object.assign(first, { left: 'JP', above: 'Kame House', score: '2', winner: true });
+                    Object.assign(second, { left: 'US', above: 'Gotham', score: '1' });
                 }
             }
         }
@@ -200,7 +200,7 @@ test.describe('B2: a scroll ends on a whole group', () => {
     test('B2: a name that changes during a scroll', async ({ page }) => {
         const change = (): Promise<void> =>
             page
-                .locator('[data-match="1"] p')
+                .locator('[data-match="1"] li')
                 .first()
                 .evaluate((name) => name.append('!'));
 
@@ -447,7 +447,7 @@ test.describe('B3: with JavaScript', () => {
                     match.removeAttribute('style');
                     match.removeAttribute('hidden');
                 }
-                for (const title of copy.content.querySelectorAll('h1, h2, h3, h4, h5, h6')) title.removeAttribute('style');
+                for (const title of copy.content.querySelectorAll('legend, h1, h2, h3, h4, h5, h6')) title.removeAttribute('style');
                 return copy.innerHTML;
             });
         await serve(page, write(rounds(13, { third: true })));
@@ -508,7 +508,10 @@ const wrong: { name: string; body: string; warnings: number; lines: [string, str
     },
     {
         name: 'a match outside a round',
-        body: bracket(semis(semi1, semi2), finals(final)).replace(`</${TAG}>`, `<div data-match="9"><p>Zelda</p><p>Ripley</p></div></${TAG}>`),
+        body: bracket(semis(semi1, semi2), finals(final)).replace(
+            `</${TAG}>`,
+            `<div data-match="9"><ul><li data-player="Zelda">Zelda</li><li data-player="Ripley">Ripley</li></ul></div></${TAG}>`,
+        ),
         warnings: 1,
         lines: linked,
         below: ['9'],
@@ -554,7 +557,7 @@ test.describe('B4: wrong HTML', () => {
         await open(page, (wrong.find(({ warnings }) => warnings === 1) as (typeof wrong)[number]).body);
 
         await page
-            .locator('[data-match] p')
+            .locator('[data-match] li')
             .first()
             .evaluate((name) => name.append('!'));
         await rest(page);
@@ -636,7 +639,7 @@ test.describe('B4: wrong HTML', () => {
         await rest(page);
 
         await expect(page.getByRole('heading', { name: 'Soon' })).toBeVisible();
-        await expect(page.getByRole('heading', { name: 'Soon' })).not.toHaveAttribute('style');
+        await expect(page.locator('legend')).not.toHaveAttribute('style');
         expect((await measure(page)).lines).toEqual([]);
         expect(heard).toEqual({ warnings: [], errors: [] });
     });
@@ -673,9 +676,9 @@ test.describe('B5: the page changes', () => {
 
         await page.evaluate(() => {
             for (const match of document.querySelectorAll('[data-match]')) {
-                for (const [index, side] of [...match.querySelectorAll(':scope > :not([data-place])')].entries()) {
+                for (const [index, side] of [...match.querySelectorAll('li')].entries()) {
                     const score = document.createElement('span');
-                    score.dataset.place = 'right';
+                    score.dataset.score = '';
                     score.textContent = `${2 - index}`;
                     side.textContent = 'Frieren';
                     side.append(score);
@@ -850,7 +853,10 @@ test.describe('B7: the page around the view', () => {
 
     test('B7: what is left below the view stays readable on every round', async ({ page }) => {
         const extra = '<p id="note">A note about this bracket, long enough to need several lines on a screen as narrow as a phone.</p>';
-        await open(page, write(rounds(16)).replace(`</${TAG}>`, `${extra}<div data-match="out"><p>Kiki</p><p>Link</p></div></${TAG}>`));
+        await open(
+            page,
+            write(rounds(16)).replace(`</${TAG}>`, `${extra}<div data-match="out"><ul><li data-player="Kiki">Kiki</li><li data-player="Link">Link</li></ul></div></${TAG}>`),
+        );
 
         await further(page);
 
@@ -870,7 +876,7 @@ test.describe('B7: the page around the view', () => {
         await rest(page);
 
         await expect(page.locator('h3:visible')).toHaveCount(4);
-        expect(await page.locator('h3').evaluateAll((titles) => titles.map((title) => title.getAttribute('style') ?? '').join(''))).toBe('');
+        expect(await page.locator('legend').evaluateAll((titles) => titles.map((title) => title.getAttribute('style') ?? '').join(''))).toBe('');
     });
 
     test('B7: hidden on the tag hides the view', async ({ page }) => {
@@ -913,7 +919,7 @@ test.describe('B7: the page around the view', () => {
     });
 
     test('B7: a style the page animates inside a match redraws nothing', async ({ page }) => {
-        await open(page, write(rounds(8)).replace('Goku', 'Goku<i id="bar"></i>'));
+        await open(page, write(rounds(8)).replace('>Goku<', '>Goku<i id="bar"></i><'));
 
         const writes = await page.locator(TAG).evaluate(
             (host) =>
@@ -979,15 +985,14 @@ test.describe('B7: the sizes a site sets', () => {
     });
 
     test('B7: each side has the height the site sets, with or without a line above', async ({ page }) => {
-        const sides = (): Promise<number[]> =>
-            page.locator('[data-match] > :not([data-place])').evaluateAll((all) => [...new Set(all.map((side) => side.getBoundingClientRect().height))]);
+        const sides = (): Promise<number[]> => page.locator('[data-match] li').evaluateAll((all) => [...new Set(all.map((side) => side.getBoundingClientRect().height))]);
         await open(page, write(rounds(4)));
 
         await set(page, '--klados-player-height', '3.5rem');
 
         expect(await sides()).toEqual([56]);
 
-        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('afterbegin', '<span data-place="above">Kame House</span>'));
+        await page.locator('[data-match="1"] li:first-child').evaluate((side) => side.insertAdjacentHTML('afterbegin', '<span data-place="above">Kame House</span>'));
         await rest(page);
 
         expect(await sides()).toEqual([56]);
@@ -1188,7 +1193,7 @@ test.describe('B8: the steps of the zoom', () => {
         await page.setViewportSize({ width: 800, height: 800 });
         await open(page, write(rounds(16)));
         const before = await whole(page);
-        const side = page.locator('[data-match="1"] > :first-child');
+        const side = page.locator('[data-match="1"] li:first-child');
 
         await side.evaluate((element) => element.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
         await rest(page);
@@ -1222,7 +1227,7 @@ test.describe('B8: the steps of the zoom', () => {
         await rest(page);
         const before = (await look(page)).rounds;
 
-        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await page.locator('[data-match="1"] li:first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
         await rest(page);
 
         expect(Math.abs((await look(page)).rounds - before)).toBeLessThanOrEqual(1);
@@ -1653,7 +1658,7 @@ test.describe('B12: faults that must not come back', () => {
         await page.setViewportSize({ width: 500, height: 700 });
         await open(page, longName());
         const names = (): Promise<string[]> =>
-            page.locator('[data-match="1"] p').evaluateAll((all) =>
+            page.locator('[data-match="1"] li').evaluateAll((all) =>
                 all.map((side) => {
                     const range = document.createRange();
                     range.selectNodeContents(side);
@@ -1663,7 +1668,7 @@ test.describe('B12: faults that must not come back', () => {
             );
         const expected = await names();
 
-        await page.addStyleTag({ content: 'p { text-wrap: balance }' });
+        await page.addStyleTag({ content: 'li { text-wrap: balance }' });
         await rest(page);
         expect(await names()).toEqual(expected);
     });
@@ -1831,7 +1836,7 @@ test.describe('B15: corrections of the review', () => {
         await open(page, write(data));
         const overflows = (): Promise<boolean> =>
             page
-                .locator('[data-match="1"] p')
+                .locator('[data-match="1"] li')
                 .first()
                 .evaluate((side) => {
                     const box = side.getBoundingClientRect();

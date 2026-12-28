@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as double from '../src/double/classic.ts';
-import { forPlaces, type Match, type Round, type Side } from '../src/reading/page.ts';
+import { forPlaces, type Match, type Round, type Side } from '../src/reading/tree.ts';
 import * as single from '../src/single/classic.ts';
 
 const { rows } = single;
@@ -18,7 +18,7 @@ const column = (index: number, title = false, section?: string): Round => ({
 function match(page: Match[], round: Round, feeders: Match[] = [], lost = false): Match {
     const sides = [0, 1].map((index) => {
         const from = feeders[index];
-        return from ? { element: {} as Element, lost: false, from } : { element: {} as Element, lost };
+        return from ? { element: {} as HTMLElement, lost: false, from } : { element: {} as HTMLElement, lost };
     });
     const made: Match = { element: {} as HTMLElement, round, column: round.column, sides, feeders };
     round.matches.push(made);
@@ -194,7 +194,7 @@ test('B1: a match with a single loser stays in the bracket', () => {
     const beaten = match(page, column(1), [], true);
     const [one] = beaten.sides;
 
-    assert.equal(forPlaces({ ...beaten, sides: [one as Side, { element: {} as Element, lost: false }] }), false);
+    assert.equal(forPlaces({ ...beaten, sides: [one as Side, { element: {} as HTMLElement, lost: false }] }), false);
 });
 
 test('B1: several last matches are one group each, in the order of the page', () => {

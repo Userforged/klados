@@ -1,5 +1,5 @@
 import { away, type Parts } from '../components/frame.ts';
-import type { Match } from '../reading/page.ts';
+import type { Match } from '../reading/tree.ts';
 import type { Groups } from './groups.ts';
 import type { GroupOf, Screen } from './screen.ts';
 import { CLOSE } from './scroll.ts';

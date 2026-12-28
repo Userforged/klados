@@ -7,8 +7,7 @@
 @layer klados {
     :state(drawn):state(single-circle) {
         /* A match has no box here: its two players stand on the view, wherever their slices are. */
-        [data-match],
-        [data-match] > :not([data-place]) {
+        [data-match] {
             position: var(--_as, relative) !important;
             inset: 0 auto auto 0 !important;
             inline-size: var(--_none, auto) !important;
@@ -16,17 +15,29 @@
             margin: 0 !important;
             padding: 0 !important;
             border: 0 !important;
-        }
-        [data-match] {
             color: inherit;
             text-decoration: none;
             outline: none;
+        }
 
+        :is([data-match], [data-match] *):has(> :is([data-player], [data-winner-of], [data-loser-of])),
+        [data-match]:not(:has([data-player], [data-winner-of], [data-loser-of])) :is(ul, ol) {
+            &:not([data-match]) {
+                /* biome-ignore lint/suspicious/useBaseline: every browser has it, but for elements that take the focus, which a list does not. */
+                display: contents !important;
+            }
             > :not([data-place]) {
+                position: var(--_as, relative) !important;
+                inset: 0 auto auto 0 !important;
                 display: flex !important;
                 align-items: center;
                 justify-content: center;
                 gap: 0.25em;
+                inline-size: var(--_none, auto) !important;
+                block-size: var(--_none, auto) !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
                 font-size: var(--_size, inherit) !important;
                 line-height: 1 !important;
                 white-space: nowrap !important;
@@ -54,7 +65,7 @@
             > :not([data-place]):has(> img:not([data-place])) {
                 font-size: 0 !important;
 
-                > :not(img, [data-place="right"]) {
+                > :not(img, [data-score]) {
                     position: absolute !important;
                     clip-path: inset(50%) !important;
                 }
@@ -64,7 +75,7 @@
         [data-match] [data-place] {
             display: none !important;
         }
-        [data-match] > :not([data-place]) > [data-place="right"] {
+        [data-match] [data-score] {
             display: block !important;
             position: var(--_as, static) !important;
             inset: 0 auto auto 0 !important;
@@ -81,12 +92,12 @@
                 transition: opacity 0.2s;
             }
         }
-        &:state(far) [data-place] {
+        &:state(far) [data-score] {
             opacity: 0;
         }
 
         /* Between the two buttons, that of the match in the centre; a screen reader reads them all. */
-        [data-round] :is(h1, h2, h3, h4, h5, h6):not([data-match] *) {
+        [data-round]:has([data-match]) :is(legend, h1, h2, h3, h4, h5, h6):not([data-match] *, legend *) {
             position: var(--_as, static) !important;
             inset: calc(var(--_middle, 22px) - 22px) 0 auto !important; /* half its height */
             z-index: 2;
@@ -97,6 +108,7 @@
             padding: 0 !important;
             align-content: center;
             text-align: center;
+            font-weight: bold;
             font-size: 1rem;
             line-height: 1.2;
             overflow: hidden;

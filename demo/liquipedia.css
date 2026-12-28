@@ -27,7 +27,7 @@ klados-double-classic {
 }
 
 /* The rest is your HTML: any rule of yours reaches it. */
-[data-round] h3 {
+[data-round] legend {
     border-radius: 2px;
     font-size: 13px;
     font-weight: normal;
@@ -40,13 +40,13 @@ klados-double-classic {
     font-size: 11px;
     background: light-dark(#f2f2f2, #181818);
 }
-[data-match] p {
+[data-match] li {
     border: 1px solid light-dark(#aaa, #282828);
 }
 [data-match] [data-place="left"] {
     background: none;
 }
-[data-match] [data-place="right"] {
+[data-match] [data-score] {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#ebebeb, #282828);
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Match, Round, Side } from '../src/reading/page.ts';
+import type { Match, Round, Side } from '../src/reading/tree.ts';
 import { type Arrangement, arrange, between, height, type Ink, line, type Piece, type Scene, slice, type Wheel, wheel } from '../src/single/circle/wheel.ts';
 import { rounds } from './brackets.js';
 
@@ -18,7 +18,7 @@ const column = (index: number): Round => ({ rank: index + 1, section: undefined,
 /** A side is the match its player comes from, or else whether they are there as a loser. */
 function match(page: Match[], index: number, entries: (Match | boolean)[], lost: Match[] = []): Match {
     const sides: Side[] = entries.map((entry, at) => {
-        const element = {} as Element;
+        const element = {} as HTMLElement;
         if (typeof entry !== 'boolean') return { element, lost: false, from: entry };
         return lost[at] ? { element, lost: true, from: lost[at] } : { element, lost: entry };
     });

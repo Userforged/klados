@@ -449,7 +449,7 @@ test.describe("B19: a large bracket's page replaced", () => {
         }, DOUBLE);
         const layouts = async (): Promise<number> => Number(await page.evaluate(() => document.body.dataset.layouts ?? 0));
         await page
-            .locator('[data-match="1"] p')
+            .locator('[data-match="1"] li')
             .first()
             .evaluate((name) => name.append('!'));
         await rest(page, DOUBLE);
@@ -463,9 +463,9 @@ test.describe("B19: a large bracket's page replaced", () => {
 
     test('B19: every element replaced by taller matches, each step of the zoom and the frame are those of that page opened afresh', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
-        const style = '<style>[data-match] p { margin: 0 } .tall [data-match] { padding-block: 1rem }</style>';
+        const style = '<style>[data-match] li { margin: 0 } .tall [data-match] { padding-block: 1rem }</style>';
         const short = `${style}${bracket(double(64))}`;
-        const tall = short.replace('<ol>', '<ol class="tall">');
+        const tall = short.replaceAll('<fieldset', '<fieldset class="tall"');
         // Not the widths: a match that only grows leaves the opening its rounds, so one step may show them larger than a new view would.
         const see = async () => ({ frame: (await measure(page, DOUBLE)).frame.bottom, steps: (await levels(page)).map(({ on }) => on) });
         await open(page, tall, DOUBLE);
@@ -476,7 +476,7 @@ test.describe("B19: a large bracket's page replaced", () => {
             (host, html) => {
                 host.innerHTML = html;
             },
-            list(double(64)).replace('<ol>', '<ol class="tall">'),
+            list(double(64)).replaceAll('<fieldset', '<fieldset class="tall"'),
         );
         await rest(page, DOUBLE);
 
@@ -503,7 +503,7 @@ test.describe('B19: the page changed on the way to the other side', () => {
                     for (let frames = 0; frames < 120 && down.scrollTop < from + 400; frames++) await new Promise((done) => requestAnimationFrame(done));
                     const reached = down.scrollTop - from;
                     if (html) host.innerHTML = html;
-                    else host.querySelector('[data-match] p')?.append('!');
+                    else host.querySelector('[data-match] li')?.append('!');
                     return reached;
                 },
                 change === 'every element replaced' ? list(data) : '',
@@ -601,7 +601,7 @@ test.describe('B4: a result from the other side', () => {
                 lines.filter((line) => joins(lines, line, at(from), at('5'))),
                 `line from ${from}`,
             ).toHaveLength(1);
-        await expect(page.locator('[data-match="3"] p:visible')).toHaveCount(2);
+        await expect(page.locator('[data-match="3"] li:visible')).toHaveCount(2);
         expect(heard.warnings).toHaveLength(1);
         expect(heard.errors).toEqual([]);
     });
@@ -785,7 +785,7 @@ test.describe('B8: the levels of the zoom', () => {
         const count = () => page.locator(DOUBLE).evaluate((host) => host.shadowRoot?.querySelector<HTMLElement>('.board')?.style.getPropertyValue('--_count'));
         const before = await count();
 
-        await page.locator('[data-match="1"] > :first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
+        await page.locator('[data-match="1"] li:first-child').evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
         await rest(page, DOUBLE);
 
         expect(await count()).toBe(before);
@@ -800,7 +800,7 @@ test.describe('B8: the levels of the zoom', () => {
         await page
             .locator('[data-match]')
             .first()
-            .locator(':scope > :first-child')
+            .locator('li:first-child')
             .evaluate((side) => side.insertAdjacentHTML('beforeend', '<span data-place="above">Tatooine</span>'));
         await rest(page, DOUBLE);
 
@@ -842,8 +842,8 @@ test.describe('B8: the levels of the zoom', () => {
 
         await open(page, bracket(linked).replace(/ data-(winner|loser)-of="[^"]*"/g, ''), DOUBLE);
         await page.locator(DOUBLE).evaluate((host, html) => {
-            const wanted = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-match] > *');
-            for (const [index, side] of [...host.querySelectorAll('[data-match] > *')].entries())
+            const wanted = new DOMParser().parseFromString(html, 'text/html').querySelectorAll('[data-match] li');
+            for (const [index, side] of [...host.querySelectorAll('[data-match] li')].entries())
                 for (const { name, value } of wanted[index]?.attributes ?? []) if (name.endsWith('-of')) side.setAttribute(name, value);
         }, html);
         await rest(page, DOUBLE);
@@ -923,7 +923,7 @@ test.describe('B8: the levels of the zoom', () => {
         const still = await boxes();
 
         await page
-            .locator('[data-match="1"] p')
+            .locator('[data-match="1"] li')
             .first()
             .evaluate((name) => name.append('!'));
         await rest(page, DOUBLE);

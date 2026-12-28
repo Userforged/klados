@@ -1,7 +1,7 @@
 import type { Place } from '../components/place.ts';
 import type { Point } from '../components/point.ts';
 import type { GroupOf } from '../navigation/screen.ts';
-import type { Match } from '../reading/page.ts';
+import type { Match } from '../reading/tree.ts';
 
 /**
  * Where everything goes. Two properties are there to be used: `--_width`, the width of a match,

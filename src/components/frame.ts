@@ -25,15 +25,17 @@ export const css: string = `
 }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
-.all { /* fills the tag, which a site may have made a block */
+.title { display: block; order: -9 } /* above a button that the site sends up */
+.whole, .all { /* fills the tag, which a site may have made a block */
     background: inherit;
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
     min-block-size: 0;
     block-size: 100%;
-    max-block-size: inherit;
 }
+.whole { max-block-size: inherit }
+.under { overflow: auto } /* in a tag of fixed height, it leaves room to the frame */
 :host(:dir(rtl)) slot { direction: rtl }
 .frame {
     position: relative;
@@ -147,20 +149,24 @@ export const css: string = `
 `;
 
 const shadow = `
-<div class="all">
-    <div class="frame">
-        <div class="across" tabindex="-1">
-            <div class="down" tabindex="0">
-                <div class="board">
-                    <div class="body"></div>
-                    <div class="probe"></div>
-                    <svg><path /></svg>
-                    <slot></slot>
+<div class="whole">
+    <div class="all">
+        <slot class="title"></slot>
+        <div class="frame">
+            <div class="across" tabindex="-1">
+                <div class="down" tabindex="0">
+                    <div class="board">
+                        <div class="body"></div>
+                        <div class="probe"></div>
+                        <svg aria-hidden="true"><path /></svg>
+                        <slot></slot>
+                    </div>
                 </div>
             </div>
+            <div class="light"></div>
         </div>
-        <div class="light"></div>
     </div>
+    <div class="under"><slot></slot></div>
 </div>`;
 
 /** One side of the bracket on screen, as the browser laid it out. */

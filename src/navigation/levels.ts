@@ -1,6 +1,6 @@
 import { type Parts, tall } from '../components/frame.ts';
 import type { Place } from '../components/place.ts';
-import type { Match, Reading } from '../reading/page.ts';
+import type { Match, Reading } from '../reading/tree.ts';
 import { type Fit, type Fitting, type Limits, READABLE } from './fit.ts';
 import { crop, type GroupOf, type Level, type Screen } from './screen.ts';
 

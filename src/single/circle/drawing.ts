@@ -1,13 +1,15 @@
 import { named } from '../../accessibility/names.ts';
 import { isHidden } from '../../components/buttons.ts';
 import { hide, release } from '../../components/place.ts';
-import { HEADINGS, type Match, type Round, type Side } from '../../reading/page.ts';
+import { TITLES } from '../../reading/competition.ts';
+import type { Match, Round, Side } from '../../reading/tree.ts';
 import { height, type Ink, line, middleOf, type Piece, RADIAN, type Scene, slice, type Tag, wrap } from './wheel.ts';
 
 const css = `
 :host { display: block; background: Canvas; font-family: var(--klados-font, inherit) }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
+.title { display: block; order: -9 } /* above the bar, which the stylesheet sends up */
 .all {
     background: inherit;
     position: relative;
@@ -68,6 +70,7 @@ svg { position: absolute; inset: 0 0 auto; inline-size: 100% }
 
 const html = `
 <div class="all">
+    <slot class="title"></slot>
     <div class="box">
         <div class="room"></div>
         <svg aria-hidden="true"><g class="lines"></g><path class="lost"/><path class="won"/><path class="over"/><path class="focus"/></svg>
@@ -78,7 +81,7 @@ const html = `
 `;
 
 /** What the view writes on. */
-export const WRITTEN: string = `[data-match], [data-match] *, ${HEADINGS}`;
+export const WRITTEN: string = `[data-match], [data-match] *, ${TITLES}`;
 
 /** The shadow root of the circle, and all that is drawn there or written on the page's elements. */
 export class Drawing {
@@ -99,7 +102,7 @@ export class Drawing {
 
     constructor(host: HTMLElement) {
         this.#host = host;
-        const root = host.attachShadow({ mode: 'open' });
+        const root = host.attachShadow({ mode: 'open', slotAssignment: 'manual' });
         const sheet = new CSSStyleSheet();
         sheet.replaceSync(css);
         root.adoptedStyleSheets = [sheet];
@@ -167,7 +170,7 @@ export class Drawing {
         const pen = this.#pen;
         const { fontFamily, fontWeight, fontStyle, fontSize, letterSpacing, textTransform } = getComputedStyle(element);
         const text = [...element.childNodes]
-            .filter((node) => (node instanceof Element ? !node.matches('[data-place]') : node instanceof Text))
+            .filter((node) => (node instanceof Element ? !node.matches('[data-place], [data-score]') : node instanceof Text))
             .map(({ textContent }) => textContent);
         const words = text.join('').replace(/\s+/g, ' ').trim();
         const shown = textTransform === 'uppercase' ? words.toUpperCase() : words;
@@ -348,10 +351,8 @@ export class Drawing {
 
 type Parts = readonly [side: HTMLElement, image: HTMLImageElement | null, score: HTMLElement | null];
 
-/** An origin may stand deeper than the side it belongs to. */
 function partsOf({ element }: Side): Parts {
-    const side = element.closest('[data-match] > *') as HTMLElement;
-    return [side, side.querySelector<HTMLImageElement>(':scope > img:not([data-place])'), side.querySelector<HTMLElement>(':scope > [data-place="right"]')];
+    return [element, element.querySelector<HTMLImageElement>(':scope > img:not([data-place])'), element.querySelector<HTMLElement>(':scope > [data-score]')];
 }
 
 function resize({ style }: HTMLElement, size: number): void {
