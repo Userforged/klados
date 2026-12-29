@@ -185,6 +185,10 @@ h2 {
     gap: 0.5rem;
     grid-column: 1 / -1;
 }
+[data-about] {
+    grid-column: 1 / -1;
+    margin: 0;
+}
 .panel button {
     padding: 0.5rem 1rem;
     border: 1px solid var(--rule);
