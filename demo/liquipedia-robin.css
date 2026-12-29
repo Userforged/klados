@@ -8,9 +8,9 @@ klados-robin-standings {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#fdfcff, #121212);
     --klados-font: "Open Sans", Arial, sans-serif;
-    --klados-robin-win: light-dark(#d6f5d6, #104210);
-    --klados-robin-draw: light-dark(#ffc, #330);
-    --klados-robin-loss: light-dark(#fad1d1, #4a0808);
+    --klados-cell-win: light-dark(#d6f5d6, #104210);
+    --klados-cell-draw: light-dark(#ffc, #330);
+    --klados-cell-loss: light-dark(#fad1d1, #4a0808);
     --klados-winner-color: light-dark(#00000014, #404040);
     --klados-box-line: light-dark(#00000014, #404040);
     --klados-box-fill: light-dark(#eaf0f8, #282828);

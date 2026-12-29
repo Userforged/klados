@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klados: Swiss system, standings</title>
+<meta name="description" content="Try Klados, a web component that draws tournaments from plain HTML: change the HTML and the CSS of the standings of a Swiss system, and see it follow.">
+<link rel="stylesheet" href="../dist/swiss/standings.css">
+<link rel="stylesheet" href="page.css">
+<script type="module" blocking="render" src="../dist/swiss/standings.js"></script>
+<script type="module" blocking="render" src="playground.js"></script>
+</head>
+<body>
+<header>
+    <a href="https://github.com/Userforged/klados">Klados</a>
+    <nav aria-label="Views">
+        <div>
+            <button type="button" popovertarget="single">Single elimination</button>
+            <div id="single" popover>
+                <a href="single-classic.html">Bracket</a>
+                <a href="single-circle.html">Circle</a>
+            </div>
+        </div>
+        <a href="double-classic.html">Double elimination</a>
+        <div>
+            <button type="button" popovertarget="robin">Round robin</button>
+            <div id="robin" popover>
+                <a href="robin-standings.html">Standings</a>
+                <a href="robin-crosstable.html">Cross table</a>
+            </div>
+        </div>
+        <a href="swiss-standings.html" aria-current="page">Swiss system</a>
+    </nav>
+    <label class="scheme">
+        <span aria-hidden="true">Light</span>
+        <input type="checkbox" aria-label="Dark mode">
+        <span aria-hidden="true">Dark</span>
+    </label>
+</header>
+<main>
+    <h1>Swiss system, standings</h1>
+    <details class="panel">
+        <summary>The code: change it, the table follows</summary>
+        <form>
+            <div class="code">
+                <label for="html">HTML</label>
+                <div class="editor">
+                    <pre aria-hidden="true"></pre>
+                    <textarea id="html" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+<klados-swiss-standings
+  qualified-wins="3"
+  eliminated-losses="3"
+>
+  <!-- Left out, these attributes keep their default.
+    hide-zoom-buttons
+    hide-move-buttons
+    hide-controls
+    label-in="One round at a time"
+    label-out="Every round"
+    label-left="Previous round"
+    label-right="Next round"
+    short-rank="#" label-rank="Rank"
+    short-player="" label-player="Player"
+    short-record="Record" label-record="Record"
+    short-points="Pts" label-points="Points"
+    short-round="R" label-round="Round"
+    short-won="W" label-won="Won"
+    short-drawn="D" label-drawn="Drawn"
+    short-lost="L" label-lost="Lost"
+    label-open="To play"
+    label-qualified="Qualified"
+    label-eliminated="Eliminated"
+  These have none. Left out, the table and the rounds both show, on every
+  round, and no points are counted: show="table" or "rounds",
+  open-at="33" (a data-match), points="1 0 0" (win, draw, loss).
+  Move one into the tag above to change it. -->
+  <h2>2024 League of Legends World Championship, Swiss stage</h2>
+  <fieldset data-round="1">
+    <legend><h3>Round 1</h3></legend>
+    <section data-match="1">
+      <ul>
+        <li data-player="hle" data-short="HLE" data-winner>Hanwha Life Esports <span data-score>1</span></li>
+        <li data-player="psg" data-short="PSG">PSG Talon <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="2">
+      <ul>
+        <li data-player="fly" data-short="FLY" data-winner>FlyQuest <span data-score>1</span></li>
+        <li data-player="gam" data-short="GAM">GAM Esports <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="3">
+      <ul>
+        <li data-player="g2" data-short="G2" data-winner>G2 Esports <span data-score>1</span></li>
+        <li data-player="png" data-short="PNG">paiN Gaming <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="4">
+      <ul>
+        <li data-player="blg" data-short="BLG" data-winner>Bilibili Gaming <span data-score>1</span></li>
+        <li data-player="mdk" data-short="MDK">MAD Lions KOI <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="5">
+      <ul>
+        <li data-player="tes" data-short="TES" data-winner>Top Esports <span data-score>1</span></li>
+        <li data-player="t1" data-short="T1">T1 <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="6">
+      <ul>
+        <li data-player="tl" data-short="TL">Team Liquid <span data-score>0</span></li>
+        <li data-player="lng" data-short="LNG" data-winner>LNG Esports <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="7">
+      <ul>
+        <li data-player="fnc" data-short="FNC">Fnatic <span data-score>0</span></li>
+        <li data-player="dk" data-short="DK" data-winner>Dplus KIA <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="8">
+      <ul>
+        <li data-player="gen" data-short="GEN" data-winner>Gen.G <span data-score>1</span></li>
+        <li data-player="wbg" data-short="WBG">Weibo Gaming <span data-score>0</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Round 2</h3></legend>
+    <section data-match="9">
+      <ul>
+        <li data-player="g2" data-short="G2">G2 Esports <span data-score>0</span></li>
+        <li data-player="hle" data-short="HLE" data-winner>Hanwha Life Esports <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="10">
+      <ul>
+        <li data-player="dk" data-short="DK" data-winner>Dplus KIA <span data-score>1</span></li>
+        <li data-player="fly" data-short="FLY">FlyQuest <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="11">
+      <ul>
+        <li data-player="gen" data-short="GEN" data-winner>Gen.G <span data-score>1</span></li>
+        <li data-player="tes" data-short="TES">Top Esports <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="12">
+      <ul>
+        <li data-player="blg" data-short="BLG">Bilibili Gaming <span data-score>0</span></li>
+        <li data-player="lng" data-short="LNG" data-winner>LNG Esports <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="13">
+      <ul>
+        <li data-player="t1" data-short="T1" data-winner>T1 <span data-score>1</span></li>
+        <li data-player="png" data-short="PNG">paiN Gaming <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="14">
+      <ul>
+        <li data-player="psg" data-short="PSG" data-winner>PSG Talon <span data-score>1</span></li>
+        <li data-player="mdk" data-short="MDK">MAD Lions KOI <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="15">
+      <ul>
+        <li data-player="wbg" data-short="WBG" data-winner>Weibo Gaming <span data-score>1</span></li>
+        <li data-player="tl" data-short="TL">Team Liquid <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="16">
+      <ul>
+        <li data-player="fnc" data-short="FNC" data-winner>Fnatic <span data-score>1</span></li>
+        <li data-player="gam" data-short="GAM">GAM Esports <span data-score>0</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="3">
+    <legend><h3>Round 3</h3></legend>
+    <section data-match="17">
+      <ul>
+        <li data-player="hle" data-short="HLE">Hanwha Life Esports <span data-score>1</span></li>
+        <li data-player="gen" data-short="GEN" data-winner>Gen.G <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="18">
+      <ul>
+        <li data-player="dk" data-short="DK">Dplus KIA <span data-score>0</span></li>
+        <li data-player="lng" data-short="LNG" data-winner>LNG Esports <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="19">
+      <ul>
+        <li data-player="blg" data-short="BLG">Bilibili Gaming <span data-score>0</span></li>
+        <li data-player="t1" data-short="T1" data-winner>T1 <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="20">
+      <ul>
+        <li data-player="psg" data-short="PSG">PSG Talon <span data-score>0</span></li>
+        <li data-player="fly" data-short="FLY" data-winner>FlyQuest <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="21">
+      <ul>
+        <li data-player="tes" data-short="TES" data-winner>Top Esports <span data-score>1</span></li>
+        <li data-player="fnc" data-short="FNC">Fnatic <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="22">
+      <ul>
+        <li data-player="wbg" data-short="WBG">Weibo Gaming <span data-score>0</span></li>
+        <li data-player="g2" data-short="G2" data-winner>G2 Esports <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="23">
+      <ul>
+        <li data-player="png" data-short="PNG">paiN Gaming <span data-score>0</span></li>
+        <li data-player="tl" data-short="TL" data-winner>Team Liquid <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="24">
+      <ul>
+        <li data-player="mdk" data-short="MDK">MAD Lions KOI <span data-score>1</span></li>
+        <li data-player="gam" data-short="GAM" data-winner>GAM Esports <span data-score>2</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="4">
+    <legend><h3>Round 4</h3></legend>
+    <section data-match="25">
+      <ul>
+        <li data-player="dk" data-short="DK">Dplus KIA <span data-score>0</span></li>
+        <li data-player="tes" data-short="TES" data-winner>Top Esports <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="26">
+      <ul>
+        <li data-player="g2" data-short="G2">G2 Esports <span data-score>0</span></li>
+        <li data-player="t1" data-short="T1" data-winner>T1 <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="27">
+      <ul>
+        <li data-player="hle" data-short="HLE" data-winner>Hanwha Life Esports <span data-score>2</span></li>
+        <li data-player="fly" data-short="FLY">FlyQuest <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="28">
+      <ul>
+        <li data-player="tl" data-short="TL" data-winner>Team Liquid <span data-score>2</span></li>
+        <li data-player="gam" data-short="GAM">GAM Esports <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="29">
+      <ul>
+        <li data-player="wbg" data-short="WBG" data-winner>Weibo Gaming <span data-score>2</span></li>
+        <li data-player="fnc" data-short="FNC">Fnatic <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="30">
+      <ul>
+        <li data-player="blg" data-short="BLG" data-winner>Bilibili Gaming <span data-score>2</span></li>
+        <li data-player="psg" data-short="PSG">PSG Talon <span data-score>0</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="5">
+    <legend><h3>Round 5</h3></legend>
+    <section data-match="31">
+      <ul>
+        <li data-player="dk" data-short="DK">Dplus KIA <span data-score>1</span></li>
+        <li data-player="wbg" data-short="WBG" data-winner>Weibo Gaming <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="32">
+      <ul>
+        <li data-player="fly" data-short="FLY" data-winner>FlyQuest <span data-score>2</span></li>
+        <li data-player="tl" data-short="TL">Team Liquid <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="33">
+      <ul>
+        <li data-player="g2" data-short="G2">G2 Esports <span data-score>1</span></li>
+        <li data-player="blg" data-short="BLG" data-winner>Bilibili Gaming <span data-score>2</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <!-- A ranking of your own: moved out of this comment, its players come first, in its order, and data-stat
+  replaces the record counted. Write them all, or the others show without rank nor record.
+  <ol data-standings>
+    <li data-player="lng" data-short="LNG" value="1" data-qualified>LNG Esports <span data-stat="Record">3–0</span></li>
+    <li data-player="gen" data-short="GEN" value="2" data-qualified>Gen.G <span data-stat="Record">3–0</span></li>
+  </ol>
+  -->
+</klados-swiss-standings>
+</textarea>
+                </div>
+            </div>
+            <div class="code">
+                <label for="css">CSS</label>
+                <div class="editor">
+                    <pre aria-hidden="true"></pre>
+                    <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
+/* What Klados draws or measures itself: its variables. */
+klados-swiss-standings {
+  --klados-match-gap: 0.75rem;
+  --klados-title-gap: 0.5rem;
+  --klados-winner-color: light-dark(#1f2328, #e6e8eb);
+  --klados-box-line: light-dark(#c4cad1, #4b535c);
+  --klados-box-fill: light-dark(#eef0f2, #2a2f36);
+  --klados-cell-win: light-dark(#cfeeda, #1d4a30);
+  --klados-cell-draw: light-dark(#f3ecc8, #494120);
+  --klados-cell-loss: light-dark(#f9dcdc, #54272a);
+
+  /* Left out, these follow the content, the room or the device. */
+  /* --klados-match-width: 11.25rem; */
+  /* --klados-player-height: 1.75rem; */
+  /* --klados-font: system-ui; */
+}
+
+/* The table is a copy of your HTML: your rules reach its signs, its rows of the qualified and the eliminated, and the buttons. */
+klados-swiss-standings::part(sign-qualified) {
+  border-radius: 50%;
+}
+
+/* The matches are your HTML: any rule of yours reaches it. A few examples. */
+[data-match] {
+  font-size: 0.875rem;
+}
+[data-match] li:nth-child(odd) {
+  background: Canvas;
+}
+[data-match] li:nth-child(even) {
+  background: Canvas;
+}
+[data-match] li[data-winner] {
+  color: inherit;
+}
+[data-match] [data-score] {
+  border-radius: 0;
+}
+[data-round] legend {
+  font-style: normal;
+}
+</textarea>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="reset">Back to the defaults</button>
+                <button type="button" data-css="liquipedia-swiss.css" data-attribute="hide-controls">Theme: Liquipedia</button>
+            </div>
+        </form>
+    </details>
+    <klados-swiss-standings data-demo></klados-swiss-standings>
+</main>
+</body>
+</html>
