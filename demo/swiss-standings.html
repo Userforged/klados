@@ -328,16 +328,6 @@ klados-swiss-standings {
   /* --klados-row-height: 2.875rem; */
 }
 
-/* The table is a copy of your HTML: your rules reach its headings, its rows, its records, its results and the buttons. */
-klados-swiss-standings::part(record-qualified)::after {
-  content: " ✓" / "";
-  color: light-dark(#18794e, #4cc38a);
-}
-klados-swiss-standings::part(record-eliminated)::after {
-  content: " ✕" / "";
-  color: light-dark(#c62a2f, #ff8589);
-}
-
 /* The matches are your HTML: any rule of yours reaches it. A few examples. */
 [data-match] {
   font-size: 0.875rem;

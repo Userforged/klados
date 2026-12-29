@@ -1,10 +1,20 @@
 /* The look of World Chess: another tournament, another CSS. The original is always dark. */
+
+/* Theirs, Gerbera, is sold by Brownfox. Outfit, the closest free one, is a little smaller. */
+@font-face {
+    font-family: Outfit;
+    font-weight: 300;
+    font-display: swap;
+    size-adjust: 104%;
+    src: url("https://cdn.jsdelivr.net/fontsource/fonts/outfit@6.0.0/latin-300-normal.woff2") format("woff2");
+}
+
 klados-swiss-standings {
     color-scheme: dark;
     color: #fff;
     background: #000;
     font-weight: 300;
-    --klados-font: system-ui, sans-serif;
+    --klados-font: Outfit, system-ui, sans-serif;
     --klados-cell-win: transparent;
     --klados-cell-draw: transparent;
     --klados-cell-loss: transparent;
