@@ -29,11 +29,10 @@
             display: grid;
             grid-template-columns: var(--_columns);
             gap: var(--_match-gap);
-
-            /* A legend too: WebKit counts it as an item of the grid. */
-            > :not([data-match], li) {
-                grid-column: 1 / -1;
-            }
+        }
+        /* A legend too: WebKit counts it as an item of the grid. The tag is asked for before `:has()`, or Chromium looks through all the page's own siblings, two seconds for 8,000 of them. */
+        :is(:state(matched) *):has(> [data-match], > li:not([data-round]) > a[data-match]) > :not([data-match], li) {
+            grid-column: 1 / -1;
         }
         [data-round] {
             margin-block-end: 1.5rem;

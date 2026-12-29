@@ -36,4 +36,19 @@ for (const [tag, body, frame] of views) {
         expect((title?.y ?? 0) + (title?.height ?? 0)).toBeLessThanOrEqual((view?.y ?? 0) + 1);
         expect(note?.y ?? 0).toBeGreaterThanOrEqual((view?.y ?? 0) + (view?.height ?? 0) - 1);
     });
+
+    test(`B5: ${tag}: a match that hides costs nothing to a long page around it`, async ({ page }) => {
+        await open(page, `${body}<div>${'<i>-</i>'.repeat(8000)}</div>`, tag);
+        const spent = await page
+            .locator(`${tag} [data-match]`)
+            .first()
+            .evaluate((match) => {
+                const { offsetHeight: _before } = document.body;
+                const start = performance.now();
+                match.toggleAttribute('hidden');
+                const { offsetHeight: _after } = document.body;
+                return performance.now() - start;
+            });
+        expect(spent).toBeLessThan(500); // two seconds when a rule asks every parent of the page what it holds
+    });
 }
