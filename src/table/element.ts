@@ -25,7 +25,7 @@ const css = `
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
-.frame, .rounds, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
+.frame, .rounds, .pager, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
 .frame:focus-visible, a:focus-visible { outline: 2px solid }
 a:focus-visible { outline-offset: -2px }
 table { border-collapse: separate; border-spacing: 0; background: Canvas; color: CanvasText }

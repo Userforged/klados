@@ -135,6 +135,35 @@ klados-swiss-standings::part(date) {
     opacity: 0.6;
 }
 
+/* The row that turns the pages. */
+klados-swiss-standings::part(pager) {
+    margin-block: 0 3rem;
+    font-size: 1rem;
+    color: #808080;
+}
+klados-swiss-standings::part(size),
+klados-swiss-standings::part(up),
+klados-swiss-standings::part(down) {
+    min-inline-size: 40px;
+    min-block-size: 40px;
+    border: 1px solid #4c6600;
+    border-radius: 3px;
+    padding: 0 0.9375rem;
+    color: #bf0;
+    background: none;
+}
+klados-swiss-standings::part(size) {
+    border-color: #333;
+    padding: 0;
+    text-decoration: none;
+    color: #fff;
+}
+klados-swiss-standings::part(size current) {
+    border-color: #bf0;
+    font-weight: 300;
+    color: #bf0;
+}
+
 /* Their matches are your HTML: the board between the two players, White below. */
 [data-round] legend {
     display: none;

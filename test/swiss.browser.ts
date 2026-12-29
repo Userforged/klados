@@ -34,7 +34,7 @@ test('B2: every match and player shows or is in a round the buttons reach, and n
     const list = `<ol data-standings><li data-player="Goku"><b>Goku</b></li><li data-player="Goku"><b>Vegeta</b></li></ol><ol data-standings><li data-player="Zelda"><b>Zelda</b></li></ol>`;
     const faults =
         match(6, side('Goku'), side('Batman')) + round('final', match(7, side('Goku'), side('Mario'))) + round(2, match(8, side('Batman')), match(8, side('Link'), side('Link')));
-    for (const settings of ['', 'show="table"', 'show="rounds"', 'show="rounds table"', 'open-at="nowhere" points="3"']) {
+    for (const settings of ['', 'show="table"', 'show="rounds"', 'show="rounds table" per-page="1"', 'open-at="nowhere" points="3"']) {
         await open(page, swiss(list + ROUNDS + faults, settings), SWISS);
         const look = () =>
             page.locator(SWISS).evaluate((host) => {
@@ -161,4 +161,36 @@ test('B6: a tab for every round and for each says which one shows, in the words 
     expect(await look()).toMatchObject({ on: ['Sunday The end'], order: ['divrounds', 'divframe'] });
     await page.locator(`${SWISS} [part~="out"]`).click();
     expect(await look()).toMatchObject({ on: ['Every one'], shown: '11234' });
+});
+
+test('B7: a round shows page by page, and a link, a new size or a match that leaves keeps every match within reach', async ({ page }) => {
+    const pages = round(1, match(1, side('Goku'), side('Mario'))) + round(2, ...[11, 12, 13, 14, 15].map((id) => match(id, side('Goku'), side('Batman'))));
+    await open(page, `<a href="#m15">The last one</a>${swiss(pages, 'open-at="13" per-page="2 3"')}`, SWISS);
+    const shown = async () => [
+        await page.locator(`${SWISS} [part~="shown"]`).textContent(),
+        await page.locator('fieldset [data-match]:visible').evaluateAll((all) => all.map(({ id }) => id).join()),
+    ];
+    const press = (part: string, index = 0) => page.locator(`${SWISS} [part~="${part}"]`).nth(index).click();
+    expect(await shown()).toEqual(['3–4 of 5', 'm13,m14']);
+    const own = await page.addStyleTag({ content: '[data-match] { inline-size: 100%; block-size: 80px }' });
+    await page.locator('fieldset #m13').click({ trial: true }); // no match of another page stands over it
+    await own.evaluate((style) => style.parentNode?.removeChild(style));
+
+    await press('down');
+    expect(await shown()).toEqual(['5–5 of 5', 'm15']);
+    await ask(page, 'down', SWISS);
+    expect(await shown()).toEqual(['5–5 of 5', 'm15']);
+    await page.locator('fieldset #m14').evaluate((own) => own.remove());
+    await rest(page, SWISS);
+    expect(await shown()).toEqual(['3–4 of 4', 'm13,m15']);
+    await press('size', 1);
+    expect(await shown()).toEqual(['1–3 of 4', 'm11,m12,m13']);
+
+    await press('round', 0);
+    await expect(page.locator(`${SWISS} [part~="pager"]`)).toBeHidden();
+    await page.getByText('The last one').click();
+    await rest(page, SWISS);
+    expect(await shown()).toEqual(['4–4 of 4', 'm15']);
+    await press('out');
+    await expect(page.locator('fieldset [data-match]:visible')).toHaveCount(5);
 });

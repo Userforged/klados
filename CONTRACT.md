@@ -481,7 +481,9 @@ A line closes each group of the qualified, and a word beside the record says it 
 The matches stand under the table, or above it, as they do under the standings of a round robin (§ 9). A row of tabs, right above them, shows every round, « All », or one alone. The table never changes.
 
 - **A tab says the title of its round as you wrote it**, a date or an image included, but for its links; « Round 2 » without a title. The one that shows stands out, and screen readers hear it. When the room is short, the row scrolls sideways and keeps that tab in sight.
-- The rounds off screen carry `hidden="until-found"`: the browser's own search and a link to one of their matches bring them back. What the tag holds outside the rounds always shows.
+- **A long round goes page by page** with `per-page`, once it shows alone: a row under its matches says which ones show, « 1–8 of 22 », and leads to the page before and the page after. It leaves when the round holds on the smallest page. « All » has no pages. A round opens on its first page, and a new page is read from its top.
+- **`per-page="8 4"` offers several sizes**: the first one until the visitor chooses. What they were looking at stays on the page.
+- The rounds and the matches off screen carry `hidden="until-found"`: the browser's own search and a link to one of these matches bring them back, on the right page. The search does not reach the other pages of matches written `<li><a data-match>`, nor a group of a round, with its title, when the page shows none of its matches. What the tag holds outside the rounds always shows.
 - The visitor's choice stays when the page changes, as long as a round of that rank does.
 
 ### The settings
@@ -489,13 +491,14 @@ The matches stand under the table, or above it, as they do under the standings o
 | On the tag | Says |
 |---|---|
 | `show` | what shows, in that order: `table rounds` by default and for anything else, `rounds table`, or `table` or `rounds` alone. The keyboard and screen readers follow the same order. What the tag holds outside the rounds goes with them. The table alone has no tabs, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
-| `open-at` | the identifier of a match: the view opens on its round, alone. It holds until the visitor chooses |
+| `open-at` | the identifier of a match: the view opens on its round, alone, and on its page. It holds until the visitor chooses |
+| `per-page` | how many matches of a round show at a time, whole numbers from 1. Without any, all of them |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
 | `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. One who is not in the table, because you show the first players only, gives theirs on their side of the match: `<li data-rank="149">Mario</li>`, without `data-player`, or they would have a row too. An opponent without a rank keeps their name, as with anything else |
 | `large-record` | present, the record stands right after the rank, in large; when Klados counts points, they take its place there, and the record leaves |
-| `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | hides « All », the tabs of the rounds, the whole row |
+| `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | hides « All »; the tabs of the rounds and the two buttons that turn the pages; all of them, the row of the pages included |
 | `label-out` | the word on the tab of every round, « All » by default |
-| `short-<word>`, `label-<word>` | as in § 9. The words: `rank`, `player`, `record`, `points`, `round`, `won`, `drawn`, `lost`; for screen readers alone, `label-open`, a match to play, `label-qualified` and `label-eliminated` |
+| `short-<word>`, `label-<word>` | as in § 9. The words: `rank`, `player`, `record`, `points`, `round`, `won`, `drawn`, `lost`; for screen readers alone, `label-open`, a match to play, `label-qualified` and `label-eliminated`; under a round, `up` and `down`, « Previous » and « Next », `size`, « Show », and `pages`, « of » between the matches shown and their number, « Pagination » for screen readers |
 
 Three methods, whether the tabs are hidden or not. A way that leads nowhere does nothing.
 
@@ -503,6 +506,7 @@ Three methods, whether the tabs are hidden or not. A way that leads nowhere does
 |---|---|
 | `showRound(13)` | shows the round of that rank, its `data-round`, alone |
 | `move('left')`, `move('right')` | the round before, the round after, once one shows alone |
+| `move('up')`, `move('down')` | the page before, the page after, in that round |
 | `zoom('out')`, `zoom('in')` | every round; the first one alone. `'min'` and `'max'` do the same |
 
 ### When the room is short
@@ -527,7 +531,8 @@ Klados says what is true, your CSS how it shows. `::part()` reaches:
 | `record` | the record in a row; also `record-qualified` or `record-eliminated` |
 | `played`, and the words of `data-played` | the result in a cell, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
 | `rounds` | the row of the tabs |
-| `button` | every tab; also `out`, that of every round, or `round`; also `current`, the one that shows |
+| `pager` | the row of the pages; in it, `shown`, « 1–8 of 22 », and `sizes`, the numbers offered |
+| `button` | every tab and every button; also `out`, the tab of every round, `round`, `size`, `up` or `down`; also `current`, the tab or the size that shows, or `disabled`, when it leads nowhere |
 
 **What a player played** is a word of your game, on their side of the match: `data-played="white"`, `data-played="ryu"`, `data-played="home"`. Klados shows nothing of it and gives it to the cell, where your CSS draws it by its name, in one rule per word:
 

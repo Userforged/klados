@@ -23,8 +23,8 @@ const ceilings: Record<string, number> = {
     'double/classic.js': 20500,
     'single/circle.js': 11100,
     'robin/crosstable.js': 6400,
-    'robin/standings.js': 5900,
-    'swiss/standings.js': 10400,
+    'robin/standings.js': 6000,
+    'swiss/standings.js': 11600,
 };
 
 for (const view of views) {

@@ -1,14 +1,25 @@
 import { css as buttonCss, isHidden, type Way, type Zoom } from '../../components/buttons.ts';
 import { hide, release, reveal } from '../../components/place.ts';
 import { styled } from '../../element.ts';
+import type { Form, Word } from '../../table/words.ts';
+import { button as buttonOf, Pager, look as pagerLook } from './pager.ts';
 
 export interface Round {
     readonly rank: number;
     /** Those of the page that hold its matches. */
     readonly elements: readonly HTMLElement[];
+    readonly matches: readonly HTMLElement[];
     /** What stands on its tab. */
     readonly words: readonly (Node | string)[];
 }
+
+/** A round alone, and which of its pages, from 0; every round when the rank is `null`. */
+interface Place {
+    readonly rank: number | null;
+    readonly page: number;
+}
+
+const EVERY: Place = { rank: null, page: 0 };
 
 /** A tab, and the rank of its round: `null` for every round. */
 interface Tab {
@@ -34,91 +45,144 @@ const look = `
 .rounds [aria-current] { border-block-end-color: currentColor; font-weight: 700 }
 `;
 
-export const sheets: readonly CSSStyleSheet[] = globalThis.CSSStyleSheet ? [styled(buttonCss), styled(look)] : [];
+export const sheets: readonly CSSStyleSheet[] = globalThis.CSSStyleSheet ? [styled(buttonCss), styled(look), styled(pagerLook)] : [];
 
-/** Every round, or one at a time, with a tab for each. */
+/** Every round, or one at a time, with a tab for each, and page by page when the site says how many matches a page holds. */
 export class Rounds {
     readonly #host: HTMLElement;
     readonly #bar: HTMLElement;
+    readonly #pager: Pager;
     readonly #write: (act: () => void) => void;
     #tabs: readonly Tab[] = [];
     #rounds: readonly Round[] = [];
     #hidden: ReadonlySet<HTMLElement> = new Set();
-    /** The visitor's choice: a rank, `null` for every round, nothing before they choose. */
-    #chosen: number | null | undefined;
+    /** The matches of the other pages. */
+    #off: ReadonlySet<HTMLElement> = new Set();
+    /** The visitor's choice, nothing before they choose. */
+    #chosen: Place | undefined;
+    #size: number | undefined;
     #isNew = true;
     /** What the last draw showed. */
     #shown: number | null | undefined;
 
-    constructor(host: HTMLElement, bar: HTMLElement, write: (act: () => void) => void) {
+    constructor(host: HTMLElement, bar: HTMLElement, word: (word: Word, form: Form) => string, write: (act: () => void) => void) {
         this.#host = host;
         this.#bar = bar;
         this.#write = write;
+        this.#pager = new Pager(host, word, { turn: (step) => this.move(step < 0 ? 'up' : 'down'), resize: (size) => this.#resize(size) });
         bar.part.add('rounds');
         // Also the first time it has a size, which may come long after the first draw.
         new ResizeObserver(() => this.#follow()).observe(bar);
         // At once: two frames later, the browser has already scrolled to the wrong place.
         host.addEventListener('beforematch', ({ target }) => {
             this.#write(() => {
-                const rank = this.#rankOf(target as Node);
-                if (rank !== undefined && this.#current() !== null) this.#choose(rank);
+                const place = this.#placeOf(target as Node);
+                if (place && this.#current().rank !== null) this.#choose(place);
             });
         });
+    }
+
+    get pager(): HTMLElement {
+        return this.#pager.element;
+    }
+
+    /** What the pages leave out: hidden here, and to leave hidden in the redraw under way. */
+    get off(): ReadonlySet<HTMLElement> {
+        return this.#off;
     }
 
     /** Without rounds, every one is given back and no tab shows. `all` stands on the tab of every round. */
     show(rounds: readonly Round[] = [], all = ''): void {
         this.#rounds = rounds;
         const target = this.#isNew && rounds.length ? this.#host.querySelector(':target') : null;
-        const reached = target ? this.#rankOf(target) : undefined;
-        if (reached !== undefined && this.#current() !== null) this.#chosen = reached;
+        const reached = target ? this.#placeOf(target) : undefined;
+        if (reached && this.#current().rank !== null) this.#chosen = reached;
         if (rounds.length) {
             this.#isNew = false;
-            if (typeof this.#chosen === 'number' && !this.#has(this.#chosen)) this.#chosen = null;
+            if (this.#chosen && !this.#has(this.#chosen.rank)) this.#chosen = EVERY;
         }
         this.#offer(all);
         this.#apply();
         // Firefox announces no match the page opens on, and the table has just pushed it down.
-        if (reached !== undefined) requestAnimationFrame(() => target?.scrollIntoView({ block: 'nearest' }));
+        if (reached) requestAnimationFrame(() => target?.scrollIntoView({ block: 'nearest' }));
     }
 
     showRound(rank: number): void {
         this.#write(() => {
-            if (this.#has(rank)) this.#choose(rank);
+            if (this.#has(rank)) this.#choose({ rank, page: 0 });
         });
     }
 
     zoom(way: Zoom): void {
         this.#write(() => {
-            if (way === 'out' || way === 'min') this.#choose(null);
-            else if (this.#current() === null) this.#choose(this.#rounds[0]?.rank);
+            const [first] = this.#rounds;
+            if (way === 'out' || way === 'min') this.#choose(EVERY);
+            else if (first && this.#current().rank === null) this.#choose({ rank: first.rank, page: 0 });
         });
     }
 
     move(way: Way): void {
         this.#write(() => {
-            const current = this.#current();
-            const index = this.#rounds.findIndex(({ rank }) => rank === current);
-            const step = { left: -1, right: 1, up: 0, down: 0 }[way];
-            if (step && index >= 0) this.#choose(this.#rounds[index + step]?.rank);
+            const { rank, page } = this.#current();
+            const index = this.#rounds.findIndex((round) => round.rank === rank);
+            const round = this.#rounds[index];
+            if (!round) return;
+            if (way === 'left' || way === 'right') {
+                const next = this.#rounds[index + (way === 'left' ? -1 : 1)];
+                if (next) this.#choose({ rank: next.rank, page: 0 });
+                return;
+            }
+            const first = round.matches[(page + (way === 'up' ? -1 : 1)) * this.#perPage];
+            if (first) this.#turnTo(first);
         });
     }
 
-    #has(rank: number): boolean {
-        return this.#rounds.some((round) => round.rank === rank);
+    /** The match that led the page still shows. */
+    #resize(size: number): void {
+        this.#write(() => {
+            const { rank, page } = this.#current();
+            const first = this.#rounds.find((round) => round.rank === rank)?.matches[page * this.#perPage];
+            this.#size = size;
+            if (first) this.#turnTo(first);
+        });
     }
 
-    /** The rank that shows alone, `null` for every round. */
-    #current(): number | null {
-        if (this.#chosen !== undefined) return this.#chosen;
+    /** On a phone, a page is taller than the screen: the next one is read from its top. */
+    #turnTo(match: HTMLElement): void {
+        const place = this.#placeOf(match);
+        if (!place) return;
+        this.#choose(place);
+        this.#rounds.find(({ rank }) => rank === place.rank)?.matches[place.page * this.#perPage]?.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** The numbers of matches a page may hold, the first one until the visitor chooses. */
+    get #sizes(): readonly number[] {
+        const written = (this.#host.getAttribute('per-page') ?? '').split(/\s+/).map(Number);
+        return [...new Set(written)].filter((size) => Number.isInteger(size) && size > 0);
+    }
+
+    /** Without a limit, the whole round is one page. */
+    get #perPage(): number {
+        const sizes = this.#sizes;
+        return sizes.find((size) => size === this.#size) ?? sizes[0] ?? Number.POSITIVE_INFINITY;
+    }
+
+    #has(rank: number | null): boolean {
+        return rank === null || this.#rounds.some((round) => round.rank === rank);
+    }
+
+    #current(): Place {
+        if (this.#chosen) return this.#chosen;
         const id = this.#host.getAttribute('open-at');
-        if (id === null) return null;
-        const match = [...this.#host.querySelectorAll<HTMLElement>('[data-match]')].find(({ dataset }) => dataset.match === id);
-        return (match && this.#rankOf(match)) ?? null;
+        const match = id === null ? undefined : [...this.#host.querySelectorAll<HTMLElement>('[data-match]')].find(({ dataset }) => dataset.match === id);
+        return (match && this.#placeOf(match)) ?? EVERY;
     }
 
-    #rankOf(node: Node): number | undefined {
-        return this.#rounds.find(({ elements }) => elements.some((element) => element.contains(node)))?.rank;
+    #placeOf(node: Node): Place | undefined {
+        const round = this.#rounds.find(({ elements }) => elements.some((element) => element.contains(node)));
+        if (!round) return undefined;
+        const index = round.matches.findIndex((match) => match.contains(node));
+        return { rank: round.rank, page: index < 0 ? 0 : Math.floor(index / this.#perPage) };
     }
 
     /** A tab stays the same element from one draw to the next, or it would drop the keyboard's focus. */
@@ -143,26 +207,22 @@ export class Rounds {
     }
 
     #tab(rank: number | null): Tab {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.part.add('button', rank === null ? 'out' : 'round');
-        button.addEventListener('click', () => this.#write(() => this.#choose(rank)));
-        return { rank, button };
+        return { rank, button: buttonOf(rank === null ? 'out' : 'round', () => this.#write(() => this.#choose({ rank, page: 0 }))) };
     }
 
-    #choose(rank: number | null | undefined): void {
-        if (rank === undefined) return;
-        this.#chosen = rank;
+    #choose(place: Place): void {
+        this.#chosen = place;
         this.#apply();
     }
 
     #apply(): void {
-        const current = this.#current();
+        const { rank: current } = this.#current();
         const hidden = new Set(this.#rounds.flatMap(({ rank, elements }) => (current === null || rank === current ? [] : elements)));
         for (const element of this.#hidden) if (!hidden.has(element)) release(element);
         for (const element of this.#rounds.flatMap(({ elements }) => elements)) if (!hidden.has(element)) reveal(element, {});
         for (const element of hidden) hide(element);
         this.#hidden = hidden;
+        this.#page();
         for (const { rank, button } of this.#tabs) {
             button.ariaCurrent = rank === current ? 'true' : null;
             button.part.toggle('current', rank === current); // `::part()` takes no attribute selector
@@ -171,9 +231,32 @@ export class Rounds {
         this.#shown = current;
     }
 
+    /** Every round keeps to one of its pages, those out of sight included: the browser's search then says which match it found, and not its round alone. */
+    #page(): void {
+        const current = this.#current();
+        const size = this.#perPage;
+        const off = new Set<HTMLElement>();
+        let paged: Parameters<Pager['show']>[0];
+        for (const { rank, matches } of current.rank === null ? [] : this.#rounds) {
+            const last = Math.max(0, Math.ceil(matches.length / size) - 1);
+            const page = rank === current.rank ? Math.min(current.page, last) : 0;
+            for (const [index, match] of matches.entries()) if (Math.floor(index / size) !== page) off.add(match);
+            if (rank !== current.rank) continue;
+            const sizes = this.#sizes;
+            if (page !== current.page) this.#chosen = { rank, page }; // the page lost its last matches
+            if (matches.length > Math.min(...sizes)) paged = { page, size, sizes, total: matches.length };
+        }
+        for (const match of this.#off) if (!off.has(match)) release(match);
+        for (const match of off) hide(match);
+        this.#off = off;
+        const focused = this.pager.querySelector<HTMLElement>(':focus');
+        this.#pager.show(paged);
+        if (focused && (!focused.isConnected || focused.closest('[hidden]'))) this.#tabs.find(({ rank }) => rank === current.rank)?.button.focus({ preventScroll: true });
+    }
+
     /** The tab of what shows comes in the middle of the row. Not `scrollIntoView`, which would move the page. */
     #follow(): void {
-        const button = this.#tabs.find(({ rank }) => rank === this.#current())?.button;
+        const button = this.#tabs.find(({ rank }) => rank === this.#current().rank)?.button;
         if (button) this.#bar.scrollLeft = button.offsetLeft - (this.#bar.clientWidth - button.offsetWidth) / 2;
     }
 }

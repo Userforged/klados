@@ -148,26 +148,40 @@ export class KladosSwissStandings extends KladosTable {
         const hasTable = !show.length || show.includes('table');
         const hasRounds = !show.length || show.includes('rounds');
         const isEmpty = !swiss.players.length;
-        this.#rounds ??= new Rounds(this, this.#bar, (act) => this.write(act));
-        this.#arrange(show[0] === 'rounds');
-        const tabbed = swiss.rounds.map((round) => ({ ...round, words: round.heading ? words(round.heading) : [this.#title(round)] }));
+        this.#rounds ??= new Rounds(
+            this,
+            this.#bar,
+            (word, form) => this.word(word, form),
+            (act) => this.write(act),
+        );
+        this.#arrange(show[0] === 'rounds', this.#rounds.pager);
+        const tabbed = swiss.rounds.map((round) => ({
+            ...round,
+            matches: round.matches.map(({ element }) => element),
+            words: round.heading ? words(round.heading) : [this.#title(round)],
+        }));
         this.#rounds.show(isEmpty || !hasRounds ? [] : tabbed, this.getAttribute('label-out') ?? 'All');
         if (isEmpty) return undefined;
-        if (!hasTable) return { places: new Map(swiss.players.flatMap(({ elements }) => elements).map((listed) => [listed, undefined])) };
-        return this.#table(swiss, !hasRounds);
+        const gone = [...this.#rounds.off, ...(hasTable ? [] : swiss.players.flatMap(({ elements }) => elements))].map((own) => [own, undefined] as const);
+        if (!hasTable) return { places: new Map(gone) };
+        const { table, places } = this.#table(swiss, !hasRounds);
+        return { table, places: new Map([...gone, ...places]) };
     }
 
     /** In the tree itself, so that the keyboard and screen readers follow. The frame alone moves, and only when it must: it drops its focus. */
-    #arrange(isRoundsFirst: boolean): void {
+    #arrange(isRoundsFirst: boolean, pager: HTMLElement): void {
         const root = this.shadowRoot;
-        if (!this.#bar.isConnected) this.frame.after(this.#bar);
+        if (!pager.isConnected) {
+            this.frame.after(this.#bar);
+            root?.append(pager);
+        }
         if (isRoundsFirst === (root?.lastElementChild === this.frame)) return;
         if (isRoundsFirst) root?.append(this.frame);
         else root?.firstElementChild?.after(this.frame);
     }
 
     /** The table alone takes the matches it shows out of the page's list, too. */
-    #table(swiss: Swiss, isAlone: boolean): Built {
+    #table(swiss: Swiss, isAlone: boolean): Required<Built> {
         const faces = new Map(swiss.players.map((player) => [player.id, face(this.copy(player), player.short)]));
         const played = cells(swiss);
         const lines = this.#lines(swiss);

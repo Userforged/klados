@@ -53,11 +53,13 @@
             }
         }
 
-        /* A round out of sight until found keeps its box. */
-        [data-round][hidden] {
+        /* A round or a match out of sight until found keeps its box, with the size and the background the site gives it. */
+        :is([data-round], [data-match])[hidden] {
             margin: 0 !important;
             border: 0 !important;
             padding: 0 !important;
+            opacity: 0 !important;
+            pointer-events: none !important;
         }
     }
 }
