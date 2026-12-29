@@ -10,21 +10,21 @@ Klados places the matches of a tournament and draws the lines between them, or m
 
 Update this section when it stops being true.
 
-- There: one HTML for every format, and five views, `<klados-single-classic>`, `<klados-double-classic>`, `<klados-single-circle>`, `<klados-robin-crosstable>` and `<klados-robin-standings>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`zoom`, `move`, `back`, `forward`), buttons and arrows that a site hides by attributes and dresses through `::part()`, a frame of fixed height, lit edges, live updates, wrong HTML, a page to try each. The circle has its own zoom, by rounds and by centre, its lines and its movements; its buttons are hidden and dressed the same way. The two views of the round robin are tables, without zoom nor movement.
+- There: one HTML for every format, and six views, `<klados-single-classic>`, `<klados-double-classic>`, `<klados-single-circle>`, `<klados-robin-crosstable>`, `<klados-robin-standings>` and `<klados-swiss-standings>`. In the two brackets: matches placed, lines, match box, zoom by rounds with its buttons and two fingers, one match alone, scroll by whole groups, pointed arrows from match to match, movements, methods (`zoom`, `move`, `back`, `forward`), buttons and arrows that a site hides by attributes and dresses through `::part()`, a frame of fixed height, lit edges, live updates, wrong HTML, a page to try each. The circle has its own zoom, by rounds and by centre, its lines and its movements; its buttons are hidden and dressed the same way. The two views of the round robin are tables, without zoom nor movement. That of the Swiss system is one too, with every round below it, or one at a time.
 - Not there: npm release, React component.
-- Order of work: 1. Swiss, on the same HTML; 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
+- Order of work: 1. a Swiss system by record (#47), and the standings of a round robin one round at a time (#48); 2. the first npm release; 3. the rest, one pull request per capability a visitor can see: other views (mirrored to the centre, top-down, bottom-up…), a React wrapper.
 - `main` is meant to take only pull requests whose `check` job is green: it waits for the package and for the three browsers, each cut in three parts, every part on a machine of its own.
 - The look of a new view is chosen on images attached to its issue.
 
 ## Rules
 
-1. **The page reads as a list without JavaScript.** The stylesheet alone positions nothing and hides nothing: every rule waits for `:state(drawn)`, or `:state(tabled)` for a table, set once the view has answered. One exception, which hides nothing: in the site's own ranking, the heading of a figure is written before it (`src/table/page.css`).
-2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles, a `<legend>` included (in the circle, also on the sides, their image and their score), `hidden` on matches; in a round robin, both on players and matches. Lines, tables, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
+1. **The page reads as a list without JavaScript.** The stylesheet alone positions nothing and hides nothing: every rule waits for a state set once the view has answered: `:state(drawn)`, `:state(tabled)` for a table, or one that comes with them (`boxed`, `matched`, the name of the view). One exception, which hides nothing: in the site's own ranking, the heading of a figure is written before it (`src/table/page.css`).
+2. **The light DOM belongs to the page.** Never add, move, wrap or remove a node there. Write two attributes only: `style` on matches and titles, a `<legend>` included (in the circle, also on the sides, their image and their score), `hidden` on matches; in a round robin, both on players and matches; in a Swiss system, on rounds too. Lines, tables, frame and helpers live in the shadow root: a page refreshed by its server deletes whatever it does not know.
 3. **Never assume a perfect tree.** In 550 real pools, 245 have matches without feeders in late rounds, 327 have several last matches, 184 have a first round that is no power of two. Never compute a place from a power of two, nor from half the previous round; to split a tree in two halves, walk back from the two sides of the final.
-4. **Read the results the page marks, never a score.** `data-winner` and `data-draw` give the lines of a bracket and the ranking of a round robin; `reading/competition.ts` settles two marks that contradict each other. A score is a text: never compare, count nor correct it, and never guess a result from it. A player is their `data-player`, never their name. The tables copy names, scores and the figures of the site's own ranking as they are written; what the results do not say, equal players to part for instance, is for the site to write. The circle also reads `data-winner` by itself, to colour its slices and start its lines. A result moves nothing, unless a box changes height or a later match already names one of its two players.
+4. **Read the results the page marks, never a score.** `data-winner` and `data-draw` give the lines of a bracket and the ranking of a table; `reading/competition.ts` settles two marks that contradict each other. A score is a text: never compare, count nor correct it, and never guess a result from it. A player is their `data-player`, never their name. The tables copy names, scores and the figures of the site's own ranking as they are written; what the results do not say, equal players to part for instance, is for the site to write. The circle also reads `data-winner` by itself, to colour its slices and start its lines. A result moves nothing, unless a box changes height or a later match already names one of its two players.
 5. **No state at module level** (registry, cache, counter), no `instanceof` between views. Each view carries its own copy of what it shares: two copies can live on one page.
 6. **What HTML or CSS can do is not coded.** Use what every current browser has had for 12 months; something newer only where its absence costs nothing, as with `hidden="until-found"`. The compiler refuses JavaScript newer than ES2025. The linter refuses most of the CSS newer than the year named in `biome.json` (`useBaseline`): `2025` until the end of December 2027, then `2026`, and so on. A green lint proves nothing for the CSS written in the `.ts` files, nor for some functions and container queries (`if()`, `sibling-index()`, `scroll-state()`): check those by hand.
-7. **No runtime dependency, and a ceiling on the weight**, held by a test, for each view with all it needs: 20 kB for the single elimination, 20.5 kB for the double, 11.1 kB for the circle, 6.2 kB for the cross table, 5.7 kB for the standings, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
+7. **No runtime dependency, and a ceiling on the weight**, held by a test, for each view with all it needs: 20 kB for the single elimination, 20.5 kB for the double, 11.1 kB for the circle, 6.4 kB for the cross table, 5.9 kB for the standings, 9.8 kB for the Swiss system, JavaScript, gzipped. They are alarms, not targets: clear code comes first.
 8. **One engine.** A framework gets a thin wrapper around the element, never its own view code.
 
 ## Shape of the code
@@ -35,11 +35,11 @@ The source has one folder per subject, and the views, each complete in the folde
 |---|---|---|
 | Subjects | reading the page, which matches are for places, the rounds on screen, zoom, scroll, movements, edges, font | `src/reading/`, `src/navigation/`, `src/animation/`, `src/accessibility/`, `src/components/` |
 | Engine of the brackets | what is on screen, the order of a redraw, what a view of rows answers | `src/bracket/` |
-| Base of the tables | the life of the tag, the order of a redraw, the copies, what leaves the page's list; the words | `src/table/` |
+| Base of the tables | the life of the tag, the order of a redraw, the copies, what leaves the page's list; the words; what two tables obey alike: the box of a match in a cell, the grid of the matches below | `src/table/` |
 | Component | the match box, for the views that take it | `src/components/` |
 | Arrangement, in a view | the place of each match, the sides of the bracket, their groups, the points each line goes through | `src/<format>/<view>.ts`, or the folder of that name, `src/<format>/<view>.css` |
 | Look, in a view | the buttons and arrows, their look and their words, the stroke of a line, what a press in the furthest level does | `classic` in each `classic.ts`; what one may bring: `src/bracket/look.ts` |
-| Table, in a view | what each cell holds, the columns, the look | `src/robin/<view>.ts` |
+| Table, in a view | what each cell holds, the columns, the look | `src/robin/<view>.ts`, `src/swiss/<view>.ts` or the folder of that name |
 
 The look of the match box, the font and the lit edge, all in `src/components/`, are the same in both brackets until a second look redraws one of them (`REFACTOR-WHEN` in `src/bracket/look.ts`).
 
@@ -47,7 +47,7 @@ The look of the match box, the font and the lit edge, all in `src/components/`, 
 src/element.ts             what every view starts from, the declaration of a tag, a sheet from its text
 src/reading/competition.ts what every format writes: rounds, matches, sides, results; nothing judged, no fault
 src/reading/tree.ts        a bracket from it: columns, the match each side comes from, matches for places, faults
-src/reading/ranking.ts     a round robin from it: the lists of players, the matches that count, the ranking, faults
+src/reading/ranking.ts     a round robin (`readPool()`) or a Swiss system (`readSwiss()`) from it: the lists of players, the matches that count, the ranking, the rounds of a Swiss, faults
 src/reading/faults.ts      the warning given once per fault
 src/reading/watch.ts       the observers: when to redraw; each view says what it follows
 src/accessibility/calm.ts  whether the visitor asked for less motion
@@ -61,7 +61,7 @@ src/components/title.ts    which node of the page shows in which slot, and the n
 src/components/place.ts    the only code of the brackets and the tables that writes on the page's elements: places, `hidden`; the circle has its own, `circle/drawing.ts`
 src/components/point.ts    a point, and the size of what shows there
 src/components/page.css    on the page's elements: opened wrappers, the base of a match, matches off screen
-src/components/box.css     the match box, taken by the two brackets and the standings; the build copies it into their stylesheets; `:state(boxed)`, set by the views that take it, keeps it from a circle on the same page
+src/components/box.css     the match box, taken by the two brackets and the two standings; the build copies it into their stylesheets; `:state(boxed)`, set by the views that take it, keeps it from a circle on the same page
 src/navigation/screen.ts   what is on screen: the rounds, the matches, how many columns the scroll may reach
 src/navigation/fit.ts      at what size a screen holds in the frame, where its scroll rests on each side; the height of the frame
 src/navigation/levels.ts   the levels of the zoom: those on offer, between `min-zoom` and `max-zoom`, the one it opens on, the one the visitor chose
@@ -77,11 +77,16 @@ src/bracket/element.ts     `KladosBracket`: the life of the tag, the order of a 
 src/bracket/layout.ts      what a view of rows answers to the engine
 src/bracket/look.ts        what a look may bring
 src/table/element.ts       `KladosTable`: what the tables have in common
+src/table/cells.ts         the box of a match in a cell, its link, the colours of a result; taken by the cross table and the Swiss system
+src/table/matches.css      on the page's elements: the grid of the matches under a table, taken by the two standings; `:state(matched)`, set by both
+src/table/matches.ts       the same grid in the shadow root, for matches directly in the tag
 src/table/words.ts         the words of a table, short and in full, in English
 src/table/page.css         on the page's elements: what the table shows leaves the list, the headings of the site's own figures without a table; imported by the stylesheet of each table
 src/<format>/<view>.ts     one view: its rows or its cells, its look, its answers to the engine or to `KladosTable`, its registration
 src/<format>/<view>/       the parts of a view too long for one file: they ship inside it, never as scripts of their own
-src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css"; the standings add the match box and the grid of their matches
+src/swiss/standings/rounds.ts every round or one at a time: the buttons, the round chosen, `hidden` on the others; knows nothing of the table
+src/swiss/standings/widths.ts the width of each column from its texts, and what gives way as the room gets short
+src/<format>/<view>.css    starts with @import "../components/page.css", then the match box if it takes it; width of a match, centring, titles, leftovers; for a table, @import "../table/page.css"; the standings add the match box and `../table/matches.css`
 demo/<format>-<view>.html  a view to try: its HTML, its CSS; playground.js, colour.js, scheme.js and page.css serve them all
 test/*.test.ts             lines, geometry, cells, ranking and weight, run by Node
 test/*.browser.ts          real browsers, run by Playwright; what they share is in test/page.ts
@@ -100,7 +105,7 @@ test/brackets.js           writes brackets of any size for the tests
   - `lines(screen, at, pen)`: the points of each line, from where `at()` says a match shows, at rest as during a movement.
 - A look is HTML, CSS and choices: `css`, `above` and `below` the frame, `arrows` (`back`, `forward`, and the `reach` they take on the line), `stroke` (the path of one line), `farPress` (`'aim'`: in the furthest level, a press zooms back on that spot, to the level its side opens at; the engine does it, the look only asks). `<button data-move="down" aria-label="Further down">`, or `data-zoom="in"`, is enough: the engine wires the action, adds the parts (`button` and its way), puts the page's `label-…` in place of the name, sets `aria-disabled` and the part `disabled` when it leads nowhere, and hides it with its block, `hide-zoom-buttons` or `hide-move-buttons` according to the attribute. Only the row of the zoom is for the look to name: `part="zoom"`, which also hides it once all its buttons are. Whether a button leads somewhere and what it does come from one place, so that they never disagree: private to the engine for the zoom, `lead(way)` for the moves; a view that has a move of its own overrides `lead()`, as the double elimination does for `side`, with the engine's `cross()`. A word shown on a button goes in `<span data-label="losers">Losers</span>`: `label-losers` replaces it, as text. `.all[data-side]` tells the look which side is on screen. That HTML comes from the look's code, never from the page.
 - The engine never knows a row: it sets marks where the view says a group stands, and measures them. A view never scrolls, animates nor listens to a gesture.
-- What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle/wheel.ts`, `cells()` in `robin/crosstable.ts`), without DOM: that is what lets Node test it.
+- What places the matches is a pure function (`rows()` in each `classic.ts`, `arrange()` in `circle/wheel.ts`, `cells()` in `robin/crosstable.ts` and in `swiss/standings.ts`), without DOM: that is what lets Node test it.
 - **Nothing inside is public.** A site adapts a view with its attributes, its CSS properties and `::part()`; a new view is a contribution to this repository. What a site may count on: the HTML, the settings, the methods, the parts named in `CONTRACT.md` and the address of the files. The package also holds the types of the inner modules, which those of the views need: they are not an entrance.
 
 ### Finding the lines
@@ -145,19 +150,25 @@ For the double elimination:
 
 ### The tables
 
-`KladosTable` (`src/table/element.ts`) is the base of the two views of the round robin. They share it because they obey one contract for one HTML, `CONTRACT.md` § 3 and § 9: a fix in one alone would make them contradict each other. A view answers `states`, `sheets`, `tabStop` and `table(pool, faults)`: the table, and `places`. Of « Keeping the contract in the browser », only `!important`, the observers, the settings, the slots and the name concern them.
+`KladosTable` (`src/table/element.ts`) is the base of the round robin and of the Swiss system. They share it because they obey one contract for one HTML, `CONTRACT.md` § 3, § 9 and § 10: a fix in one alone would make them contradict each other. A view answers `states`, `sheets`, `tabStop` and `draw(faults)`: it reads the page with its own reader, and gives the table, if it has one to show, and `places`; nothing at all without players. Of « Keeping the contract in the browser », only `!important`, the observers, the settings, the slots and the name concern them.
 
 - **`:state(tabled)`, never `:state(drawn)`**: the stylesheet of a bracket opens the wrappers of every match inside a `drawn` element, and may be on the same page.
-- **`places`**, one map from an element of the page to its row or cell, serves everything: what is in it is hidden, what is not stays readable below, a direct link follows it. A match missing from it shows twice; one put there without a cell is lost.
+- **`places`**, one map from an element of the page to its row or cell, serves everything: what is in it is hidden, what is not stays readable below, a direct link follows it. A match missing from it shows twice; one put there without a cell is lost. An entry without a place says so on purpose: the player leaves the list and nothing leads to them, as with `show="rounds"`, which has no table. The matches of a Swiss system are in it only when the table shows alone: otherwise they stay below, and links are left to the browser.
 - **The table is made again whole at each redraw.** A link is found again by its `data-key`, else the frame takes the focus. Every link copied from the page goes through `keyed()`, which also takes off the `hidden` and the style that the last draw wrote on the original.
-- **The matches under the standings are the page's own, laid out by CSS alone**: `src/robin/standings.css` makes a grid of whatever directly holds matches, and `reading/ranking.ts` knows no round. For matches directly in the tag, the slot is that grid: the stylesheet tells it by a private property, since Chromium ignores `:host(:has())`.
-- **The ranking comes from the results or from the site, never from both**: a list marked `data-standings` replaces the figures counted, whole. The order of the players, that of the cross table, never follows the results.
+- **The matches under the standings are the page's own, laid out by CSS alone**: `src/table/matches.css` makes a grid of whatever directly holds matches, whatever the reader says of rounds. For matches directly in the tag, the slot is that grid: the stylesheet tells it by a private property, since Chromium ignores `:host(:has())`.
+- **The ranking comes from the results or from the site, never from both**: a list marked `data-standings` replaces the figures counted, whole. In a Swiss system, the record counted stays when that list holds no figure. The order of the players, that of the cross table, never follows the results.
 - **A column of the standings is known by its position**, never by its heading: a text of the page would otherwise enter a stylesheet. It is as wide as its longest text, up to 10rem, then wraps, or one long value would push the names out.
-- **Copies are cloned nodes or text**, never HTML put together.
+- **Copies are cloned nodes or text**, never HTML put together. In a Swiss system, the short face of each player is made once, then cloned into every cell where they are the opponent.
 - **Any text and any attribute redraws, no size does**: CSS alone follows the width, hence a container query per figure in the standings. `follow()` ends the redraw: it drops our own records (`takeRecords()`), or Klados reacts to itself.
-- **A direct link** acts two frames after `beforematch`: the browser scrolls and drops the focus after its announcement, and the table has been made again meanwhile, so `places` is read then, not before. Firefox announces nothing when the page opens on the link: `:target` is looked for at the first connection.
+- **A direct link** to a cell acts two frames after `beforematch`: the browser scrolls and drops the focus after its announcement, and the table has been made again meanwhile, so `places` is read then, not before. Firefox announces nothing when the page opens on the link: `:target` is looked for at the first connection.
 - **The height of the headings goes to `scroll-padding`** at each redraw, since a name on several lines makes them taller: without it, a cell reached stops under them.
 - **A background of the qualified belongs to the row**, not to its cells, or it would cover the site's `::part()`.
+- **In a Swiss system, `hidden` goes on the round**, so that its title and what the site says there go with its matches. Only `Rounds` knows which: it gives them all back when the tag leaves the page, when there is nothing to draw, and before the table shows alone.
+- **What Klados writes between two redraws goes through `write()`**: it first draws what the page has just changed (`Watch.catchUp()`), then drops its own records. Dropping them alone would lose a score changed in the same script.
+- **A link or the search that reaches a hidden round chooses it inside `beforematch`**, at once: two frames later, as for a cell, the browser has already scrolled to the wrong place. When the page opens on the link, `:target` wins over `open-at`.
+- **The columns that stay in sight inherit the background of their row**, or the rounds would show through them, and a colour given to the row by the site's `::part()` would stop beside them.
+- **In a Swiss system, the widths are counted from the number of characters**, and `fit()` writes them as container queries. They give way in the order of `CONTRACT.md` § 10: names and titles take their short form, the figures leave from the last, the cells keep the result alone, then the rounds scroll. A cell asks for its longest word, 5rem at most: one long name without a `data-short` would take the scores from everyone.
+- **Both forms of a name or a cell stay in one link**, one of them out of sight: with a link each, the keyboard could stand on the hidden one.
 - **No sheet of the shadow root opens with `table` or `th`**: `minify.js` knows one by a first line that starts with `.` or `:`, and would leave it as it is.
 
 ### Keeping the contract in the browser
@@ -207,21 +218,21 @@ Known limits:
 
 ### Adding a view
 
-1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps, and extends `KladosTable` for a table of a round robin: export the class, and the function that places the matches there or from the view's own folder, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
+1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps, and extends `KladosTable` for a table: export the class, and the function that places the matches there or from the view's own folder, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
 2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its line in `test/views.browser.ts`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
 
 **Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others, under its format: a format with several views opens a menu.
 
 - Each page writes its own HTML and CSS, in two text fields: only the attributes and the properties that change this view, at their default. One added, removed or given another default in the contract changes them too. What has no fixed default stands in a comment: the attributes below the tag, since HTML knows no comment inside one.
 - The CSS ends with a few rules on the page's own HTML: they show what needs no property.
-- A button with `data-css` puts a stylesheet of `demo/` in the CSS field: the same HTML takes the look of a site or a library that visitors know, in light and in dark. `data-attribute`, beside it, moves that attribute from the comment into the tag: none of the originals has buttons, so their themes bring `hide-controls`. One file per site for the brackets, `wikipedia.css`, another for the tables, `wikipedia-robin.css`. A button only where the original has that format: jQuery Bracket has no round robin. Such a file is written here: colours and sizes are read on the original, never recalled; no image, no font, no code is taken.
+- A button with `data-css` puts a stylesheet of `demo/` in the CSS field: the same HTML takes the look of a site or a library that visitors know, in light and in dark. `data-attribute`, beside it, moves that attribute from the comment into the tag: none of the originals has buttons, so their themes bring `hide-controls`. One file per site for the brackets, `liquipedia.css`, another for each other format, `liquipedia-robin.css`, `liquipedia-swiss.css`. A button only where the original draws that format in the same way: jQuery Bracket has no round robin, and Wikipedia arranges its Swiss otherwise. Such a file is written here: colours and sizes are read on the original, never recalled; no image, no font, no code is taken.
 - `scheme.js` is the switch between light and dark, in the header of every page: the device's choice until the visitor makes one, kept from page to page.
 - `playground.js` knows no setting: it copies the tag, its attributes and its content, and the CSS. `colour.js` colours both texts, with patterns rather than a parser: a rare writing may take the wrong colour.
 - Never take HTML or settings from the address of the page: a link could then run a script in someone else's browser.
 
 `package.json` does not change: the build and the export patterns cover new files. A new format, a new folder, is added to the patterns of its `build`, and to the formats of `test/weight.test.ts`. Keep exactly one folder between `dist/` and the view, or `sideEffects` misses it and bundlers drop the import.
 
-**Adding a format** starts in `CONTRACT.md`, agreed with the maintainers, before any code: it is written as in § 3, and adds only what that HTML cannot say. For Swiss, read `@react-brackets/core` (MIT) first.
+**Adding a format** starts in `CONTRACT.md`, agreed with the maintainers, before any code: it is written as in § 3, and adds only what that HTML cannot say.
 
 ## Commands
 
@@ -247,13 +258,15 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 - **Geometry** (`rows.test.ts`): rules, not coordinates, on every range of rounds of 1,500 random brackets: no overlap, no line through a box on screen, each match at the mean of its feeders, none cut by the next group, places under the bracket.
 - **Cells** (`robin.test.ts`): on 2,000 random pools, one to four meetings, home and away or not, each match stands in the cells the contract says, beside the right number of open places.
 - **Ranking** (`robin.test.ts`, B2): one round robin written by hand, with and without points, a bye, a draw and equal players in it.
-- **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 11 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
+- **Cells of a Swiss system** (`swiss.test.ts`): one written by hand, with a rest, a draw and a match to play.
+- **Arithmetic**: on complete brackets of every size from 2 to 128, the counts of `CONTRACT.md` § 12 hold for what is drawn (matches, columns, lines). Never use them to refuse or complete a bracket.
 - **Browser** (`bracket.browser.ts`), in three engines: the boxes really drawn, round by round; list readable without JavaScript; nothing written but `style` and `hidden`; each row of the contract's table of wrong HTML that the view can meet; content added or replaced; a result that moves nothing; panels, scales and settings of the page around; every level of the zoom up to 1,024 players; the frame's height; the methods, the arrows and the names of the buttons; what a site hides stays hidden whatever its `::part()` rules say; each movement ends where a view made at once stands; two fingers; one screenshot per view.
 - **Every view** (`views.browser.ts`), in the same three: what is added to the tag shows, drawn or not, the title above the view and the rest below it.
 - **Tables** (`robin.browser.ts`), in the same three: every player and every match in the table or readable below, wrong HTML included; markup in a name, a heading or a group shows as written; after a change, the keyboard on the same link, the scroll where it was, and no redraw by itself; a direct link; no stop of the keyboard on a hidden match; the matches of a round on one line under the standings; one screenshot per view.
+- **Swiss system** (`swiss.browser.ts`), in the same three: records, signs and cells of one written by hand; whatever `show` and the buttons say, every match and player shows or stands in a round they reach, wrong HTML included; nothing written is left once the tag is emptied or taken off the page; a change keeps the round and the focus; a link opens the round of its match; one screenshot.
 - **Nothing cut**: a view 0.02 px too short erased the bottom border of its last matches while every overlap check was green. The height of the frame is rounded up: keep it so.
 - **Screenshots** are made and compared only in the Playwright image, fonts differ elsewhere: `npx playwright test --update-snapshots`, then look at the image before committing it.
-- A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-zoom]`, `[data-move]`, `.room`, `.back` and `.forward`, and a table by its rows, its cells and `[part]`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
+- A test reads the shadow root by `.all`, `.frame`, `.across`, `.down`, `.head`, `.group`, `.board > svg > path`, `[data-zoom]`, `[data-move]`, `.room`, `.back` and `.forward`, and a table by its rows, its cells, `.stack` and `[part]`: renaming one breaks it. It goes from round to round, since the scroll holds three positions. Only Chromium lets a test move a finger.
 - **Short loop**: while working, Chromium alone, about 2 minutes in two containers side by side (`npx playwright test --project='Desktop Chrome' --fully-parallel --workers=4 --shard=1/2 --output=/tmp/results`, then `2/2`), or the tests of the part touched (`-g 'B8'`). The three engines run once at the end, before the pull request. One browser suite at a time on the machine.
 - **Faster**: the browser suite takes about 7 minutes with `npm test`, about 3 with two shards per engine, in containers side by side: `npx playwright test --project='Desktop Chrome' --fully-parallel --shard=1/2 --workers=2 --output=/tmp/results`, and so on. Without `--output`, they erase each other's `test-results`.
 - Players in examples, tests and screenshots are pop-culture characters (Goku, Batman, Pikachu, Frieren…), never real players. The pages to try are the exception: each shows a real event, its public results only, players by the name they compete under.

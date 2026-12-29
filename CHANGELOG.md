@@ -13,21 +13,23 @@ First version, not on npm yet.
 - `<klados-single-circle>`: a single elimination as a circle, the final in the middle. Each player has a slice, best filled with an image, a flag or a crest; scores show as soon as they can all be read. A press puts a match in the middle, two buttons add and remove rounds, the arrow keys lead from match to match from there, and the rings come apart when there is room for their lines.
 - `<klados-robin-crosstable>`: a round robin as a cross table, each match where its two players cross, with the full score and a colour for a win, a draw and a loss. `meetings` says how many times two players meet, and a match still to come shows as an open place. With `home-away`, each match stands in the row of the player at home only. The names stay in sight while the table scrolls.
 - `<klados-robin-standings>`: a round robin as standings, from the same HTML: the ranking is drawn from the results you mark, by wins, or by points with `points="3 1 0"`. A list marked `data-standings` puts your own ranking in its place, with the figures you want. Those who go through stand out, group by group, each open to your CSS with `::part()`. When the room is short, some figures leave, never the one that ranks. The matches stand below, round by round.
-- In a round robin, a match or a name that is a link stays one in the table.
-- `short-…` and `label-…` attributes put the headings of a round robin in your language.
+- `<klados-swiss-standings>`: a Swiss system, one row per player with their rank, their record and one cell per round, the score over the opponent, coloured for a win, a draw or a loss. `qualified-wins` and `eliminated-losses` put a sign on who is through and who is out; `points` and `data-standings` rank as in a round robin. When the room is short, a cell keeps its result alone, then the rounds scroll beside the names.
+- Under that table, the matches show every round or one at a time, with four buttons or your own through `zoom()` and `move()`. `open-at` opens on the round of a match, `show` keeps the table alone or the rounds alone.
+- In a table, a match or a name that is a link stays one.
+- `short-…` and `label-…` attributes put the headings of a table in your language.
 - Lines from each match of a bracket to the one its winner plays next, found from the players and the results you mark. While a player is not known, their side says which match they will come from, so the bracket is drawn in full from the first day.
-- In the two brackets made of boxes and under the standings, a match box with places for a flag, a score and a team, and a colour for the winner; the rest of its look is your own CSS.
+- In the two brackets made of boxes and under both standings, a match box with places for a flag, a score and a team, and a colour for the winner; the rest of its look is your own CSS.
 - These two open with each match at the size you gave it, on as many rounds as hold, and scroll by whole groups, with a finger, a wheel or the keyboard. An edge lights up when nothing remains that way.
 - A zoom of these two by whole rounds, on round sizes, from the whole bracket, when the frame can hold it, to a single match, with two buttons or two fingers. `min-zoom` sets how far back it goes, `max-zoom` how large matches grow.
 - Arrows beside their matches lead to those off screen: the one a player comes from, the one the winner plays next.
 - Four methods for your own buttons, in the brackets: `zoom()`, `move()`, `back()` and `forward()`; the circle has no `move()`.
-- In the brackets, `hide-zoom-buttons`, `hide-move-buttons` and `hide-arrows` hide the buttons and the arrows block by block, `hide-controls` all of them. Fingers, wheel, keyboard and methods act as before.
-- The buttons and the arrows of the brackets are open to your CSS with `::part()`.
+- In the brackets and the Swiss system, `hide-zoom-buttons` and `hide-move-buttons` hide the buttons block by block, `hide-arrows` the arrows of a bracket, `hide-controls` all of them. Fingers, wheel, keyboard and methods act as before.
+- The buttons and the arrows are open to your CSS with `::part()`.
 - In the brackets, movements show where each match goes, except for whoever asks their device for less motion.
 - The frame of a bracket keeps its height at every zoom; set yours with plain CSS.
-- `label-…` attributes name the buttons and arrows of a bracket in your language.
+- `label-…` attributes name the buttons and arrows in your language.
 - Every view follows each change of your HTML, and the visitor stays on the same matches.
-- The browser's own search and links reach the matches of a bracket that are off screen, where the browser knows `hidden="until-found"`.
-- Wrong HTML never loses a match, nor a player of a round robin: the console says what is wrong.
+- The browser's own search and links reach the matches off screen, in a bracket or in a round of a Swiss system, where the browser knows `hidden="until-found"`.
+- Wrong HTML never loses a match, nor a player of a table: the console says what is wrong.
 - One script and one stylesheet per view, each complete: nothing else to load.
 - Nineteen custom properties for the colours, the lines, the gaps, the width of a match, the height of a player and the font. The contract says which view each one is for.
