@@ -319,11 +319,23 @@ klados-swiss-standings {
   /* --klados-match-width: 11.25rem; */
   /* --klados-player-height: 1.75rem; */
   /* --klados-font: system-ui; */
+  /* --klados-rank-width: 2rem; */
+  /* --klados-player-width: 12rem; */
+  /* --klados-record-width: 5rem; */
+  /* --klados-points-width: 3rem; */
+  /* --klados-round-width: 8rem; */
+  /* --klados-stat-width: 5rem; */
+  /* --klados-row-height: 2.875rem; */
 }
 
-/* The table is a copy of your HTML: your rules reach its signs, its rows of the qualified and the eliminated, and the buttons. */
-klados-swiss-standings::part(sign-qualified) {
-  border-radius: 50%;
+/* The table is a copy of your HTML: your rules reach its headings, its rows, its records, its results and the buttons. */
+klados-swiss-standings::part(record-qualified)::after {
+  content: " ✓" / "";
+  color: light-dark(#18794e, #4cc38a);
+}
+klados-swiss-standings::part(record-eliminated)::after {
+  content: " ✕" / "";
+  color: light-dark(#c62a2f, #ff8589);
 }
 
 /* The matches are your HTML: any rule of yours reaches it. A few examples. */
@@ -351,6 +363,7 @@ klados-swiss-standings::part(sign-qualified) {
             <div class="buttons">
                 <button type="reset">Back to the defaults</button>
                 <button type="button" data-css="liquipedia-swiss.css" data-attribute="hide-controls">Theme: Liquipedia</button>
+                <button type="button" data-css="world-chess-swiss.css" data-html="world-chess-swiss.html">Theme: World Chess</button>
             </div>
         </form>
     </details>

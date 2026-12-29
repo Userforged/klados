@@ -37,7 +37,9 @@ form.addEventListener('input', ({ target }) => {
 });
 for (const button of form.querySelectorAll('[data-css]')) {
     button.addEventListener('click', async () => {
-        css.value = await (await fetch(button.dataset.css, { cache: 'no-cache' })).text();
+        const [text, tournament] = await Promise.all([button.dataset.css, button.dataset.html].map(async (file) => file && (await fetch(file, { cache: 'no-cache' })).text()));
+        css.value = text;
+        if (tournament) html.value = tournament;
         const { attribute } = button.dataset;
         // From the comment, where it waits, into the tag.
         if (attribute && !tag.hasAttribute(attribute)) html.value = html.value.replace(`    ${attribute}\n`, '').replace('\n>', `\n  ${attribute}\n>`);

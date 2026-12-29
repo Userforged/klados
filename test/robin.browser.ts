@@ -108,7 +108,7 @@ test('B3: markup, quotes and braces in a name, a heading or a group show as writ
     const [usual, marked] = [await swiss(plain, 'Round 1', 'bye'), await swiss(players, escapeHtml(markup('title')), escapeHtml(markup('bye')))];
     for (const word of ['name', 'title', 'bye']) expect(marked.text).toContain(markup(word));
     expect([marked.made, marked.ran, marked.rules.map((rules) => rules.length)]).toEqual([0, undefined, usual.rules.map((rules) => rules.length)]);
-    expect(standings.parts).toEqual([`qualified ${group}`]);
+    expect(standings.parts).toEqual([`qualified ${group} row`, 'row']);
     expect([cross.made, standings.made]).toEqual([0, 0]);
     expect([cross.ran, standings.ran]).toEqual([undefined, undefined]);
     expect([cross.rules, standings.rules]).toEqual([plainCross.rules, plainStandings.rules]);

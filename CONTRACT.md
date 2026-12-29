@@ -385,7 +385,7 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 
 - **The columns**: the rank, the name, then the figures.
 - **When the room is short**, the figures drawn from the results leave one at a time: `lost`, `drawn`, `won`, `played`. The rank and the points stay; so do the wins, in a game without points.
-- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave.
+- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave. In both tables, `heading` reaches every heading of a column, and `row` every row of a player.
 
 ```css
 klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) }
@@ -470,11 +470,11 @@ The matches are enough, written as in § 3 and inside rounds. The lists of playe
 
 ### Who is through, who is out
 
-A sign beside the record says it, ✓ or ✕, with a word for screen readers.
+A line closes each group of the qualified, and a word beside the record says it to screen readers, `label-qualified` or `label-eliminated`. Any other sign is yours to draw (« Its look »).
 
 - `qualified-wins="3"` and `eliminated-losses="3"`, on the tag: the number of wins that qualifies, the number of losses that eliminates. Whole numbers from 1; anything else is as if it were not there. The first eight of a ranking are not a number of wins: say them in your own ranking.
 - `data-qualified` and `data-eliminated`, on a player of your own ranking, say it for that player and win over these numbers.
-- A line closes each group of the qualified. The value of `data-qualified` names the group.
+- The value of `data-qualified` names the group.
 
 ### The rounds below
 
@@ -491,6 +491,8 @@ The matches stand under the table as they do under the standings of a round robi
 | `show` | `table` or `rounds`: this one alone. Both, by default and for anything else. The table alone has no buttons, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
 | `open-at` | the identifier of a match: the view opens on its round, alone. It holds until the visitor chooses |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
+| `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. An opponent without a rank keeps their name, as with anything else |
+| `large-record` | present, the record stands right after the rank, in large; when Klados counts points, they take its place there, and the record leaves |
 | `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | as in § 2 |
 | `label-in`, `label-out`, `label-left`, `label-right` | what a screen reader calls the buttons: « One round at a time », « Every round », « Previous round », « Next round » by default |
 | `short-<word>`, `label-<word>` | as in § 9. The words: `rank`, `player`, `record`, `points`, `round`, `won`, `drawn`, `lost`; for screen readers alone, `label-open`, a match to play, `label-qualified` and `label-eliminated` |
@@ -506,13 +508,44 @@ The table follows its own width, not that of the window:
 3. Each cell keeps its result alone: `short-won`, `short-drawn` or `short-lost`; « – » when the other side names nobody and you marked nothing; a ring for a match that is not over.
 4. Then the rounds scroll sideways, and the names stay in sight.
 
-The rank, the name, the record and the points counted always stay.
+The rank, the name, the record and the points counted always stay. Screen readers hear a cell in full at every width.
 
 ### Its look
 
-`::part()` reaches the rows, `qualified`, `eliminated` and the name of the group; the signs, `sign-qualified` and `sign-eliminated`; and the buttons, `button`, `in`, `out`, `left`, `right`, `zoom` and `disabled`, as in § 7.
+Klados says what is true, your CSS how it shows. `::part()` reaches:
 
-The custom properties are those of the standings of a round robin (§ 9), but the sign alone marks the qualified and the eliminated: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name. To them add the three colours of the cells, `--klados-cell-win`, `--klados-cell-draw` and `--klados-cell-loss`.
+| Part | Is |
+|---|---|
+| `heading` | a heading of the table |
+| `row` | the row of a player; also `qualified`, with the name of the group, or `eliminated` |
+| `record` | the record in a row; also `record-qualified` or `record-eliminated` |
+| `played`, and the words of `data-played` | the result in a cell, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
+| `button`, `in`, `out`, `left`, `right`, `zoom`, `disabled` | the buttons, as in § 7 |
+
+**What a player played** is a word of your game, on their side of the match: `data-played="white"`, `data-played="ryu"`, `data-played="home"`. Klados shows nothing of it and gives it to the cell, where your CSS draws it by its name, in one rule per word:
+
+```html
+<li data-player="goku" data-played="white" data-winner>Goku</li>
+```
+```css
+klados-swiss-standings::part(white)::before { content: "□ " / "White " }
+klados-swiss-standings::part(record-qualified)::after { content: " ✓" / ""; color: green }
+```
+
+
+The text after the slash is what screen readers say, nothing when empty. In a short room, a cell that keeps its result alone keeps its parts, but for a match to play, which shows its ring.
+
+A `part` that you write inside a name, on a photo or on a second line, follows it into the table: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
+
+The custom properties are those of the standings of a round robin (§ 9), but the qualified have no background: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name. To them add the three colours of the cells, `--klados-cell-win`, `--klados-cell-draw` and `--klados-cell-loss`, and the sizes:
+
+| Custom property | Sets | Default |
+|---|---|---|
+| `--klados-rank-width`, `--klados-player-width`, `--klados-record-width`, `--klados-points-width`, `--klados-round-width` | the width of that column, of every round for the last one | from its texts and the room |
+| `--klados-stat-width` | that of every figure after the rounds | the same |
+| `--klados-row-height` | the least height of a row | `2.875rem` |
+
+Klados does not count what your CSS adds: a letter or a small square fits, for a word widen the column. When the player column has a width too, what is left of the room is shared among all of them. One value serves every screen: it holds as long as the column shows in full. Once the names are short, theirs follows the room again, and so does that of the rounds once a cell keeps its result alone. To go further, write a media query, or a width that follows that of the table: `clamp(4rem, 8cqi, 7rem)`.
 
 ### When this HTML is wrong
 

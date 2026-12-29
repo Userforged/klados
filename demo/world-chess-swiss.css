@@ -1,0 +1,50 @@
+/* The look of World Chess: another tournament, another CSS. The original is always dark. */
+klados-swiss-standings {
+    color-scheme: dark;
+    color: #fff;
+    background: #000;
+    font-weight: 300;
+    --klados-font: system-ui, sans-serif;
+    --klados-cell-win: transparent;
+    --klados-cell-draw: transparent;
+    --klados-cell-loss: transparent;
+    --klados-box-line: #333;
+    --klados-box-fill: #000;
+    --klados-player-width: 14rem;
+    --klados-record-width: 4.75rem;
+    --klados-round-width: 4.75rem;
+    --klados-row-height: 4rem;
+}
+klados-swiss-standings::part(heading) {
+    color: #808080;
+}
+klados-swiss-standings::part(row) {
+    background: #000;
+    vertical-align: top;
+}
+klados-swiss-standings::part(record) {
+    font-weight: 300;
+}
+
+/* The HTML says who played what, `data-played="white"`: this CSS draws the square. */
+klados-swiss-standings::part(played)::before {
+    content: "" / "White";
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: 8px;
+    block-size: 8px;
+    margin-inline-end: 4px;
+    border: 1px solid #555;
+    background: #fff;
+}
+klados-swiss-standings::part(black)::before {
+    content: "" / "Black";
+    background: #000;
+}
+
+/* A `part` you write inside a name follows it into the table. */
+klados-swiss-standings::part(about) {
+    display: block;
+    font-size: 14px;
+    color: #808080;
+}

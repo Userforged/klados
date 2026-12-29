@@ -194,10 +194,12 @@ export function unread(className: string, ...content: readonly (Node | string)[]
 export function header(scope: 'col' | 'row', className: string, ...content: readonly (Node | string)[]): HTMLTableCellElement {
     const th = element('th', className, ...content);
     th.scope = scope;
+    if (scope === 'col') th.part.add('heading');
     return th;
 }
 
 export function tableOf(headings: readonly HTMLTableCellElement[], rows: readonly HTMLTableRowElement[]): HTMLTableElement {
+    for (const row of rows) row.part.add('row');
     return element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
 }
 

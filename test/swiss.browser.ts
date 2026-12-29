@@ -13,19 +13,19 @@ const ROUNDS = [
 ].join('');
 const swiss = (content = ROUNDS, attributes = ''): string => `<${SWISS} aria-label="Stage" qualified-wins="2" eliminated-losses="1" ${attributes}>${content}</${SWISS}>`;
 
-test('B1: a row holds the record, the sign and one cell per rank of round', async ({ page, browserName }) => {
+test('B1: a row holds the record, who is through and one cell per rank of round', async ({ page, browserName }) => {
     await open(page, swiss(), SWISS);
 
     const rows = await page.locator(`${SWISS} tbody tr`).evaluateAll((all) =>
         (all as HTMLTableRowElement[]).map((row) => {
             const [, name, record, ...rounds] = [...row.cells];
-            const sign = row.querySelector('[part^=sign]')?.getAttribute('part') ?? '-';
-            return [name?.textContent?.trim(), record?.firstChild?.textContent, sign, ...rounds.map((cell) => cell.querySelectorAll('.stack > *').length)].join(' ');
+            const fate = record?.part[1] ?? '-';
+            return [name?.textContent?.trim(), record?.firstChild?.textContent, fate, ...rounds.map((cell) => cell.querySelectorAll('.stack > *').length)].join(' ');
         }),
     );
 
     expect(rows.join('; ')).toBe(
-        'Goku 2–0–0 sign-qualified 1 1 0; Mario 1–0–0 - 1 1 0; Frieren 0–0–1 - 1 1 0; Batman 0–1–0 sign-eliminated 1 0 0; Pikachu 0–1–1 sign-eliminated 1 1 0',
+        'Goku 2–0–0 record-qualified 1 1 0; Mario 1–0–0 - 1 1 0; Frieren 0–0–1 - 1 1 0; Batman 0–1–0 record-eliminated 1 0 0; Pikachu 0–1–1 record-eliminated 1 1 0',
     );
     if (browserName === 'chromium') await expect(page.locator(SWISS)).toHaveScreenshot('swiss-standings.png');
 });
@@ -84,4 +84,39 @@ test('B3: a change of the page keeps the round and the focus, and a link to a hi
     await page.locator('a[href="#m1"]').click();
     await rest(page, SWISS);
     await expect(page.locator('fieldset #m1')).toBeInViewport();
+});
+
+test('B4: a result carries what its player played, beside the rank of the opponent, and the points stand in large before the name', async ({ page }) => {
+    const played = (id: string, what: string, score: string, attributes = '') => side(id, score, `data-played="${what}" ${attributes}`);
+    const matches = [match(1, played('Goku', 'ryu', '2', 'data-winner'), played('Batman', 'chun li', '1')), match(2, played('Mario', 'ken', ''), side('Frieren'))];
+    await open(page, `<style>${SWISS}::part(ryu)::before { content: "R" }</style>${swiss(round(1, ...matches), 'points="3 1 0" large-record opponent="rank"')}`, SWISS);
+
+    const rows = await page.locator(`${SWISS} tbody tr`).evaluateAll((all) =>
+        (all as HTMLTableRowElement[]).map((row) => {
+            const result = row.querySelector('.rival + .wide');
+            const drawn = result && getComputedStyle(result, '::before').content;
+            return [
+                row.cells[1]?.firstChild?.textContent,
+                row.cells[2]?.textContent?.trim(),
+                row.querySelector('.rival')?.firstChild?.textContent,
+                result?.part,
+                drawn,
+                result?.textContent,
+            ].join(', ');
+        }),
+    );
+
+    expect(rows).toEqual(['3, Goku, 2, played ryu, "R", 2–1', '0, Batman, 1, played chun li, none, 1–2', '0, Mario, 2, played ken, none, ', '0, Frieren, 2, , , ']);
+});
+
+test('B5: a width set by the site never takes the room of the names', async ({ page }) => {
+    const list = `<ol data-standings><li data-player="Goku"><b>Goku</b> <i data-stat="Points">6</i> <i data-stat="Buchholz">9</i></li></ol>`;
+    for (const column of ['round', 'stat', 'record', 'rank']) {
+        await open(page, `<style>${SWISS} { --klados-${column}-width: 9rem }</style>${swiss(list + ROUNDS)}`, SWISS);
+        for (const width of [360, 540, 720, 900]) {
+            await page.setViewportSize({ width, height: 600 });
+            const name = await page.locator(`${SWISS} thead .name`).evaluate((cell) => cell.getBoundingClientRect().width);
+            expect(name, `${column} at ${width}`).toBeGreaterThanOrEqual(48);
+        }
+    }
 });

@@ -36,8 +36,8 @@ const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
 td { block-size: 2.25rem; overflow-wrap: anywhere }
-tr[part] { background: var(--_fill) }
-tr[part] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+[part~=qualified] { background: var(--_fill) }
+[part~=qualified] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 .end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 `;
 

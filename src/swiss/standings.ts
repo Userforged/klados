@@ -9,7 +9,7 @@ import { Rounds, sheets as roundSheets } from './standings/rounds.ts';
 import { fit, type Widths, widthOf } from './standings/widths.ts';
 
 export type Result = 'won' | 'drawn' | 'lost';
-type Sign = 'qualified' | 'eliminated';
+type Fate = 'qualified' | 'eliminated';
 
 /** A match seen from one of its sides. */
 export interface Played {
@@ -45,18 +45,19 @@ interface Line {
     readonly record: string;
     readonly points: string | undefined;
     readonly figures: readonly string[];
-    readonly sign: Sign | undefined;
+    readonly fate: Fate | undefined;
 }
 
 const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
-td { position: relative; block-size: 2.875rem; overflow-wrap: anywhere }
+td { position: relative; block-size: var(--klados-row-height, 2.875rem); overflow-wrap: anywhere }
 .rank, .name, .record, .points { position: sticky; z-index: 1 }
 tbody tr { background: Canvas }
 tbody :is(.rank, .name, .record, .points) { background: inherit }
 .rank { inset-inline-start: 0 }
 .record, .points { font-weight: 700 }
+td.large { font-size: 2.5rem; line-height: 1.1 }
 .tiny, .narrow { display: none }
 .stack { display: grid; gap: 2px; padding: .1875rem .125rem; font-size: .75rem }
 .stack > * {
@@ -70,17 +71,10 @@ tbody :is(.rank, .name, .record, .points) { background: inherit }
 :where(.stack > *) { background: var(--_fill) }
 .wide :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
 :is(.wide, .tiny) :is(img, svg) { margin-inline-end: .125rem }
-[part^=sign] {
-    display: inline-block;
-    margin-inline-start: .3125rem;
-    inline-size: 1.0625rem;
-    border-radius: 50%;
-    font-size: .6875rem;
-    line-height: 1.0625rem;
-    color: Canvas;
-}
-[part=sign-qualified] { background: light-dark(#18794e, #4cc38a) }
-[part=sign-eliminated] { background: light-dark(#c62a2f, #ff8589) }
+.ranked { font-size: inherit }
+.ranked > :has(.rival) { grid-template-columns: 1fr 1fr; column-gap: .25rem; text-align: start }
+.ranked .rival { text-align: end }
+.ranked .narrow { grid-column: 1 / -1; justify-content: center }
 .end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 `;
 
@@ -145,11 +139,15 @@ export class KladosSwissStandings extends KladosTable {
         const [record, ...figures] = swiss.columns.filter(isWritten);
         const hasPoints = lines.some(({ points }) => points !== undefined);
         const places = new Map<HTMLElement, HTMLElement>();
+        const ranks = this.getAttribute('opponent') === 'rank' ? new Map(lines.map(({ player, rank }) => [player.id, rank])) : undefined;
 
+        const name = this.heading('player', 'name');
+        const main = record
+            ? header('col', 'record', record.heading)
+            : this.heading(this.#isLarge && swiss.columns.some(({ figure }) => figure === 'points') ? 'points' : 'record', 'record');
         const headings = [
             this.heading('rank', 'rank'),
-            this.heading('player', 'name'),
-            record ? header('col', 'record', record.heading) : this.heading('record', 'record'),
+            ...(this.#isLarge ? [main, name] : [name, main]),
             ...(hasPoints ? [this.heading('points', 'points')] : []),
             ...swiss.rounds.map((round, index) => this.#roundHeading(round, index)),
             ...figures.map(({ heading }, index) => header('col', `f${index}`, heading)),
@@ -160,17 +158,17 @@ export class KladosSwissStandings extends KladosTable {
             for (const listed of player.elements) places.set(listed, name);
             const rounds = (played.get(player) ?? []).map((own) => {
                 const boxes = own.map((one) => {
-                    const box = this.#box(one, player, faces.get(one.other.player ?? ''));
+                    const box = this.#box(one, player, faces.get(one.other.player ?? ''), ranks?.get(one.other.player ?? ''));
                     // A link to a match leads to the row of the player written first.
                     if (isAlone && one.match.sides.find((side) => side.player)?.player === player.id) places.set(one.match.element, box);
                     return box;
                 });
-                return element('td', '', ...(boxes.length ? [element('div', 'stack', ...boxes)] : []));
+                return element('td', '', ...(boxes.length ? [element('div', ranks ? 'stack ranked' : 'stack', ...boxes)] : []));
             });
             return this.#row(line, name, rounds, lines[index + 1]);
         });
 
-        this.#widths.replaceSync(fit(this.#measure(swiss, lines, played, record, figures)));
+        this.#widths.replaceSync(fit(this.#measure(swiss, lines, played, record, figures, ranks)));
         return { table: tableOf(headings, rows), places };
     }
 
@@ -182,21 +180,26 @@ export class KladosSwissStandings extends KladosTable {
         const losses = this.#bound('eliminated-losses');
         return standings.map(({ player, rank, figures }) => {
             const { won, lost, drawn } = tallies.get(player.id) ?? { won: 0, lost: 0, drawn: 0 };
-            let sign: Sign | undefined;
-            if (player.group !== undefined) sign = 'qualified';
-            else if (player.isOut) sign = 'eliminated';
-            else if (won >= wins) sign = 'qualified';
-            else if (lost >= losses) sign = 'eliminated';
+            let fate: Fate | undefined;
+            if (player.group !== undefined) fate = 'qualified';
+            else if (player.isOut) fate = 'eliminated';
+            else if (won >= wins) fate = 'qualified';
+            else if (lost >= losses) fate = 'eliminated';
             const counted = [won, lost, ...(hasDraws ? [drawn] : [])].join('–');
+            const sum = points < 0 ? undefined : figures[points];
             return {
                 player,
                 rank: String(rank ?? ''),
-                record: hasOwnFigures ? (figures[0] ?? '') : counted,
-                points: points < 0 ? undefined : figures[points],
+                record: hasOwnFigures ? (figures[0] ?? '') : this.#isLarge && sum !== undefined ? sum : counted,
+                points: this.#isLarge ? undefined : sum,
                 figures: hasOwnFigures ? figures.slice(1) : [],
-                sign,
+                fate,
             };
         });
+    }
+
+    get #isLarge(): boolean {
+        return this.hasAttribute('large-record');
     }
 
     #bound(name: string): number {
@@ -229,46 +232,59 @@ export class KladosSwissStandings extends KladosTable {
         return name;
     }
 
-    #box({ match, mine, other, result }: Played, row: Player, rival: HTMLElement | undefined): HTMLElement {
+    #box({ match, mine, other, result }: Played, row: Player, rival: HTMLElement | undefined, rank: string | undefined): HTMLElement {
         const letter = result ? this.word(result, 'short') : '';
         const score = rival && (mine.score || other.score) ? `${mine.score}–${other.score}` : '';
         const isOpen = rival && !result;
+        const { played } = mine.element.dataset;
+        const outcome = score ? [element('span', 'wide', score)] : letter || played ? [element('span', 'wide', unread('', letter))] : [];
+        const short = unread(isOpen ? 'narrow open' : 'narrow', result || isOpen ? letter : '–');
+        // Open to the site's CSS: a colour, a character, a deck. The ring of a match to play stays as it is.
+        if (played) {
+            for (const own of isOpen ? outcome : [...outcome, short]) {
+                own.setAttribute('part', `played ${played}`);
+                own.dataset.played = played;
+            }
+        }
+        const name = rival?.cloneNode(true) ?? textOf(other.element);
+        const opponent = rank ? element('span', 'wide rival', unread('', rank), element('span', 'sr', name)) : element('span', 'wide', name);
         return filled(
             matchBox(match.element, row.id),
             result ?? '',
-            ...(score ? [element('span', 'wide', score)] : letter ? [unread('wide', letter)] : []),
-            element('span', 'wide', rival?.cloneNode(true) ?? textOf(other.element)),
-            unread(isOpen ? 'narrow open' : 'narrow', result || isOpen ? letter : '–'),
+            ...(rank ? [opponent, ...outcome] : [...outcome, opponent]),
+            short,
             ...(result ? [said(this.word(result, 'label'))] : []),
             ...(isOpen && !score ? [said(this.word('open', 'label'))] : []),
         );
     }
 
-    #row({ player, rank, record, points, figures, sign }: Line, name: HTMLElement, rounds: readonly HTMLElement[], next: Line | undefined): HTMLTableRowElement {
+    #row({ player, rank, record, points, figures, fate }: Line, name: HTMLElement, rounds: readonly HTMLElement[], next: Line | undefined): HTMLTableRowElement {
+        const main = element('td', this.#isLarge ? 'record large' : 'record', record, ...(fate ? [said(this.word(fate, 'label'))] : []));
+        main.part.add('record', ...(fate ? [`record-${fate}`] : []));
         const row = element(
             'tr',
             '',
             element('td', 'rank', rank),
-            name,
-            element('td', 'record', record, ...(sign ? this.#sign(sign) : [])),
+            ...(this.#isLarge ? [main, name] : [name, main]),
             ...(points === undefined ? [] : [element('td', 'points', points)]),
             ...rounds,
             ...figures.map((value, index) => element('td', `f${index}`, value)),
         );
-        if (sign === 'eliminated') row.setAttribute('part', sign);
-        if (sign !== 'qualified') return row;
+        if (fate === 'eliminated') row.setAttribute('part', fate);
+        if (fate !== 'qualified') return row;
         row.setAttribute('part', `qualified ${player.group ?? ''}`.trim()); // open to the site's CSS
-        if (next?.sign !== sign || (next.player.group ?? '') !== (player.group ?? '')) row.className = 'end';
+        if (next?.fate !== fate || (next.player.group ?? '') !== (player.group ?? '')) row.className = 'end';
         return row;
     }
 
-    #sign(sign: Sign): readonly HTMLElement[] {
-        const mark = unread('', sign === 'qualified' ? '✓' : '✕');
-        mark.setAttribute('part', `sign-${sign}`);
-        return [mark, said(this.word(sign, 'label'))];
-    }
-
-    #measure({ rounds, players }: Swiss, lines: readonly Line[], played: ReturnType<typeof cells>, record: Column | undefined, figures: readonly Column[]): Widths {
+    #measure(
+        { rounds, players }: Swiss,
+        lines: readonly Line[],
+        played: ReturnType<typeof cells>,
+        record: Column | undefined,
+        figures: readonly Column[],
+        ranks: ReadonlyMap<string, string> | undefined,
+    ): Widths {
         const image = players.some(({ source }) => source.querySelector('img, svg')) ? 1.25 : 0;
         const smallImage = image && 1; // the cells are written smaller
         const names = players.map(({ source }) => textOf(source));
@@ -278,20 +294,29 @@ export class KladosSwissStandings extends KladosTable {
             const rival = shortNames.get(other.player ?? '') ?? textOf(other.element);
             return [`${mine.score}–${other.score}`, ...rival.split(/\s+/)];
         });
+        const inRanked = [...played.values()]
+            .flat(2)
+            .map(({ mine, other, result }) => (mine.score || other.score ? `${mine.score}–${other.score}` : result ? this.word(result, 'short') : ''));
+        const unranked = [...played.values()]
+            .flat(2)
+            .flatMap(({ other }) => (ranks?.get(other.player ?? '') ? [] : (shortNames.get(other.player ?? '') ?? textOf(other.element)).split(/\s+/)));
         const result = widthOf(
             rounds.map((round) => this.#shortTitle(round)),
             1.875,
             0.375,
         );
-        const cell = Math.max(result, widthOf(inCells, 2.25, 0.5 + smallImage, 5, 0.47));
+        // The rank of the opponent and the result each take half of the cell.
+        const half = widthOf([...(ranks?.values() ?? []), ...inRanked], 1, 0.75);
+        const cell = Math.max(result, ranks ? Math.max(2 * half, widthOf(unranked, 1, 0.5 + smallImage, 5)) : widthOf(inCells, 2.25, 0.5 + smallImage, 5, 0.47));
         const records = lines.map(({ record }) => record);
         const points = lines.flatMap(({ points }) => points ?? []);
         return {
             rank: widthOf([this.word('rank', 'short'), ...lines.map(({ rank }) => rank)], 1.75),
             name: widthOf(names, 4, 1.25 + image),
             shortName: widthOf([...shortNames.values()], 3, 0.5 + image, 7),
-            // The sign stands beside the longest record.
-            record: Math.max(widthOf([record?.heading ?? this.word('record', 'short')], 3, 0.25), widthOf(records, 1, 2)),
+            // With room for a sign of the site's.
+            record: Math.max(widthOf([record?.heading ?? this.word('record', 'short')], 3, 0.25), this.#isLarge ? widthOf(records, 1, 0.5, 10, 1.5) : widthOf(records, 1, 1.25)),
+            isLarge: this.#isLarge,
             points: points.length ? widthOf([this.word('points', 'short'), ...points], 2.5) : 0,
             titled: rounds.map(({ title }) => Math.max(cell, widthOf([title], 4.5))),
             cell,
