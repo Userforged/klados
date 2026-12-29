@@ -1,4 +1,4 @@
-import { readCompetition, type WrittenMatch } from './competition.ts';
+import { readCompetition, TITLES, type WrittenMatch, type WrittenRound } from './competition.ts';
 
 export type Figure = 'played' | 'won' | 'drawn' | 'lost' | 'points';
 
@@ -11,6 +11,7 @@ export interface Player {
     readonly short: string | undefined;
     /** Who goes through, by the name of their group: '' when the page gives it none. */
     readonly group: string | undefined;
+    readonly isOut: boolean;
 }
 
 export interface Meeting {
@@ -44,6 +45,27 @@ export interface Pool {
     readonly standings: readonly Standing[];
 }
 
+export interface Tally {
+    readonly played: number;
+    readonly won: number;
+    readonly drawn: number;
+    readonly lost: number;
+    readonly points: number;
+}
+
+/** Rounds of one rank are one. */
+export interface SwissRound {
+    readonly rank: number;
+    readonly elements: readonly HTMLElement[];
+    readonly title: string;
+    readonly matches: readonly WrittenMatch[];
+}
+
+export interface Swiss extends Pick<Pool, 'players' | 'columns' | 'standings'> {
+    readonly rounds: readonly SwissRound[];
+    readonly tallies: ReadonlyMap<string, Tally>;
+}
+
 /** The players of the site's ranking, then those of the other lists, by identifier. */
 interface Lists {
     readonly ranked: ReadonlyMap<string, HTMLElement>;
@@ -52,12 +74,50 @@ interface Lists {
 
 /** Reads a round robin as it is written. What it cannot use, it leaves out, and says so in `faults`. */
 export function readPool(root: HTMLElement, faults: Set<string>): Pool {
-    const { matches } = readCompetition(root);
+    const { counted, players, ranking } = readRanking(root, readCompetition(root).matches, faults);
+    return { players, meetings: readMeetings(counted, players), ...ranking };
+}
+
+/** Reads a Swiss system, with the same matches, players and ranking as a round robin. */
+export function readSwiss(root: HTMLElement, faults: Set<string>): Swiss {
+    const { rounds, matches } = readCompetition(root);
+    const { counted, players, worth, ranking } = readRanking(root, matches, faults);
+    return { players, rounds: readRounds(rounds, counted, faults), ...ranking, tallies: count(players, counted, worth) };
+}
+
+/** What both formats share: the players, the matches that count, and the ranking, the site's or ours. */
+function readRanking(root: HTMLElement, matches: readonly WrittenMatch[], faults: Set<string>) {
     const lists = readLists(root, faults);
     const players = readPlayers(lists, matches);
     const counted = usable(matches, faults);
     const worth = readWorth(root, faults);
-    return { players, meetings: readMeetings(counted, players), ...(lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth)) };
+    return { counted, players, worth, ranking: lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth) };
+}
+
+function readRounds(written: readonly WrittenRound[], matches: readonly WrittenMatch[], faults: Set<string>): readonly SwissRound[] {
+    const isRank = (rank: string): boolean => /^\d+$/.test(rank) && Number(rank) > 0;
+    for (const { id, round } of matches) {
+        if (!round) faults.add(`match "${id}" is outside the rounds, it has no cell`);
+        else if (!isRank(round.rank)) faults.add(`data-round="${round.rank}" is not a rank, its matches have no cell`);
+    }
+    const ranked = Map.groupBy(
+        written.filter(({ rank }) => isRank(rank)),
+        ({ rank }) => Number(rank),
+    );
+    return [...ranked]
+        .sort(([one], [other]) => one - other)
+        .map(([rank, own]) => ({
+            rank,
+            elements: own.map(({ element }) => element),
+            title: own.map(titleOf).find(Boolean) ?? '',
+            matches: matches.filter(({ round }) => round && own.includes(round)),
+        }));
+}
+
+/** A round without a match is its own title as a whole: it holds the heading, or is one. */
+function titleOf({ element, title }: WrittenRound): string | undefined {
+    const heading = title === element && !element.matches(TITLES) ? element.querySelector(TITLES) : title;
+    return heading?.textContent.trim();
 }
 
 function readLists(root: HTMLElement, faults: Set<string>): Lists {
@@ -84,7 +144,7 @@ function readPlayers({ ranked, listed }: Lists, matches: readonly WrittenMatch[]
         const entry = ranked.get(id);
         const elements = [entry, listed.get(id)].filter((element) => element !== undefined);
         const source = elements[0] ?? (named.get(id) as HTMLElement);
-        return { id, elements, source, short: source.dataset.short || undefined, group: entry?.dataset.qualified };
+        return { id, elements, source, short: source.dataset.short || undefined, group: entry?.dataset.qualified, isOut: entry?.dataset.eliminated !== undefined };
     });
 }
 
@@ -125,14 +185,13 @@ function readWorth(root: HTMLElement, faults: Set<string>): readonly [number, nu
     return undefined;
 }
 
-/** The ranking the results give: by points when they are worth some, else by wins, then losses. */
-export function rank(players: readonly Player[], matches: readonly WrittenMatch[], worth: readonly [number, number, number] | undefined): Pick<Pool, 'columns' | 'standings'> {
-    const tallies = players.map((player) => ({ player, played: 0, won: 0, drawn: 0, lost: 0, points: 0 }));
-    const byId = new Map(tallies.map((tally) => [tally.player.id, tally]));
+/** What each player has from the matches that are over. */
+function count(players: readonly Player[], matches: readonly WrittenMatch[], worth: readonly [number, number, number] | undefined): ReadonlyMap<string, Tally> {
+    const tallies = new Map(players.map(({ id }) => [id, { played: 0, won: 0, drawn: 0, lost: 0, points: 0 }]));
     for (const { sides, isDraw } of matches) {
         if (!isDraw && !sides.some(({ won }) => won)) continue;
         for (const { player = '', won } of sides) {
-            const tally = byId.get(player);
+            const tally = tallies.get(player);
             if (!tally) continue;
             tally.played++;
             if (isDraw) tally.drawn++;
@@ -141,9 +200,16 @@ export function rank(players: readonly Player[], matches: readonly WrittenMatch[
         }
     }
     // Rounded, or 0.1 three times would not equal 0.3.
-    if (worth) for (const tally of tallies) tally.points = Math.round((tally.won * worth[0] + tally.drawn * worth[1] + tally.lost * worth[2]) * 1e6) / 1e6;
-    type Tally = (typeof tallies)[number];
-    const compare = (a: Tally, b: Tally): number => (worth ? b.points - a.points : b.won - a.won || a.lost - b.lost);
+    if (worth) for (const tally of tallies.values()) tally.points = Math.round((tally.won * worth[0] + tally.drawn * worth[1] + tally.lost * worth[2]) * 1e6) / 1e6;
+    return tallies;
+}
+
+/** The ranking the results give: by points when they are worth some, else by wins, then losses. */
+export function rank(players: readonly Player[], matches: readonly WrittenMatch[], worth: readonly [number, number, number] | undefined): Pick<Pool, 'columns' | 'standings'> {
+    const counted = count(players, matches, worth);
+    const tallies = players.map((player) => ({ player, ...(counted.get(player.id) as Tally) }));
+    type Entry = (typeof tallies)[number];
+    const compare = (a: Entry, b: Entry): number => (worth ? b.points - a.points : b.won - a.won || a.lost - b.lost);
     const figures: readonly Figure[] = worth ? ['played', 'won', 'drawn', 'lost', 'points'] : ['played', 'won', 'drawn', 'lost'];
     const ordered = tallies.toSorted(compare);
     return {

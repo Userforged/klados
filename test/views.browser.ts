@@ -12,6 +12,7 @@ const views: readonly [tag: string, body: string, frame: string][] = [
     ['klados-single-circle', write(rounds(4), '', 'klados-single-circle'), '.room'],
     ['klados-robin-crosstable', pool('klados-robin-crosstable'), '.frame'],
     ['klados-robin-standings', pool('klados-robin-standings'), '.frame'],
+    ['klados-swiss-standings', pool('klados-swiss-standings'), '.frame'],
 ];
 
 for (const [tag, body, frame] of views) {

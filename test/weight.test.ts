@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 
 const dist = new URL('../dist/', import.meta.url);
-const views = ['single', 'double', 'robin'].flatMap((format) =>
+const views = ['single', 'double', 'robin', 'swiss'].flatMap((format) =>
     readdirSync(new URL(`../src/${format}/`, import.meta.url))
         .filter((file) => file.endsWith('.ts'))
         .map((file) => `${format}/${file.replace(/ts$/, 'js')}`),
@@ -22,8 +22,9 @@ const ceilings: Record<string, number> = {
     'single/classic.js': 20000,
     'double/classic.js': 20500,
     'single/circle.js': 11100,
-    'robin/crosstable.js': 6200,
-    'robin/standings.js': 5700,
+    'robin/crosstable.js': 6400,
+    'robin/standings.js': 5900,
+    'swiss/standings.js': 9800,
 };
 
 for (const view of views) {

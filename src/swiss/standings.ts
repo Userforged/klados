@@ -1,0 +1,310 @@
+import type { Way, Zoom } from '../components/buttons.ts';
+import { define, styled } from '../element.ts';
+import type { WrittenMatch, WrittenSide } from '../reading/competition.ts';
+import { type Column, type Player, readSwiss, type Swiss, type SwissRound } from '../reading/ranking.ts';
+import { cellSheet, filled, matchBox } from '../table/cells.ts';
+import { type Built, bare, element, header, KladosTable, tableOf, unread } from '../table/element.ts';
+import { matchesSheet } from '../table/matches.ts';
+import { Rounds, sheets as roundSheets } from './standings/rounds.ts';
+import { fit, type Widths, widthOf } from './standings/widths.ts';
+
+export type Result = 'won' | 'drawn' | 'lost';
+type Sign = 'qualified' | 'eliminated';
+
+/** A match seen from one of its sides. */
+export interface Played {
+    readonly match: WrittenMatch;
+    readonly mine: WrittenSide;
+    readonly other: WrittenSide;
+    readonly result: Result | undefined;
+}
+
+/** Whether the site writes this figure in its own ranking. */
+const isWritten = ({ figure }: Column): boolean => !figure;
+
+/** Of each player, their matches in each round. */
+export function cells({ players, rounds }: Pick<Swiss, 'players' | 'rounds'>): ReadonlyMap<Player, readonly (readonly Played[])[]> {
+    const played = rounds.map(({ matches }) => Map.groupBy(matches.flatMap(bothWays), ({ mine }) => mine.player));
+    return new Map(players.map((player) => [player, played.map((own) => own.get(player.id) ?? [])]));
+}
+
+function bothWays(match: WrittenMatch): readonly Played[] {
+    const [first, second] = match.sides;
+    if (!first || !second) return [];
+    const seen = (mine: WrittenSide, other: WrittenSide): Played => {
+        const result = match.isDraw ? 'drawn' : mine.won ? 'won' : other.won ? 'lost' : undefined;
+        return { match, mine, other, result };
+    };
+    return [seen(first, second), seen(second, first)];
+}
+
+/** What a row holds besides its name and its cells. */
+interface Line {
+    readonly player: Player;
+    readonly rank: string;
+    readonly record: string;
+    readonly points: string | undefined;
+    readonly figures: readonly string[];
+    readonly sign: Sign | undefined;
+}
+
+const css = `
+.frame { margin-block-end: 1rem }
+table { inline-size: 100%; table-layout: fixed }
+td { position: relative; block-size: 2.875rem; overflow-wrap: anywhere }
+.rank, .name, .record, .points { position: sticky; z-index: 1 }
+tbody tr { background: Canvas }
+tbody :is(.rank, .name, .record, .points) { background: inherit }
+.rank { inset-inline-start: 0 }
+.record, .points { font-weight: 700 }
+.tiny, .narrow { display: none }
+.stack { display: grid; gap: 2px; padding: .1875rem .125rem; font-size: .75rem }
+.stack > * {
+    position: relative;
+    border-radius: 5px;
+    display: grid;
+    place-content: center;
+    min-block-size: 2.25rem;
+    line-height: 1.125rem;
+}
+:where(.stack > *) { background: var(--_fill) }
+.wide :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
+:is(.wide, .tiny) :is(img, svg) { margin-inline-end: .125rem }
+[part^=sign] {
+    display: inline-block;
+    margin-inline-start: .3125rem;
+    inline-size: 1.0625rem;
+    border-radius: 50%;
+    font-size: .6875rem;
+    line-height: 1.0625rem;
+    color: Canvas;
+}
+[part=sign-qualified] { background: light-dark(#18794e, #4cc38a) }
+[part=sign-eliminated] { background: light-dark(#c62a2f, #ff8589) }
+.end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+`;
+
+const sheet = globalThis.CSSStyleSheet && styled(css);
+
+/** What a side says, its score and its places left aside. */
+const textOf = (side: HTMLElement): string => bare(side).textContent.trim();
+
+/** Said to screen readers only. */
+const said = (words: string): HTMLElement => element('span', 'sr', ` ${words}`);
+
+function unlinked(name: HTMLElement): HTMLElement {
+    for (const link of name.querySelectorAll('a')) link.replaceWith(...link.childNodes);
+    return name;
+}
+
+/** A name in little room, without its link: the images and the short name, else the name. */
+function face(name: HTMLElement, short: string | undefined): HTMLElement {
+    unlinked(name);
+    if (short !== undefined) name.replaceChildren(...name.querySelectorAll(':is(img, svg):not(svg *)'), short);
+    return name;
+}
+
+/** The players from first to last, with their record and one cell per round, then the matches themselves. */
+export class KladosSwissStandings extends KladosTable {
+    protected override readonly states: readonly string[] = ['swiss-standings', 'boxed', 'matched'];
+    readonly #widths = new CSSStyleSheet();
+    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet, matchesSheet, ...roundSheets, this.#widths];
+    protected override readonly tabStop = 0;
+    #rounds: Rounds | undefined;
+
+    override disconnectedCallback(): void {
+        super.disconnectedCallback();
+        this.#rounds?.show();
+    }
+
+    zoom(way: Zoom): void {
+        this.#rounds?.zoom(way);
+    }
+
+    move(way: Way): void {
+        this.#rounds?.move(way);
+    }
+
+    protected override draw(faults: Set<string>): Built | undefined {
+        const swiss = readSwiss(this, faults);
+        const show = this.getAttribute('show');
+        const isEmpty = !swiss.players.length;
+        this.#rounds ??= new Rounds(this, this.frame, (act) => this.write(act));
+        this.#rounds.show(isEmpty || show === 'table' ? undefined : swiss.rounds);
+        if (isEmpty) return undefined;
+        if (show === 'rounds') return { places: new Map(swiss.players.flatMap(({ elements }) => elements).map((listed) => [listed, undefined])) };
+        return this.#table(swiss, show === 'table');
+    }
+
+    /** The table alone takes the matches it shows out of the page's list, too. */
+    #table(swiss: Swiss, isAlone: boolean): Built {
+        const faces = new Map(swiss.players.map((player) => [player.id, face(this.copy(player), player.short)]));
+        const played = cells(swiss);
+        const lines = this.#lines(swiss);
+        // The site's first figure takes the place of the record counted.
+        const [record, ...figures] = swiss.columns.filter(isWritten);
+        const hasPoints = lines.some(({ points }) => points !== undefined);
+        const places = new Map<HTMLElement, HTMLElement>();
+
+        const headings = [
+            this.heading('rank', 'rank'),
+            this.heading('player', 'name'),
+            record ? header('col', 'record', record.heading) : this.heading('record', 'record'),
+            ...(hasPoints ? [this.heading('points', 'points')] : []),
+            ...swiss.rounds.map((round, index) => this.#roundHeading(round, index)),
+            ...figures.map(({ heading }, index) => header('col', `f${index}`, heading)),
+        ];
+        const rows = lines.map((line, index) => {
+            const { player } = line;
+            const name = header('row', 'name', this.#name(player));
+            for (const listed of player.elements) places.set(listed, name);
+            const rounds = (played.get(player) ?? []).map((own) => {
+                const boxes = own.map((one) => {
+                    const box = this.#box(one, player, faces.get(one.other.player ?? ''));
+                    // A link to a match leads to the row of the player written first.
+                    if (isAlone && one.match.sides.find((side) => side.player)?.player === player.id) places.set(one.match.element, box);
+                    return box;
+                });
+                return element('td', '', ...(boxes.length ? [element('div', 'stack', ...boxes)] : []));
+            });
+            return this.#row(line, name, rounds, lines[index + 1]);
+        });
+
+        this.#widths.replaceSync(fit(this.#measure(swiss, lines, played, record, figures)));
+        return { table: tableOf(headings, rows), places };
+    }
+
+    #lines({ columns, standings, tallies }: Swiss): readonly Line[] {
+        const hasOwnFigures = columns.some(isWritten);
+        const hasDraws = [...tallies.values()].some(({ drawn }) => drawn);
+        const points = columns.findIndex(({ figure }) => figure === 'points');
+        const wins = this.#bound('qualified-wins');
+        const losses = this.#bound('eliminated-losses');
+        return standings.map(({ player, rank, figures }) => {
+            const { won, lost, drawn } = tallies.get(player.id) ?? { won: 0, lost: 0, drawn: 0 };
+            let sign: Sign | undefined;
+            if (player.group !== undefined) sign = 'qualified';
+            else if (player.isOut) sign = 'eliminated';
+            else if (won >= wins) sign = 'qualified';
+            else if (lost >= losses) sign = 'eliminated';
+            const counted = [won, lost, ...(hasDraws ? [drawn] : [])].join('–');
+            return {
+                player,
+                rank: String(rank ?? ''),
+                record: hasOwnFigures ? (figures[0] ?? '') : counted,
+                points: points < 0 ? undefined : figures[points],
+                figures: hasOwnFigures ? figures.slice(1) : [],
+                sign,
+            };
+        });
+    }
+
+    #bound(name: string): number {
+        const bound = Number(this.getAttribute(name));
+        return Number.isInteger(bound) && bound >= 1 ? bound : Number.POSITIVE_INFINITY;
+    }
+
+    #shortTitle({ rank }: SwissRound): string {
+        return `${this.word('round', 'short')}${rank}`;
+    }
+
+    #roundHeading(round: SwissRound, index: number): HTMLTableCellElement {
+        const { rank, title } = round;
+        const short = this.#shortTitle(round);
+        const full = title || `${this.word('round', 'label')} ${rank}`;
+        const forms = title ? [element('span', 'full', title), unread('tiny', short)] : [unread('', short), element('span', 'sr', full)];
+        const th = header('col', `round r${index}`, ...forms);
+        th.title = full;
+        return th;
+    }
+
+    /** Both forms in the one link, or the keyboard could stand on the one out of sight. */
+    #name(player: Player): HTMLElement {
+        const name = this.copy(player);
+        if (player.short === undefined) return name;
+        const link = name.querySelector('a');
+        const forms = [element('span', 'full', ...unlinked(name).childNodes), unread('tiny', ...face(this.copy(player), player.short).childNodes)];
+        link?.replaceChildren(...forms);
+        name.replaceChildren(...(link ? [link] : forms));
+        return name;
+    }
+
+    #box({ match, mine, other, result }: Played, row: Player, rival: HTMLElement | undefined): HTMLElement {
+        const letter = result ? this.word(result, 'short') : '';
+        const score = rival && (mine.score || other.score) ? `${mine.score}–${other.score}` : '';
+        const isOpen = rival && !result;
+        return filled(
+            matchBox(match.element, row.id),
+            result ?? '',
+            ...(score ? [element('span', 'wide', score)] : letter ? [unread('wide', letter)] : []),
+            element('span', 'wide', rival?.cloneNode(true) ?? textOf(other.element)),
+            unread(isOpen ? 'narrow open' : 'narrow', result || isOpen ? letter : '–'),
+            ...(result ? [said(this.word(result, 'label'))] : []),
+            ...(isOpen && !score ? [said(this.word('open', 'label'))] : []),
+        );
+    }
+
+    #row({ player, rank, record, points, figures, sign }: Line, name: HTMLElement, rounds: readonly HTMLElement[], next: Line | undefined): HTMLTableRowElement {
+        const row = element(
+            'tr',
+            '',
+            element('td', 'rank', rank),
+            name,
+            element('td', 'record', record, ...(sign ? this.#sign(sign) : [])),
+            ...(points === undefined ? [] : [element('td', 'points', points)]),
+            ...rounds,
+            ...figures.map((value, index) => element('td', `f${index}`, value)),
+        );
+        if (sign === 'eliminated') row.setAttribute('part', sign);
+        if (sign !== 'qualified') return row;
+        row.setAttribute('part', `qualified ${player.group ?? ''}`.trim()); // open to the site's CSS
+        if (next?.sign !== sign || (next.player.group ?? '') !== (player.group ?? '')) row.className = 'end';
+        return row;
+    }
+
+    #sign(sign: Sign): readonly HTMLElement[] {
+        const mark = unread('', sign === 'qualified' ? '✓' : '✕');
+        mark.setAttribute('part', `sign-${sign}`);
+        return [mark, said(this.word(sign, 'label'))];
+    }
+
+    #measure({ rounds, players }: Swiss, lines: readonly Line[], played: ReturnType<typeof cells>, record: Column | undefined, figures: readonly Column[]): Widths {
+        const image = players.some(({ source }) => source.querySelector('img, svg')) ? 1.25 : 0;
+        const smallImage = image && 1; // the cells are written smaller
+        const names = players.map(({ source }) => textOf(source));
+        const shortNames = new Map(players.map(({ id, source, short }) => [id, short ?? textOf(source)]));
+        // A name goes on several lines, a word does not.
+        const inCells = [...played.values()].flat(2).flatMap(({ mine, other }) => {
+            const rival = shortNames.get(other.player ?? '') ?? textOf(other.element);
+            return [`${mine.score}–${other.score}`, ...rival.split(/\s+/)];
+        });
+        const result = widthOf(
+            rounds.map((round) => this.#shortTitle(round)),
+            1.875,
+            0.375,
+        );
+        const cell = Math.max(result, widthOf(inCells, 2.25, 0.5 + smallImage, 5, 0.47));
+        const records = lines.map(({ record }) => record);
+        const points = lines.flatMap(({ points }) => points ?? []);
+        return {
+            rank: widthOf([this.word('rank', 'short'), ...lines.map(({ rank }) => rank)], 1.75),
+            name: widthOf(names, 4, 1.25 + image),
+            shortName: widthOf([...shortNames.values()], 3, 0.5 + image, 7),
+            // The sign stands beside the longest record.
+            record: Math.max(widthOf([record?.heading ?? this.word('record', 'short')], 3, 0.25), widthOf(records, 1, 2)),
+            points: points.length ? widthOf([this.word('points', 'short'), ...points], 2.5) : 0,
+            titled: rounds.map(({ title }) => Math.max(cell, widthOf([title], 4.5))),
+            cell,
+            result,
+            figures: figures.map(({ heading }, index) => widthOf([heading, ...lines.map((line) => line.figures[index] ?? '')], 3.25)),
+        };
+    }
+}
+
+declare global {
+    interface HTMLElementTagNameMap {
+        'klados-swiss-standings': KladosSwissStandings;
+    }
+}
+
+define('klados-swiss-standings', KladosSwissStandings);

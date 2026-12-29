@@ -1,6 +1,7 @@
 import { define, styled } from '../element.ts';
-import type { Meeting, Player, Pool } from '../reading/ranking.ts';
-import { type Built, element, header, KladosTable, keyed, tableOf } from '../table/element.ts';
+import { type Meeting, type Player, type Pool, readPool } from '../reading/ranking.ts';
+import { cellSheet, filled, matchBox } from '../table/cells.ts';
+import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
 
 export interface Cell {
     readonly meetings: readonly Meeting[];
@@ -45,17 +46,7 @@ td { block-size: 2.25rem }
 .stack { display: grid; block-size: 100%; grid-auto-rows: minmax(2.25rem, 1fr) }
 .stack > * { display: grid; place-content: center; position: relative }
 .stack > * + * { border-block-start: 1px solid color-mix(in srgb, var(--_line) 55%, transparent) }
-.won { font-weight: 700; background: var(--klados-robin-win, light-dark(#cfeeda, #1d4a30)) }
-.lost { background: var(--klados-robin-loss, light-dark(#f9dcdc, #54272a)) }
-.drawn { background: var(--klados-robin-draw, light-dark(#f3ecc8, #494120)) }
-.open::before {
-    content: "";
-    justify-self: center;
-    inline-size: .5rem;
-    block-size: .5rem;
-    border: 1px solid color-mix(in srgb, CanvasText 45%, transparent);
-    border-radius: 50%;
-}
+.won { font-weight: 700 }
 `;
 
 const sheet = globalThis.CSSStyleSheet && styled(css);
@@ -63,10 +54,12 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 /** The players down the side and across the top, and each match where its two players cross. */
 export class KladosRobinCrosstable extends KladosTable {
     protected override readonly states: readonly string[] = ['robin-crosstable'];
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet];
+    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet];
     protected override readonly tabStop = 0;
 
-    protected override table(pool: Pool, faults: Set<string>): Built {
+    protected override draw(faults: Set<string>): Built | undefined {
+        const pool = readPool(this, faults);
+        if (!pool.players.length) return undefined;
         const times = this.#times();
         this.#noteCrowds(pool, times, faults);
         const places = new Map<HTMLElement, HTMLElement>();
@@ -118,29 +111,14 @@ export class KladosRobinCrosstable extends KladosTable {
         const [mine, other] = [meeting.scores[side], meeting.scores[1 - side]];
         const score = mine || other ? `${mine}–${other}` : '';
         const result = meeting.isDraw ? 'drawn' : meeting.winner && (meeting.winner === row ? 'won' : 'lost');
-        const box = this.#box(meeting, row);
+        const box = matchBox(meeting.element, row.id);
         if (!result) return score ? filled(box, '', score) : this.#open(box);
         return filled(box, result, score || this.word(result, 'short'), element('span', 'sr', ` ${this.word(result, 'label')}`));
-    }
-
-    /** A match that is a link gives it to its cells. */
-    #box({ element: match }: Meeting, row: Player): HTMLElement {
-        if (!match.matches('a[href]')) return element('span');
-        const link = match.cloneNode(false) as HTMLElement;
-        link.removeAttribute('style'); // meant for the page's list
-        keyed(link, 'match', match.dataset.match, row.id);
-        return link;
     }
 
     #open(box: HTMLElement): HTMLElement {
         return filled(box, 'open', element('span', 'sr', this.word('open', 'label')));
     }
-}
-
-function filled(box: HTMLElement, className: string, ...content: readonly (Node | string)[]): HTMLElement {
-    box.className = className;
-    box.append(...content);
-    return box;
 }
 
 declare global {
