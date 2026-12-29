@@ -16,13 +16,17 @@
             margin: calc(var(--_match-gap) / 2) 0 !important;
             align-self: center;
         }
-        [data-round] :is(h1, h2, h3, h4, h5, h6):not([data-match] *) {
+        [data-round]:has([data-match]) :is(legend, h1, h2, h3, h4, h5, h6):not([data-match] *, legend *),
+        [data-round]:not(:has([data-match])) {
             position: sticky !important;
             inset: 0 auto auto !important;
             box-sizing: border-box !important;
             z-index: 2;
             margin: 0 0 max(0px, var(--_title-gap) - var(--_match-gap) / 2) !important;
             align-self: end;
+            padding: 0;
+            font-weight: bold;
+            font-size: 1.17em;
             text-align: center;
         }
     }

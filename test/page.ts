@@ -225,4 +225,4 @@ export async function arrow(page: Page, way: 'back' | 'forward', against: string
     await rest(page, tag);
 }
 
-export const seat = (id: string, player: number): string => `[data-match="${id}"] > :not([data-place]):nth-child(${player})`;
+export const seat = (id: string, player: number): string => `[data-match="${id}"] li:nth-child(${player})`;

@@ -252,28 +252,32 @@ const attribute = (name, value) => (value === undefined ? '' : ` data-${name}="$
 
 const shown = ({ name, image }) => (image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(name)}">` : escapeHtml(name));
 
-const side = ({ name, image, winnerOf, loserOf, winner, left, above, right }) =>
-    `<p${attribute('winner-of', winnerOf)}${attribute('loser-of', loserOf)}${winner ? ' data-winner' : ''}>${place('left', left)}${place('above', above)}${shown({ name, image })}${place('right', right)}</p>`;
+/** A side whose player is not known says « to come ». */
+const side = ({ name, image, winnerOf, loserOf, winner, score, left, above }) =>
+    `<li${attribute('player', name === 'to come' ? undefined : name)}${attribute('winner-of', winnerOf)}${attribute('loser-of', loserOf)}${winner ? ' data-winner' : ''}>${place('left', left)}${place('above', above)}${shown({ name, image })}${score === undefined ? '' : ` <span data-score>${escapeHtml(score)}</span>`}</li>`;
 
-const match = ({ id, sides, left, right }) => `<li${attribute('match', id)}>${sides.map(side).join('')}${place('left', left)}${place('right', right)}</li>`;
+const match = ({ id, sides, left, right }) => `<section${attribute('match', id)}><ul>${sides.map(side).join('')}</ul>${place('left', left)}${place('right', right)}</section>`;
 
 const round = ({ rank, title, section, matches }) =>
-    `<li${attribute('round', rank)}${attribute('section', section)}>${title === undefined ? '' : `<h3>${escapeHtml(title)}</h3>`}<ol>${matches.map(match).join('')}</ol></li>`;
+    `<fieldset${attribute('round', rank)}${attribute('section', section)}>${title === undefined ? '' : `<legend><h3>${escapeHtml(title)}</h3></legend>`}${matches.map(match).join('')}</fieldset>`;
 
-/** This match has its result: 2 to 1 for its first side, whose name goes on to the next matches. */
+/** This match has its result: 2 to 1 for its first side, whose name goes on to the next matches in place of the origin. */
 export const play = (data, id) => {
     const all = data.flatMap(({ matches }) => matches);
     const [won, lost] = all.find((match) => match.id === id).sides;
     won.winner = true;
-    won.right = '2';
-    lost.right = '1';
+    won.score = '2';
+    lost.score = '1';
     for (const side of all.flatMap(({ sides }) => sides)) {
-        if (side.winnerOf === id) Object.assign(side, { name: won.name, image: won.image });
-        if (side.loserOf === id) Object.assign(side, { name: lost.name, image: lost.image });
+        const from = side.winnerOf === id ? won : side.loserOf === id ? lost : undefined;
+        if (!from) continue;
+        delete side.winnerOf;
+        delete side.loserOf;
+        Object.assign(side, { name: from.name, image: from.image });
     }
 };
 
 /** What a page writes inside the tag. */
-export const list = (data) => `<ol>${data.map(round).join('')}</ol>`;
+export const list = (data) => data.map(round).join('');
 
 export const write = (data, attributes = '', tag = 'klados-single-classic') => `<${tag}${attributes && ` ${attributes}`}>${list(data)}</${tag}>`;

@@ -1,4 +1,4 @@
-import { HEADINGS } from './page.ts';
+import { TITLES } from './competition.ts';
 
 interface Follow {
     /** What the view writes on: the style of anything else is the page's affair. */
@@ -16,7 +16,7 @@ export class Watch {
     readonly #resize: ResizeObserver;
     readonly #texts: boolean;
 
-    constructor(host: HTMLElement, redraw: () => void, { written, texts }: Follow = { written: `[data-match], ${HEADINGS}`, texts: false }) {
+    constructor(host: HTMLElement, redraw: () => void, { written, texts }: Follow = { written: `[data-match], [data-round], ${TITLES}`, texts: false }) {
         this.#host = host;
         this.#texts = texts;
         this.#content = new MutationObserver((records) => {

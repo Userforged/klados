@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Meeting, Player, Pool } from '../src/reading/pool.ts';
+import type { WrittenMatch } from '../src/reading/competition.ts';
+import { type Meeting, type Player, type Pool, rank } from '../src/reading/ranking.ts';
 import { cells } from '../src/robin/crosstable.ts';
 
 const NAMES = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Mario', 'Link', 'Samus', 'Kirby'];
@@ -15,7 +16,7 @@ function random(seed: number): (below: number) => number {
 }
 
 /** Each pair meets from no time to two times more than said, at either home, in any order of the page. */
-function pool(next: (below: number) => number, times: number): Pool {
+function pool(next: (below: number) => number, times: number): Pick<Pool, 'players' | 'meetings'> {
     const players = NAMES.slice(0, 2 + next(NAMES.length - 1)).map((id) => ({ id }) as Player);
     const meetings: Meeting[] = [];
     for (const [index, one] of players.entries()) {
@@ -64,4 +65,17 @@ test('B1: each match stands in the cells the contract says, beside the places st
             }
         }
     }
+});
+
+test('B2: the ranking counts what is over, draws and byes included, and equal players share a rank: 1, 2, 3, 3, 5', () => {
+    const players = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Zelda'].map((id) => ({ id }) as Player);
+    const matches = ['Goku* Batman', 'Goku* bye', 'Batman* Pikachu', 'Pikachu* Frieren', 'Goku=Frieren', 'Batman Frieren', 'Zelda* Frieren'].map((written) => {
+        const sides = written.split(/[ =]/).map((side) => ({ player: side === 'bye' ? undefined : side.replace('*', ''), won: side.endsWith('*') }));
+        return { sides, isDraw: written.includes('=') } as unknown as WrittenMatch;
+    });
+    const table = (worth?: [number, number, number]): string[] =>
+        rank(players, matches, worth).standings.map(({ player, rank: place, figures }) => [place, player.id, ...figures].join(' '));
+
+    assert.deepEqual(table(), ['1 Goku 3 2 1 0', '2 Zelda 1 1 0 0', '3 Batman 2 1 0 1', '3 Pikachu 2 1 0 1', '5 Frieren 3 0 1 2']);
+    assert.deepEqual(table([1, 0.5, 0.5]), ['1 Goku 3 2 1 0 2.5', '2 Batman 2 1 0 1 1.5', '2 Pikachu 2 1 0 1 1.5', '2 Frieren 3 0 1 2 1.5', '5 Zelda 1 1 0 0 1']);
 });

@@ -23,7 +23,7 @@ klados-robin-standings::part(qualified) {
 }
 
 /* The matches are your HTML: any rule of yours reaches it. */
-[data-round] h4 {
+[data-round] legend {
     font-size: 14.4px;
 }
 [data-match] {
@@ -31,14 +31,14 @@ klados-robin-standings::part(qualified) {
     font-size: 14.4px;
     background: light-dark(#f8f9fa, #202122);
 }
-[data-match] p {
+[data-match] li {
     color: light-dark(#36c, #88a3e8);
 }
 [data-match] img {
     block-size: 14px;
     vertical-align: -0.1em;
 }
-[data-match] [data-place="right"] {
+[data-match] [data-score] {
     border-left: 1px solid light-dark(#a2a9b1, #72777d);
     color: light-dark(#202122, #eaecf0);
     background: none;

@@ -1,4 +1,4 @@
-import type { Reading } from '../reading/page.ts';
+import type { Reading } from '../reading/tree.ts';
 
 export interface Screen extends Reading {
     /** How many columns the scroll may reach: those of the side on screen. */

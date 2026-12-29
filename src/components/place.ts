@@ -8,7 +8,7 @@ export function write(element: HTMLElement, place: Place, priority = ''): void {
 /** On the page's own elements, whose style may come back from a copy: what is no longer said is removed, told from the page's own by its priority. */
 export function setPlace(element: HTMLElement, place: Place): void {
     const { style } = element;
-    for (const name of ['position', 'display', 'grid-area', 'z-index']) {
+    for (const name of ['position', 'display', 'grid-area', 'grid-column', 'z-index']) {
         if (!(name in place) && style.getPropertyPriority(name)) style.removeProperty(name);
     }
     write(element, place, 'important');

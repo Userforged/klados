@@ -7,7 +7,7 @@ import type { Place } from '../components/place.ts';
 import type { Point, Spot } from '../components/point.ts';
 import { define } from '../element.ts';
 import type { Screen } from '../navigation/screen.ts';
-import { forPlaces, type Match } from '../reading/page.ts';
+import { forPlaces, type Match } from '../reading/tree.ts';
 
 export interface Rows {
     /** Half rows: a match spans two of them. */

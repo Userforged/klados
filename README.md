@@ -1,6 +1,6 @@
 # Klados
 
-Tournament brackets and round robins as web components. You write the matches in HTML; Klados places them and draws the lines between them, or makes a table of them.
+Tournament brackets and round robins as web components. You write the matches in HTML, the same way for every format; Klados places them and draws the lines between them, or makes a table of them.
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
@@ -12,43 +12,49 @@ Tournament brackets and round robins as web components. You write the matches in
 
 - **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them. The tables of a round robin show copies of them, coloured by custom properties.
 - **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing. In a cross table, a match still to come shows as an open place.
-- **Your ranking.** You give the places and the figures of a round robin; Klados shows them and computes none.
-- **Readable without JavaScript.** The page then shows the matches as a list, round by round, and the players of a round robin as another.
+- **You mark who won, Klados does the rest.** The lines of a bracket and the ranking of a round robin come from the players and the results you mark; Klados never compares two scores. When your rules part equal players, write your own ranking: it is shown as it is.
+- **Readable without JavaScript.** The page then shows the matches as a list, round by round, and your own ranking of a round robin as another.
 - **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures.
 - **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through four methods, beside those of the view or in their place.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 21 kB in all, gzipped, for a bracket, under 11 kB for the circle, under 6 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 22 kB in all, gzipped, for a bracket, under 12 kB for the circle, under 7 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
 
 ```html
-<klados-single-classic aria-label="Pool A">
-  <ol>
-    <li data-round="1">
-      <h3>Semi-finals</h3>
-      <ol>
-        <li data-match="1">
-          <p data-winner>Goku <span data-place="right">2</span></p>
-          <p>Batman <span data-place="right">1</span></p>
-        </li>
-        <li data-match="2"><p>Pikachu</p><p>Frieren</p></li>
-      </ol>
-    </li>
-    <li data-round="2">
-      <h3>Final</h3>
-      <ol>
-        <li data-match="3">
-          <p data-winner-of="1">Goku</p>
-          <p data-winner-of="2">to come</p>
-        </li>
-      </ol>
-    </li>
-  </ol>
+<klados-single-classic>
+  <h2>Pool A</h2>
+  <fieldset data-round="1">
+    <legend><h3>Semi-finals</h3></legend>
+    <section data-match="1">
+      <ul>
+        <li data-player="goku" data-winner>Goku <span data-score>2</span></li>
+        <li data-player="batman">Batman <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="2">
+      <ul>
+        <li data-player="pikachu">Pikachu</li>
+        <li data-player="frieren">Frieren</li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Final</h3></legend>
+    <section data-match="3">
+      <ul>
+        <li data-player="goku">Goku</li>
+        <li data-winner-of="2">Winner of match 2</li>
+      </ul>
+    </section>
+  </fieldset>
 </klados-single-classic>
 ```
 
-What each attribute means, the match for third place, the players of a round robin, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
+Goku's line starts from the match he won. The other side has no player yet, so it says which match they will come from. A round robin is written the same way: its matches are enough to rank the players.
+
+What each attribute means, the match for third place, a ranking of your own, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
 
 ## Styling
 

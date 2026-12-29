@@ -8,6 +8,7 @@ import { css as frame, marks, Parts, tall } from '../components/frame.ts';
 import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
 import type { Spot } from '../components/point.ts';
+import { entitle } from '../components/title.ts';
 import { Base, styled } from '../element.ts';
 import { Fitting, READABLE, type Rest } from '../navigation/fit.ts';
 import { Gestures } from '../navigation/gestures.ts';
@@ -17,7 +18,8 @@ import { Pinch } from '../navigation/pinch.ts';
 import { Rounds } from '../navigation/rounds.ts';
 import { crop, NOTHING, type Screen } from '../navigation/screen.ts';
 import { Visitor } from '../navigation/visitor.ts';
-import { type Match, READ, type Reading, read } from '../reading/page.ts';
+import { READ } from '../reading/competition.ts';
+import { type Match, type Reading, read } from '../reading/tree.ts';
 import { Watch } from '../reading/watch.ts';
 import type { Layout, Pen, Sector } from './layout.ts';
 import type { Look } from './look.ts';
@@ -75,7 +77,7 @@ export abstract class KladosBracket extends Base {
     }
 
     #build(): void {
-        const root = this.attachShadow({ mode: 'open' });
+        const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
         root.adoptedStyleSheets = [shared, styled(this.look.css ?? '')];
         this.#parts = new Parts(this, root);
         const lay = (screen: Screen): Layout => this.#layOut(screen);
@@ -159,6 +161,7 @@ export abstract class KladosBracket extends Base {
 
     #draw(column?: number, wanted?: string): void {
         this.#camera.stop();
+        entitle(this, this.#internals);
         if (!this.isConnected) return; // a size or a gesture may report after the tag has left the page
         if (!this.#groups.scroll.resting) this.#visitor.remember(); // the browser moves a scroll before it tells of it
         const id = wanted ?? this.#visitor.id;
@@ -491,6 +494,7 @@ export abstract class KladosBracket extends Base {
         this.#watch.follow(new Set([this, this.#parts.probe, this.#parts.frame, ...titles, ...shown]), [
             'min-zoom',
             'max-zoom',
+            'aria-label',
             ...HIDING,
             ...READ,
             ...labels(this.#buttons.words),

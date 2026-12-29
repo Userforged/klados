@@ -1,4 +1,4 @@
-import { forPlaces, type Match, type Side } from '../../reading/page.ts';
+import { forPlaces, type Match, type Side } from '../../reading/tree.ts';
 
 /** The space between two rings when they fit together, in pixels. */
 const JOINT = 3;

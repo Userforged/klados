@@ -1,8 +1,10 @@
 import { calm } from '../accessibility/calm.ts';
 import { reach } from '../accessibility/reach.ts';
 import type { Zoom } from '../components/buttons.ts';
+import { entitle } from '../components/title.ts';
 import { Base, define } from '../element.ts';
-import { type Match, READ, type Round, read } from '../reading/page.ts';
+import { READ } from '../reading/competition.ts';
+import { type Match, type Round, read } from '../reading/tree.ts';
 import { Watch } from '../reading/watch.ts';
 import { Drawing, WRITTEN } from './circle/drawing.ts';
 import { type Arrangement, arrange, between, type Piece, type Scene, unwind, type Wheel, wheel } from './circle/wheel.ts';
@@ -10,7 +12,7 @@ import { type Arrangement, arrange, between, type Piece, type Scene, unwind, typ
 /** How long a movement takes, in milliseconds. */
 const TIME = 600;
 
-const SETTINGS = ['data-winner', 'score-rounds', 'hide-zoom-buttons', 'hide-controls', 'label-in', 'label-out'];
+const SETTINGS = ['aria-label', 'score-rounds', 'hide-zoom-buttons', 'hide-controls', 'label-in', 'label-out'];
 
 const NOTHING: Arrangement = { pieces: new Map(), shown: 0, depth: 0, scores: false };
 
@@ -178,8 +180,10 @@ export class KladosSingleCircle extends Base {
 
     /** Reads the page, finds where everything goes, then leads it there. */
     #draw(moves = true): void {
+        entitle(this, this.#internals);
         if (!this.isConnected) return;
-        const { matches, rounds } = read(this, [], this.#warned);
+        const { matches, rounds: written } = read(this, [], this.#warned);
+        const rounds = written.filter((round) => round.matches.length); // an empty one stays below, with what it says
         cancelAnimationFrame(this.#frame);
         const wasMoving = this.#moving;
         this.#moving = false;

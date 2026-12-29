@@ -2,7 +2,7 @@ import { calm } from '../accessibility/calm.ts';
 import type { Parts } from '../components/frame.ts';
 import { hide, OFF, reveal } from '../components/place.ts';
 import type { Spot } from '../components/point.ts';
-import type { Match, Reading } from '../reading/page.ts';
+import type { Match, Reading } from '../reading/tree.ts';
 import { type Kind, Motion, type Spots } from './motion.ts';
 
 interface Stage {

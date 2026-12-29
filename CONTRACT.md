@@ -4,7 +4,7 @@ What your page writes, what Klados does with it, what each side may count on. It
 
 Status: `<klados-single-classic>`, `<klados-double-classic>`, `<klados-single-circle>`, `<klados-robin-crosstable>` and `<klados-robin-standings>` are in the repository, not on npm yet. While the version is 0.x, a change here is a breaking change and is announced as such. From 1.0 on, it needs a new major version; new optional attributes do not.
 
-`<klados-single-circle>` reads the same HTML, and what follows holds for it too, except where § 8 says otherwise. A round robin has its own HTML, settings and wrong cases, all in § 9: of the sections before it, § 1 and § 6 hold for it, and what § 9 takes from the others.
+**One HTML serves every format** (§ 3): a page changes view by changing the tag, as long as the format has it. What follows is about the brackets where it speaks of lines, columns and zoom. `<klados-single-circle>` differs where § 8 says so. A round robin adds its ranking, its settings and its wrong cases, in § 9; § 1, § 3 and § 6 hold for it.
 
 ## 1. Who does what
 
@@ -12,10 +12,13 @@ Status: `<klados-single-classic>`, `<klados-double-classic>`, `<klados-single-ci
 |---|---|
 | Writes every match as HTML, in full, inside the tag | Places the matches and the round titles, joins them with lines, opens at the size you gave them, zooms and scrolls by whole groups; makes a table of a round robin |
 | Knows the format and names the view | Never guesses a format |
-| Decides what a match shows: names, flags, scores, winner, forfeit, « to come » | Never writes it, and reads none of it: its CSS dresses what you mark (§ 3). The tables of a round robin copy it as it is written |
-| Ranks the players of a round robin and gives their figures | Shows them, computes none |
+| Decides what a match shows: names, flags, scores, forfeit, « to come » | Never writes it. The tables of a round robin copy the names and the scores as they are written, never a `data-place` |
+| Marks who won, or a draw | Reads these marks: they give the lines of a bracket and the ranking of a round robin. Never compares two scores |
+| Ranks the players itself when the results do not say it all (§ 9) | Shows that ranking as it is written, in place of its own |
 | Dresses its matches further with its own CSS | Draws a match box, slices in a circle, or a table your CSS does not reach (§ 9) |
 | Follows the tournament and updates the HTML | Draws again when the HTML changes |
+
+**One tag draws one competition**: four pools are four tags, and the knockout after them is a fifth. What stands around them is your page's.
 
 A **group** is a match that leads to no other on screen, with all those on screen that lead to it; small ones share the room of the tallest, one below the other, as many as it holds. The **frame** is the part of the tag where the view shows, and inside which it scrolls.
 
@@ -31,7 +34,7 @@ A **group** is a match that leads to no other on screen, with all those on scree
 | `<klados-robin-crosstable>` | now: round robin, each match where its two players cross (§ 9) |
 | `<klados-robin-standings>` | now: round robin, the players from first to last with their figures (§ 9) |
 
-Give every tag an `aria-label` that names what it shows; Klados sets the role that goes with it. The settings below and the moves are those of the brackets; § 9 gives those of the round robin.
+**A heading directly inside the tag is its title**: it shows above the view, and names the tag for screen readers; when its text alone changes, the name of a bracket or a circle follows at the next change of something else. Without one, or for another name, give the tag an `aria-label`, which wins. Klados sets the role that goes with it. The settings below and the moves are those of the brackets; § 9 gives those of the round robin.
 
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
 - `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
@@ -54,88 +57,111 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 - A match several rounds away is reached in one movement. A method that leads nowhere does nothing, without an error; a button of yours is not told so.
 - The buttons and the arrows of the view call these same methods.
 
-## 3. The attributes
-
-Klados reads these five to build the view. The elements that carry them, and what stands between them, are yours; an ordered list of rounds, each holding an ordered list of matches, reads best without JavaScript.
-
-| Attribute | On | Value |
-|---|---|---|
-| `data-round` | an element holding the matches of one round | the round's rank in its section, a whole number from 1 |
-| `data-section` | the same element | `losers` for the losers' side of a double elimination; absent for the winners' side and in a single elimination |
-| `data-match` | an element inside a round | an identifier, any text without spaces, unique inside the tag |
-| `data-winner-of` | an element inside a match, one per side | the identifier of the match this side's player won |
-| `data-loser-of` | the same | the identifier of the match this side's player lost |
-
-- **A title**: the first heading (`h1` to `h6`) of a round, outside its matches, is placed above the column, even when the round has no match yet; when its matches stand under the bracket (third place), just above the first of them. When two rounds share a column, the title of the second one goes below the view. Keep that one to a few words: on several lines, it spaces out the whole view. A title may be missing.
-- **Anything else in a round** stays readable, below the view, provided it sits in an element of its own: a bare text beside the matches cannot be placed.
-- **A match has two sides.** Each result feeds one side at most: a winner plays one next match, and so does a loser.
-- **A side** carries at most one of the two origins. A side without origin enters the bracket there. A side whose player is not known yet carries its origin all the same: the bracket is drawn in full from the start.
-
-The next ones dress the match box. Its CSS reads them; its script only looks at `data-place`, to tell a place from a player.
-
-| Attribute | On | Says |
-|---|---|---|
-| `data-place="left"`, `"right"` | an element directly inside a side | its place, on that side of the name |
-| `data-place="above"` | the same, written before the name | a line above the name |
-| `data-place="left"`, `"right"` | a direct child of the match | one place shared by both sides: three lines of two characters at most |
-| `data-winner` | a side | the name turns bold, its right place takes the winner's colour |
-
-- **The two sides** are the direct children of the match that carry no `data-place`. Write no other element there.
-- **Left and right** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
-- **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
-- **Every place is optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
-
-**A match that opens a page** is a link that carries `data-match` itself: `<li><a data-match="5" href="/match/5"><p>Goku</p><p>Batman</p></a></li>`. The whole box can be pressed, with the keyboard too; where a press in the furthest level zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
+## 3. The HTML
 
 ```html
-<klados-single-classic aria-label="Pool A">
-  <ol>
-    <li data-round="1">
-      <h3>Semi-finals</h3>
-      <ol>
-        <li data-match="1">
-          <p data-winner><span data-place="left">JP</span> <span data-place="above">Kame House</span> Goku <span data-place="right">2</span></p>
-          <p><span data-place="left">US</span> Batman <span data-place="right">1</span></p>
-        </li>
-        <li data-match="2"><p>Pikachu</p><p>Frieren</p><span data-place="right">TV</span></li>
-      </ol>
-    </li>
-    <li data-round="2">
-      <h3>Final</h3>
-      <ol>
-        <li data-match="3"><p data-winner-of="1">Goku</p><p data-winner-of="2">to come</p></li>
-      </ol>
-    </li>
-    <li data-round="2">
-      <h3>Third place</h3>
-      <ol>
-        <li data-match="4"><p data-loser-of="1">Batman</p><p data-loser-of="2">to come</p></li>
-      </ol>
-    </li>
-  </ol>
+<klados-single-classic>
+  <h2>Pool A</h2>
+  <fieldset data-round="1">
+    <legend><h3>Semi-finals</h3></legend>
+    <section data-match="1">
+      <ul>
+        <li data-player="goku" data-winner><span data-place="left">JP</span> <span data-place="above">Kame House</span> Goku <span data-score>2</span></li>
+        <li data-player="batman"><span data-place="left">US</span> Batman <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="2">
+      <ul>
+        <li data-player="pikachu">Pikachu</li>
+        <li data-player="frieren">Frieren</li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Final</h3></legend>
+    <section data-match="3">
+      <ul>
+        <li data-player="goku">Goku</li>
+        <li data-winner-of="2">Winner of match 2</li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Third place</h3></legend>
+    <section data-match="4">
+      <ul>
+        <li data-player="batman">Batman</li>
+        <li data-loser-of="2">Loser of match 2</li>
+      </ul>
+    </section>
+  </fieldset>
 </klados-single-classic>
 ```
 
+A competition is a `<section>`: a title, its players, its groups. A group is a `<fieldset>` with its `<legend>`: competitions at the same stage. A round is a group of matches, a match the smallest competition, and the tag stands for the one it draws. This is the writing we advise, since it reads well without JavaScript. Klados reads the attributes, never the names of the elements, but for titles, for the list of a match that names nobody, and for `value` (§ 9): other elements give the same view.
+
+| Attribute | On | Says |
+|---|---|---|
+| `data-round` | what holds the matches of one round | the round's rank on its side of the bracket, a whole number from 1 |
+| `data-section` | the same element | `losers` for the losers' side of a double elimination; absent anywhere else |
+| `data-match` | a match | its identifier, any text without spaces, unique inside the tag |
+| `data-draw` | the same element | nobody won |
+| `data-player` | a side of a match | the identifier of its player, the same in all their matches |
+| `data-winner-of` | a side whose player is not known yet | the identifier of the match whose winner comes here |
+| `data-loser-of` | the same | the identifier of the match whose loser comes here |
+| `data-winner` | a side | this player won |
+| `data-score` | an element directly inside a side | their score |
+| `data-place="left"` | the same | a flag, a rank, a country, beside the name |
+| `data-place="above"` | the same, written before the name | a line above the name, such as a team |
+| `data-place="left"`, `"right"` | a direct child of the match | one place shared by both sides: three lines of two characters at most |
+
+- **The sides of a match** are the elements beside the first one that names a player or an origin, itself included. When none does, they are the items of the list (`<ul>`, `<ol>`) the match holds. There are two of them: a match holds nothing else, but for a `data-place`. The attributes go on the whole side, not on the name inside it.
+- **The name** is what a side holds outside `data-score` and `data-place`, and `data-stat` in a ranking (§ 9): a text, an image, a link.
+- **A side that names nobody** shows its text: « bye », « to come ». An empty identifier names nobody either.
+- **The result is what you mark**, never the score. A match is over once it has a winner or a draw, with a score or without. With both marks, it is a draw; with two winners, it has no result.
+- **The title of a round**: its first `<legend>` or heading (`h1` to `h6`), outside its matches. A heading inside the `<legend>` lets screen reader users go from round to round, among those on screen. A round may have no title, and a title no match yet.
+- **Anything else** directly in the tag stays readable, below the view. A round with no match yet shows whole above its column, its title and what you say there, such as the time of the draw; the circle and the tables show it below. Beside the matches of a round, write nothing else: a bracket has no place for it.
+
+**Lines come from the players.** A player's line starts from the match they played before, once its winner is marked: nothing says where a known player comes from. Until a player is known, their side carries `data-winner-of` or `data-loser-of`, and the bracket is drawn in full from the first day. When you put the name in, mark the result of the match they come from in the same change, and nothing moves. An origin you write always wins over the ones Klados finds, on its side as on any other that would take the same result; written on a side with a known player, it serves the cases it cannot find: a bracket cut at its start or before its end.
+
+In a bracket:
+
+- **The title of a round** is placed above the column, even when the round has no match yet; when its matches stand under the bracket (third place), just above the first of them. When two rounds share a column, the title of the second one goes below the view. Keep that one to a few words: on several lines, it spaces out the whole view.
+- **Each result feeds one side at most**: a winner plays one next match, and so does a loser. A side carries one origin at most.
+
+In the match box, that of the two `classic` and of the standings:
+
+- **`data-winner`** turns the name bold, and gives the score the winner's colour. Screen readers do not hear it: when the score does not tell who won, a penalty shoot-out or a forfeit, say it in the name of the winner. A draw without a score shows nothing either: write a score, or a word.
+- **The score and the left place** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
+- **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
+- **Score and places are optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
+
+**A match that opens a page** is a link that carries `data-match` itself: `<a data-match="5" href="/match/5"><ul>…</ul></a>`. The whole box can be pressed, with the keyboard too; in a bracket, where a press in the furthest level zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
+
 ## 4. The rules of a bracket
 
-1. **A round is a column.** Inside a section, the rank decides the column, not the position in the page. A rank nobody uses takes no column, so a bracket may start at its third round. Ranks are never compared from one section to the other.
+1. **A round is a column.** On one side of the bracket, the rank decides the column, not the position in the page. A rank nobody uses takes no column, so a bracket may start at its third round. Ranks are never compared from one side to the other.
 2. **Order.** Follow the lines back from the last matches: the first side of a match always comes from the upper one. Matches whose winner goes nowhere follow the order of the page, from top to bottom.
-3. **A line** joins a match to the one its winner plays next, inside one side of the bracket: none goes from the losers' final to the grand final, where an arrow leads when the two are not on screen together. `data-loser-of` draws none.
-4. **A match that is not played is not written** (a bye), and it leaves no trace: the side where its player does play carries the origin that player had before it. Someone who has not played yet has none. Someone who lost match 3, then had no opponent, carries `data-loser-of="3"`.
+3. **A line** joins a match to the one its winner plays next, inside one side of the bracket: none goes from the losers' final to the grand final, where an arrow leads when the two are not on screen together. A loser's way draws none, whether it comes from their name or from `data-loser-of`.
+4. **A match that is not played is not written** (a bye), and it leaves no trace: the player shows in the next match they play. While they are not known there, that side carries the origin they had before the bye: someone who lost match 3, then has no opponent, is `data-loser-of="3"`. A bye you do write is a match like any other, its winner marked.
 5. **Any shape is accepted, and only what you write is drawn.** A number of players that is no power of two, players entering late, a bracket that starts after its first round (a top 8) or stops before its final: a round of 16, then four quarter-finals whose winners go to the next phase. Klados never completes a bracket, and draws no line towards a match you did not write.
-6. **Third place, fifth place…** A match of the winners' side whose two sides both carry `data-loser-of` stands apart, in the column of its rank and below its title; so does a match whose two sides both come from such matches: third place under the final, fifth place and beyond under the bracket. Give it a round element of its own, with the rank of the round it is played with: the final's, for third place.
-7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands right after that final, on the same row, even when the losers' side goes further right; each side starts at the left edge. A possible second match is one more round, one rank higher, whose two sides come from the first: `data-winner-of` and `data-loser-of`. Write it only when you want it drawn. A bracket may have no winners' side.
+6. **Third place, fifth place…** A match of the winners' side whose two sides both come from a defeat stands apart, in the column of its rank and below its title; so does a match whose two sides both come from such matches: third place under the final, fifth place and beyond under the bracket. Give it a round element of its own, with the rank of the round it is played with: the final's, for third place.
+7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands right after that final, on the same row, even when the losers' side goes further right; each side starts at the left edge. A possible second match is one more round, one rank higher, whose two sides come from the first. Write it only when you want it drawn. Nothing marks the grand final. Klados takes the matches of a player in this order: on the winners' side up to their first defeat, then on the losers' side, then what remains on the winners' side. One who enters by the losers' side, wins its last match, then shows on the winners' side for the grand final, also comes from the losers' side, when their opponent there is known and has played on the winners' side before; in a bracket that starts later than that, write `data-winner-of`. A bracket may have no winners' side.
 
 ## 5. When the HTML is wrong
 
-Klados always shows every match it can. Each fault gives one warning in the console, never repeated when the page changes.
+Klados always shows every match it can. In a bracket, one left out of a round it draws stands after the last row, at the end of the scroll, where no button leads: read the console, and correct the HTML. Each fault gives one warning in the console, never repeated when the page changes.
 
 | Case | Result |
 |---|---|
 | An origin names a match that is not in the tag | no line; no message, this is how a bracket is cut |
-| An origin names a match of the same round or a later one, in the same section | the link is ignored, warning in the console |
+| A match does not have two sides | left out of the view but visible, below it, warning |
+| A winner is not marked | no line from that match for its players; no message |
+| A match is marked won and drawn, or has two winners | a draw, or no result, for the lines and the ranking; what carries `data-winner` keeps its look; no message |
+| Two players share an identifier | their matches are joined as those of one player |
+| An origin names a match of the same round or a later one, on the same side of the bracket | the link is ignored, warning in the console |
 | In a double elimination, a side of the losers' side carries `data-winner-of` a match of the winners' side | the link is ignored, warning |
-| Two sides name the same result of the same match | the first one is linked, the second is read as having no origin, warning |
+| Two sides are written with the same origin | the first one is linked, the second gets no line, warning |
 | The same identifier twice | the first one is linked, the other is placed without any line, warning |
 | `data-section` holds a word the view does not know; in a single elimination, `losers` is one | read as absent, warning |
 | A match outside a round | left out of the view but visible, below it, warning |
@@ -147,9 +173,9 @@ Klados always shows every match it can. Each fault gives one warning in the cons
 - **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. The settings on the tag are followed too. There is no event to listen to, and no method to call for this: those of § 2 only move the view.
 - **Klados never adds, removes or moves an element of yours.** It writes only two attributes: `style` on matches and titles, `hidden` on matches; in a round robin, both on players and matches. If your tool erases either, Klados writes it again.
 - **In a bracket, `hidden` marks the matches that are off screen**: those of the rounds already passed, those further than the next round, and a match of the next round that finds no room beside the groups on screen. Do not set it on a match yourself: Klados removes it. Its value is `until-found`, so the browser's own search still finds these matches, and a link to one (`href="#…"`, the `id` of the match) brings the view to it. A browser that does not know this value hides them plainly. A screen reader reads the rounds on screen and the next one; the others follow as the view scrolls.
-- **The visitor stays on the same matches** when the page changes, even when every element is replaced. Klados recognises a match by its `data-match`, and a player of a round robin by their `data-player`: keep the same identifier for the same one.
+- **The visitor stays on the same matches** when the page changes, even when every element is replaced. Klados recognises a match by its `data-match`, and a player by their `data-player`: keep the same identifier for the same one.
 - **The lines and the tables are out of reach**, in the tag's shadow root: a tool that rewrites the page's content does not touch them.
-- In a bracket, positions depend on the attributes and on the size of the matches. Changing a name moves nothing as long as the height stays the same.
+- In a bracket, positions depend on the attributes and on the size of the matches. Changing a name or a score moves nothing as long as the height stays the same; nor does marking a winner, unless a later match already names one of its two players (§ 3).
 - If your tool compares the old and the new page, give each match a stable `id`.
 
 ## 7. Style
@@ -169,9 +195,9 @@ Sixteen custom properties, set on the tag or above it. All are optional. A round
 | `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
 | `--klados-font` | every view | the font of the view | the fixed-width font of the device; in the circle, that of the page |
 | `--klados-limit-color` | the two `classic` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
-| `--klados-winner-color` | the two `classic`, `<klados-robin-standings>` | in the match box, the background of the winner's right place; its text takes the background colour of the color scheme. In the standings, the mark of the qualified and the line after them | `light-dark(#1f2328, #e6e8eb)` |
+| `--klados-winner-color` | the two `classic`, `<klados-robin-standings>` | in the match box, the background of the winner's score; its text takes the background colour of the color scheme. In the standings, the mark of the qualified and the line after them | `light-dark(#1f2328, #e6e8eb)` |
 | `--klados-box-line` | the two `classic`, the round robin | in the match box, its border and the line between the two sides; in a table, its lines | `light-dark(#c4cad1, #4b535c)` |
-| `--klados-box-fill` | every view | the background of the left and right places of a match box; in the circle, that of a slice; in a table, that of the headings and the qualified | `light-dark(#eef0f2, #2a2f36)` |
+| `--klados-box-fill` | every view | the background of the score and the left place of a match box; in the circle, that of a slice; in a table, that of the headings and the qualified | `light-dark(#eef0f2, #2a2f36)` |
 | `--klados-slice-winner` | `<klados-single-circle>` | the slice of a winner | `light-dark(#c9dffc, #1f3f66)` |
 | `--klados-flip` | `<klados-single-circle>` | how far a name or an image that would stand upside down is turned | `180deg` |
 
@@ -183,7 +209,7 @@ The rest of this section is about the brackets.
 
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
 - **Every match has the same height**: twice `--klados-player-height`, plus its lines. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
-- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides and places, the height of the sides (`--klados-player-height` sets it), the width of the places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
+- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides, scores and places, the height of the sides (`--klados-player-height` sets it), the width of scores and places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
@@ -196,6 +222,7 @@ The rest of this section is about the brackets.
 - **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
 - Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
+- **The look of a round's title** is the same for a `<legend>`, a heading, or a heading in a `<legend>`: bold, a little larger than the text around. Your CSS changes it.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
 - Whoever asks their device for less motion sees each change at once.
 - The view goes from left to right whatever the direction of the page; names keep the direction of the page.
@@ -220,7 +247,7 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 | `disabled` | a button that leads nowhere for now |
 
 - Put `:hover`, `:active` or `:focus-visible` after a part. An attribute selector there matches nothing, hence `disabled`.
-- **Above or below**: `order: 1` on `zoom`, `up` or `down` puts it under the view, `order: -1` above. In the circle, only `zoom` stands there.
+- **Above or below**: `order: 1` on `zoom`, `up` or `down` puts it under the view, `order: -1` above, under the title of the tag. In the circle, only `zoom` stands there.
 - **Hide a button that leads nowhere with `visibility`**, not `display`: the frame would change height during a scroll, and the zoom with it. The settings of § 2 hide a whole block, and win over your `display`.
 - **The points drawn in `up`, `down` and the arrows** take their colour from `fill`, and keep their size.
 - **An arrow stands in the 24 pixels beside the view**: wider, it is cut. Taller than a player, it covers the arrow of the other one. Its place belongs to Klados: `position`, `inset`, `margin`, `translate`, `justify-self`, `align-self`, its cell in the grid.
@@ -230,16 +257,18 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 `<klados-single-circle>` has no match box. **Its unit is the player**: each one has a slice of a ring, two neighbours that touch are a match, and the winner moves one ring inwards, down to the final in the middle. It suits players shown by an image, the flag of a country or the crest of a team, better than names; names work too.
 
 ```html
-<li data-match="1">
-  <p data-winner><img src="fr.svg" alt="France"><span data-place="right">3</span></p>
-  <p><img src="jp.svg" alt="Japan"><span data-place="right">1</span></p>
-</li>
+<section data-match="1">
+  <ul>
+    <li data-player="fr" data-winner><img src="fr.svg" alt="France"><span data-score>3</span></li>
+    <li data-player="jp"><img src="jp.svg" alt="Japan"><span data-score>1</span></li>
+  </ul>
+</section>
 ```
 
-- **One item per player**: an image, directly inside the side, or else a text; next to an image, a text does not show, but a screen reader still reads it. Without a text, give the image an `alt`. It is as large as its slice allows, and a long name gets smaller rather than cut. **One score**: `data-place="right"`, two characters or so, against the border the two opponents share, or at the foot of a slice higher than it is wide. The other places do not show. They stay in your HTML.
+- **One item per player**: an image, directly inside the side, or else a text; next to an image, a text does not show, but a screen reader still reads it. Without a text, give the image an `alt`. It is as large as its slice allows, and a long name gets smaller rather than cut. **One score**: `data-score`, two characters or so, against the border the two opponents share, or at the foot of a slice higher than it is wide. The places do not show. They stay in your HTML.
 - **Everything follows the ring**, tilted, but never upside down: what would be is turned back by half a turn. `--klados-flip: 0deg` leaves it as the circle puts it, the scores and the final excepted.
 - **Scores show all together or not at all**: as soon as those of every match on screen can be read. `score-rounds="3"` on the tag also hides them when more than three rounds show, `score-rounds="0"` always.
-- **`data-winner` colours the slice**, and tells where the line to the next match begins: this view does read it, § 1 notwithstanding.
+- **`data-winner` colours the slice**, and tells where the line to the next match begins.
 - **It opens on the whole bracket.** `in` takes the outer round away, `out` brings it back. When there is room, the rings come apart, and a curved line leads each winner to its slice in the next match; before a result, it leaves from between the two players.
 - **Pressing a match puts it in the middle**, with those that lead to it, on as many rounds as were on screen at most. `out` then brings back its outer rounds, then puts the next match in the middle, and so on to the whole bracket. Pressing the match in the middle also leads to the next one, or opens its page when the match is a link. `back` and `forward` put the match they lead to in the middle; `zoom('max')` leaves the match in the middle alone, `zoom('min')` shows the whole bracket.
 - Between the two buttons stands the title of the round of the match in the middle; the others are there for screen readers only. With `hide-zoom-buttons` or `hide-controls`, the buttons take that title and their row with them; `hide-move-buttons` and `hide-arrows` change nothing here.
@@ -261,109 +290,107 @@ Everyone plays everyone. No match leads to another, so nothing of § 4 applies, 
 | Tag | Shows |
 |---|---|
 | `<klados-robin-crosstable>` | the players down the side and across the top, and each match where its two players cross |
-| `<klados-robin-standings>` | the players from first to last, with their place and their figures, and the matches below, round by round |
+| `<klados-robin-standings>` | the players from first to last, with their rank and their figures, and the matches below, round by round |
 
 ```html
-<klados-robin-standings aria-label="Pool A">
-  <section>
-    <h3>Players</h3>
-    <ol>
-      <li data-player="goku" data-qualified>
-        <b data-name data-short="GOK">Goku</b>: <span data-figure="played">2</span> played, <span data-figure="won">1</span> won, <span data-figure="points">4</span> points
-      </li>
-      <li data-player="batman">
-        <a data-name href="/players/batman">Batman</a>: <span data-figure="played">1</span> played, <span data-figure="won">0</span> won, <span data-figure="points">0</span> points
-      </li>
-      <li data-player="pikachu">
-        <b data-name>Pikachu</b>: <span data-figure="played">1</span> played, <span data-figure="won">0</span> won, <span data-figure="points">1</span> points
-      </li>
-    </ol>
-  </section>
-  <section>
-    <h3>Matches</h3>
-    <ol>
-      <li data-round="1">
-        <h4>Round 1</h4>
-        <ol>
-          <li><a data-match="1" href="/match/1">
-            <p data-player="goku" data-winner>Goku <span data-place="right">2</span></p>
-            <p data-player="batman">Batman <span data-place="right">1</span></p>
-          </a></li>
-        </ol>
-      </li>
-      <li data-round="2">
-        <h4>Round 2</h4>
-        <ol>
-          <li data-match="2" data-draw>
-            <p data-player="goku">Goku <span data-place="right">1</span></p>
-            <p data-player="pikachu">Pikachu <span data-place="right">1</span></p>
-          </li>
-        </ol>
-      </li>
-    </ol>
-  </section>
+<klados-robin-standings points="3 1 0">
+  <h2>Pool A</h2>
+  <fieldset data-round="1">
+    <legend><h3>Round 1</h3></legend>
+    <section data-match="1">
+      <ul>
+        <li data-player="goku" data-winner>Goku <span data-score>2</span></li>
+        <li data-player="batman">Batman <span data-score>1</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Round 2</h3></legend>
+    <section data-match="2" data-draw>
+      <ul>
+        <li data-player="goku">Goku <span data-score>1</span></li>
+        <li data-player="pikachu">Pikachu <span data-score>1</span></li>
+      </ul>
+    </section>
+  </fieldset>
 </klados-robin-standings>
 ```
 
-### The players
+The matches are enough. They are written as in § 3, in rounds, titled as you like, or without rounds.
 
-List them from first to last: that order is the one of the rows, and of the columns of the cross table. Klados ranks no one, and corrects neither a place nor a figure.
+### The ranking
+
+Klados draws it from the results you mark:
+
+- **`points="3 1 0"`** on the tag gives the points of a win, a draw and a loss: three numbers, decimals allowed. Their sum ranks the players, and nothing else does. Without it, the most wins rank first, then the fewest losses.
+- **Equal players share a rank**, and the next one counts them: 1, 1, 3. They follow the order of the players (below).
+- **The figures**: played, won, drawn, lost, and the points when you give them. A match counts once it is over. One against a side that names nobody, a bye, counts like any other.
+- What the results do not say (a tie your rules break, a penalty, a difference of goals), Klados does not guess: write your own ranking.
+
+**Your own ranking** is a list of the players, first to last, marked `data-standings`. It replaces the other one whole, figures included. The matches may then be left out of the standings.
+
+```html
+<ol data-standings>
+  <li data-player="goku" value="1" data-qualified>Goku <span data-stat="Points">4</span> <span data-stat="Buchholz">12</span></li>
+  <li data-player="batman" value="1">Batman <span data-stat="Points">4</span> <span data-stat="Buchholz">12</span></li>
+  <li data-player="pikachu" value="3">Pikachu <span data-stat="Points">1</span> <span data-stat="Buchholz">9</span></li>
+</ol>
+```
 
 | Attribute | On | Says |
 |---|---|---|
-| `data-player` | an element outside the matches | an identifier, unique among the players |
-| `data-name` | an element inside it | the name, with its image if it has one. Without it, the name is the whole element, figures left out |
-| `data-short` | the same element as `data-name` | a shorter name, which heads the column in the cross table |
-| `data-figure` | an element inside `data-player` | one of `place`, `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference`, `points`, shown as you write it, as plain text: `1 (4)` rather than a superscript. Any other word is ignored |
-| `data-qualified` | the same element as `data-player` | the player goes through. A value names the group they belong to: `data-qualified="europa"` |
+| `data-standings` | the list | its order is the ranking |
+| `value` | a player of that list | their rank, a whole number, as HTML has it on an `<li>` of an `<ol>`. Without it, one more than the player before, as the browser counts: after two players of rank 1, write `value="3"` |
+| `data-stat` | an element inside a player of that list | a figure, shown as you write it, as plain text. The value is its heading, as it shows, in your language; without JavaScript, the stylesheet writes it before the figure. A word written beside it would join the name |
+| `data-qualified` | a player of that list | they go through. A value names the group they belong to: `data-qualified="europa"` |
+| `data-short` | a player | a shorter name, which heads the column in the cross table |
 
-A name that is a link, that holds one or that stands in one is a link everywhere it shows.
+- **The first figure is the record** of the player: it always shows. When the room is short, the last ones leave first. The columns follow the order in which you first write their headings. Past some fifteen characters, a heading or a figure goes on several lines.
+- **A player whom only your matches name** comes after those of your ranking, without a rank nor figures.
 
-### The matches
+A list of players without `data-standings` says who takes part, and ranks nobody: those who have not played yet then show too, and so does a player it forgets whom a match names. Any element outside the matches with a `data-player` belongs to it.
 
-Written as in a bracket (§ 3), inside an element with `data-round` for each round or matchday, titled as you like, or without rounds; and with these:
+```html
+<ul>
+  <li data-player="goku" data-short="GOK">Goku</li>
+  <li data-player="frieren" data-short="FRI">Frieren</li>
+</ul>
+```
 
-| Attribute | On | Says |
-|---|---|---|
-| `data-player` | each of the two sides | the identifier of its player |
-| `data-winner` | a side | this player won |
-| `data-draw` | the match | nobody won |
-| `data-place="right"` | an element inside a side | the score of this player, as plain text |
-
-- A match is over once it has a winner or a draw, with a score or without. Until then, its score shows without the look of a result; without a score either, it is still to play. Marked with both, it is a draw.
-- A match that opens a page is a link that carries `data-match` itself, as in § 3: its cells are links.
-- The standings do without the matches: leave them out if you like. The cross table does without the rounds, and shows nothing of their titles.
+**A player written in several places** is described, name, image, link and `data-short`, by your ranking, else by your list of players, else by the first match that names them. The order of the players, that of the cross table, follows the same sources: it never follows the results. A name that is a link, that holds one or that stands in one is a link everywhere it shows.
 
 ### The settings
 
 | On the tag | For | Says |
 |---|---|---|
+| `points` | the standings | see above |
 | `meetings` | the cross table | how many times two players meet: a whole number, `1` by default and for anything else |
 | `home-away` | the cross table | present, each match shows only in the row of the player written first, the one at home |
-| `short-<word>` | both | a heading as it shows. The words: `player`, `place`, `played`, `won`, `drawn`, `lost`, `for`, `against`, `difference`, `points` |
+| `short-<word>` | both | a heading as it shows. The words: `player`, `rank`, `played`, `won`, `drawn`, `lost`, `points` |
 | `label-<word>` | both | the same in full, for screen readers, and under the pointer on a heading; also `label-open`, a match to play, for screen readers only |
 
-They are in English unless you say otherwise, and are read as text, never as HTML.
+They are in English unless you say otherwise, and are read as text, never as HTML. The headings of your own ranking come from `data-stat`.
 
 ### The cross table
 
+- **A match that is a link** gives it to its cells. Until a match is over, its score shows without the look of a result; without a score either, it is still to play.
 - **A cell** holds the full score, the player of its row first, in the direction of the page: « 2–1 » for Goku, « 1–2 » for Batman. A result without a score shows as `short-won`, `short-drawn` or `short-lost`: W, D or L. A player's own cell is struck.
 - **Each match shows in the cells of both players.** Those who meet several times have all their matches there, in the order of the page.
 - **A match still to come shows as an open place**, whether you wrote it or not: as many as `meetings` says, less those written.
 - **With `home-away`**, a row hosts at most half of the meetings, rounded up. An open place shows while the two players have meetings left and the row has hosted fewer than that; a cell that awaits none is blank. When they meet an odd number of times, both cells may await the same match, until you write who is at home. Nothing says that the rows are those at home: say it beside the table.
-- It shows neither places, nor figures, nor who qualifies. It is as wide as the tag and 85 % of the window high at most; past that it scrolls inside itself, both ways, the names staying in sight down the side and across the top.
+- It shows neither ranks, nor figures, nor who qualifies, and does without the rounds and their titles. It is as wide as the tag and 85 % of the window high at most; past that it scrolls inside itself, both ways, the names staying in sight down the side and across the top.
 
 ### The standings
 
-- **The columns**: the place, the name, then the figures in the order you write them. A figure that no player has takes no column.
-- **When the room is short**, figures leave one at a time: `against`, `for`, `lost`, `drawn`, `won`, `played`, `difference`. The place and the points stay; so do the wins, in a game without points.
+- **The columns**: the rank, the name, then the figures.
+- **When the room is short**, the figures drawn from the results leave one at a time: `lost`, `drawn`, `won`, `played`. The rank and the points stay; so do the wins, in a game without points.
 - **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave.
-
-- **The matches** stand below, in the match box of the brackets (§ 3), one round under the other, those of a round side by side as long as there is room. Without `data-round`, they all share one grid. They are your elements: your CSS reaches them, and their order is yours. A score holds three characters there, rather than two.
 
 ```css
 klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) }
 ```
+
+- **The matches** stand below, in the match box of the brackets (§ 3), one round under the other, those of a round side by side as long as there is room. Without `data-round`, they all share one grid. They are your elements: your CSS reaches them, and their order is yours. A score holds three characters there, rather than two. They keep the title of the round above them.
 
 ### What a table changes to the rules above
 
@@ -386,9 +413,11 @@ Each fault gives one warning in the console, never repeated.
 
 | Case | Result |
 |---|---|
-| A match names a player who is not in the list | no cell, the match stays readable below the table |
-| A match does not have two sides that name a player, or has the same player twice | the same |
-| Two players with the same identifier | the first is kept, the other stays readable below the table |
+| A match has a side that names nobody | it counts once it is over; no cell in the cross table, where it stays readable below; no message |
+| A match does not have two sides, or has the same player twice | it counts for nothing, has no cell, and stays readable below the table |
+| A player is twice in one list | the first is kept, the other stays readable below the table |
+| Two lists carry `data-standings` | the first one ranks, the second is a list of players |
+| `points` does not hold three numbers | as without it |
 | Two matches with the same identifier | both show |
 | More meetings than `meetings` says | all of them show |
 | No player at all | nothing drawn, no error |
@@ -481,9 +510,10 @@ It may hold less when it is cut, or when its players come from an earlier stage.
 - the strength of those they beat: the sum of the points of these opponents, for instance;
 - one more match between them, or a draw of lots.
 
-Which ones, and in which order, changes from one competition to the next: its rules say it, and your site applies them. Klados shows the players in your order. Two who stay equal may carry the same `place`.
+Which ones, and in which order, changes from one competition to the next: its rules say it, and your site applies them. Write the result as your own ranking (§ 9). Two who stay equal carry the same `value`.
 
 ## 12. Not covered
 
-- **Swiss**: no attribute is defined yet.
-- Entering results, computing points, places or who advances, seeding, making a schedule: Klados shows a tournament, it does not run one.
+- **Swiss**: no view yet. Its matches will be written as in § 3.
+- A match of more than two players, the games of a match, a whole event of several stages: the HTML of § 3 will write them alike, Klados draws none of them yet: leave the games out of the tag.
+- Entering results, parting equal players, deciding who advances, seeding, making a schedule: Klados shows a tournament, it does not run one.
