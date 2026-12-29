@@ -23,6 +23,9 @@ klados-swiss-standings {
     --klados-player-width: 16.4rem;
     --klados-round-width: 4.296rem;
     --klados-row-height: 4rem;
+    --klados-player-height: 48px;
+    --klados-match-width: minmax(min(100%, 17rem), 1fr);
+    --klados-match-gap: 1.25rem;
 }
 klados-swiss-standings h2 {
     margin: 0 0 1.25rem;
@@ -102,4 +105,66 @@ klados-swiss-standings::part(played)::before {
 klados-swiss-standings::part(black)::before {
     content: "" / "Black";
     background: #000;
+}
+
+/* The rounds: their tabs. */
+klados-swiss-standings::part(rounds) {
+    gap: 1rem;
+    border-color: #333;
+    font-weight: 300;
+    font-size: 2rem;
+    scrollbar-width: none;
+}
+klados-swiss-standings::part(round) {
+    border-block-end: 1px solid transparent;
+    padding: 0 0 1.25rem;
+    text-align: start;
+    white-space: nowrap;
+}
+klados-swiss-standings::part(round):hover {
+    background: none;
+}
+klados-swiss-standings::part(current) {
+    border-color: #fff;
+    font-weight: 300;
+    color: #bf0;
+}
+klados-swiss-standings::part(date) {
+    display: block;
+    font-size: 0.875rem;
+    opacity: 0.6;
+}
+
+/* Their matches are your HTML: the board between the two players, White below. */
+[data-round] legend {
+    display: none;
+}
+[data-match] {
+    display: flex;
+    flex-direction: column;
+    border: 0;
+    border-radius: 4px;
+    background: #1f1f1f;
+}
+[data-match] li {
+    border: 0;
+    line-height: 16px;
+}
+[data-match] li[data-played="black"] {
+    order: -1;
+}
+[data-match] li[data-winner] {
+    font-weight: 300;
+}
+[data-match] small {
+    display: block;
+    font-size: inherit;
+    color: #808080;
+}
+.board {
+    aspect-ratio: 1;
+    background: repeating-conic-gradient(#6c9a51 0 25%, #e9e5d5 0 50%) 0 0 / 25% 25%;
+}
+[data-match] li[data-played="white"] {
+    order: 1;
 }
