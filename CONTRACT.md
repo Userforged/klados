@@ -491,7 +491,7 @@ The matches stand under the table as they do under the standings of a round robi
 | `show` | `table` or `rounds`: this one alone. Both, by default and for anything else. The table alone has no buttons, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
 | `open-at` | the identifier of a match: the view opens on its round, alone. It holds until the visitor chooses |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
-| `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. An opponent without a rank keeps their name, as with anything else |
+| `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. One who is not in the table, because you show the first players only, gives theirs on their side of the match: `<li data-rank="149">Mario</li>`, without `data-player`, or they would have a row too. An opponent without a rank keeps their name, as with anything else |
 | `large-record` | present, the record stands right after the rank, in large; when Klados counts points, they take its place there, and the record leaves |
 | `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | as in § 2 |
 | `label-in`, `label-out`, `label-left`, `label-right` | what a screen reader calls the buttons: « One round at a time », « Every round », « Previous round », « Next round » by default |

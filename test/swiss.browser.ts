@@ -88,7 +88,11 @@ test('B3: a change of the page keeps the round and the focus, and a link to a hi
 
 test('B4: a result carries what its player played, beside the rank of the opponent, and the points stand in large before the name', async ({ page }) => {
     const played = (id: string, what: string, score: string, attributes = '') => side(id, score, `data-played="${what}" ${attributes}`);
-    const matches = [match(1, played('Goku', 'ryu', '2', 'data-winner'), played('Batman', 'chun li', '1')), match(2, played('Mario', 'ken', ''), side('Frieren'))];
+    const matches = [
+        match(1, played('Goku', 'ryu', '2', 'data-winner'), played('Batman', 'chun li', '1')),
+        match(2, played('Mario', 'ken', ''), side('Frieren')),
+        match(3, played('Zelda', 'ken', '2', 'data-winner'), '<li data-rank="149">Link</li>'),
+    ];
     await open(page, `<style>${SWISS}::part(ryu)::before { content: "R" }</style>${swiss(round(1, ...matches), 'points="3 1 0" large-record opponent="rank"')}`, SWISS);
 
     const rows = await page.locator(`${SWISS} tbody tr`).evaluateAll((all) =>
@@ -106,7 +110,13 @@ test('B4: a result carries what its player played, beside the rank of the oppone
         }),
     );
 
-    expect(rows).toEqual(['3, Goku, 2, played ryu, "R", 2–1', '0, Batman, 1, played chun li, none, 1–2', '0, Mario, 2, played ken, none, ', '0, Frieren, 2, , , ']);
+    expect(rows).toEqual([
+        '3, Goku, 3, played ryu, "R", 2–1',
+        '3, Zelda, 149, played ken, none, W',
+        '0, Batman, 1, played chun li, none, 1–2',
+        '0, Mario, 3, played ken, none, ',
+        '0, Frieren, 3, , , ',
+    ]);
 });
 
 test('B5: a width set by the site never takes the room of the names', async ({ page }) => {

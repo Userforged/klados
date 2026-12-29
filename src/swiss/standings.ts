@@ -10,6 +10,8 @@ import { fit, type Widths, widthOf } from './standings/widths.ts';
 
 export type Result = 'won' | 'drawn' | 'lost';
 type Fate = 'qualified' | 'eliminated';
+/** Of each player of the table, as text. */
+type Ranks = ReadonlyMap<string, string>;
 
 /** A match seen from one of its sides. */
 export interface Played {
@@ -86,6 +88,9 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 /** What a side says, its score and its places left aside. */
 const textOf = (side: HTMLElement): string => bare(side).textContent.trim();
 
+/** The rank of an opponent, when the cells show it: that of the table, else the one written on their side. */
+const rankOf = ({ player, element }: WrittenSide, ranks: Ranks | undefined): string | undefined => ranks && (ranks.get(player ?? '') || element.dataset.rank);
+
 /** Said to screen readers only. */
 const said = (words: string): HTMLElement => element('span', 'sr', ` ${words}`);
 
@@ -161,7 +166,7 @@ export class KladosSwissStandings extends KladosTable {
             for (const listed of player.elements) places.set(listed, name);
             const rounds = (played.get(player) ?? []).map((own) => {
                 const boxes = own.map((one) => {
-                    const box = this.#box(one, player, faces.get(one.other.player ?? ''), ranks?.get(one.other.player ?? ''));
+                    const box = this.#box(one, player, faces.get(one.other.player ?? ''), rankOf(one.other, ranks));
                     // A link to a match leads to the row of the player written first.
                     if (isAlone && one.match.sides.find((side) => side.player)?.player === player.id) places.set(one.match.element, box);
                     return box;
@@ -286,7 +291,7 @@ export class KladosSwissStandings extends KladosTable {
         played: ReturnType<typeof cells>,
         record: Column | undefined,
         figures: readonly Column[],
-        ranks: ReadonlyMap<string, string> | undefined,
+        ranks: Ranks | undefined,
     ): Widths {
         const image = players.some(({ source }) => source.querySelector('img, svg')) ? 1.25 : 0;
         const smallImage = image && 1; // the cells are written smaller
@@ -302,14 +307,15 @@ export class KladosSwissStandings extends KladosTable {
             .map(({ mine, other, result }) => (mine.score || other.score ? `${mine.score}–${other.score}` : result ? this.word(result, 'short') : ''));
         const unranked = [...played.values()]
             .flat(2)
-            .flatMap(({ other }) => (ranks?.get(other.player ?? '') ? [] : (shortNames.get(other.player ?? '') ?? textOf(other.element)).split(/\s+/)));
+            .flatMap(({ other }) => (rankOf(other, ranks) ? [] : (shortNames.get(other.player ?? '') ?? textOf(other.element)).split(/\s+/)));
         const result = widthOf(
             rounds.map((round) => this.#shortTitle(round)),
             1.875,
             0.375,
         );
-        // The rank of the opponent and the result each take half of the cell.
-        const half = widthOf([...(ranks?.values() ?? []), ...inRanked], 1, 0.75);
+        // The rank of the opponent and the result each take half of the cell, the result with room for a sign of the site's.
+        const inRivals = [...played.values()].flat(2).map(({ other }) => rankOf(other, ranks) ?? '');
+        const half = Math.max(widthOf(inRivals, 1, 0.25), widthOf(inRanked, 1, 0.75));
         const cell = Math.max(result, ranks ? Math.max(2 * half, widthOf(unranked, 1, 0.5 + smallImage, 5)) : widthOf(inCells, 2.25, 0.5 + smallImage, 5, 0.47));
         const records = lines.map(({ record }) => record);
         const points = lines.flatMap(({ points }) => points ?? []);
