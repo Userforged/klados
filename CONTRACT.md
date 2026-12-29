@@ -460,7 +460,7 @@ The matches are enough, written as in § 3 and inside rounds. The lists of playe
 - **A player without an opponent** is a match like any other, whose other side names nobody: the cell shows the text of that side, « bye » or « to come ». Mark what a rest is worth: `data-winner` on the player for a win, on the other side for a loss, `data-draw` on the match for a half. The cell then shows `short-won`, `short-drawn` or `short-lost` over that text. Unmarked, it counts for nothing.
 - **An empty cell** is a round in which no match names the player: gone, not there yet, or already through.
 - **A round without a match yet** has its column, empty. Columns follow the ranks of the rounds. **Rounds of one rank are one round**, as when you write one group per record: they share a column, headed by the first title, and show together. A player who has several matches there sees them all.
-- **The heading of a round** is the text of its title, or `short-round` and its rank, « R2 », when the room is short or without a title.
+- **The heading of a round** is the text of its title, or `short-round` and its rank, « R2 », when the room is short or without a title. A `data-short` on the title takes the place of both, at every width: `<legend data-short="R2"><small>Dec 26</small> Round 2</legend>`. Screen readers hear the title.
 
 ### The record and the ranking
 
@@ -478,9 +478,9 @@ A line closes each group of the qualified, and a word beside the record says it 
 
 ### The rounds below
 
-The matches stand under the table as they do under the standings of a round robin (§ 9). Four buttons, right above them, show every round or one at a time. The table never changes.
+The matches stand under the table, or above it, as they do under the standings of a round robin (§ 9). A row of tabs, right above them, shows every round, « All », or one alone. The table never changes.
 
-- On every round, « + » shows the first round alone, and nothing else leads anywhere. There, « − » goes back to every round, left and right go from round to round.
+- **A tab says the title of its round as you wrote it**, a date or an image included, but for its links; « Round 2 » without a title. The one that shows stands out, and screen readers hear it. When the room is short, the row scrolls sideways and keeps that tab in sight.
 - The rounds off screen carry `hidden="until-found"`: the browser's own search and a link to one of their matches bring them back. What the tag holds outside the rounds always shows.
 - The visitor's choice stays when the page changes, as long as a round of that rank does.
 
@@ -488,16 +488,22 @@ The matches stand under the table as they do under the standings of a round robi
 
 | On the tag | Says |
 |---|---|
-| `show` | `table` or `rounds`: this one alone. Both, by default and for anything else. The table alone has no buttons, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
+| `show` | what shows, in that order: `table rounds` by default and for anything else, `rounds table`, or `table` or `rounds` alone. The keyboard and screen readers follow the same order. What the tag holds outside the rounds goes with them. The table alone has no tabs, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
 | `open-at` | the identifier of a match: the view opens on its round, alone. It holds until the visitor chooses |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
 | `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. One who is not in the table, because you show the first players only, gives theirs on their side of the match: `<li data-rank="149">Mario</li>`, without `data-player`, or they would have a row too. An opponent without a rank keeps their name, as with anything else |
 | `large-record` | present, the record stands right after the rank, in large; when Klados counts points, they take its place there, and the record leaves |
-| `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | as in § 2 |
-| `label-in`, `label-out`, `label-left`, `label-right` | what a screen reader calls the buttons: « One round at a time », « Every round », « Previous round », « Next round » by default |
+| `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | hides « All », the tabs of the rounds, the whole row |
+| `label-out` | the word on the tab of every round, « All » by default |
 | `short-<word>`, `label-<word>` | as in § 9. The words: `rank`, `player`, `record`, `points`, `round`, `won`, `drawn`, `lost`; for screen readers alone, `label-open`, a match to play, `label-qualified` and `label-eliminated` |
 
-Two methods, those of § 2: `zoom('in')`, `zoom('out')`, where `'max'` and `'min'` do the same, and `move('left')`, `move('right')`. They do what the buttons do, hidden or not.
+Three methods, whether the tabs are hidden or not. A way that leads nowhere does nothing.
+
+| Method | Does |
+|---|---|
+| `showRound(13)` | shows the round of that rank, its `data-round`, alone |
+| `move('left')`, `move('right')` | the round before, the round after, once one shows alone |
+| `zoom('out')`, `zoom('in')` | every round; the first one alone. `'min'` and `'max'` do the same |
 
 ### When the room is short
 
@@ -520,7 +526,8 @@ Klados says what is true, your CSS how it shows. `::part()` reaches:
 | `row` | the row of a player; also `qualified`, with the name of the group, or `eliminated` |
 | `record` | the record in a row; also `record-qualified` or `record-eliminated` |
 | `played`, and the words of `data-played` | the result in a cell, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
-| `button`, `in`, `out`, `left`, `right`, `zoom`, `disabled` | the buttons, as in § 7 |
+| `rounds` | the row of the tabs |
+| `button` | every tab; also `out`, that of every round, or `round`; also `current`, the one that shows |
 
 **What a player played** is a word of your game, on their side of the match: `data-played="white"`, `data-played="ryu"`, `data-played="home"`. Klados shows nothing of it and gives it to the cell, where your CSS draws it by its name, in one rule per word:
 
@@ -535,7 +542,7 @@ klados-swiss-standings::part(record-qualified)::after { content: " ✓" / ""; co
 
 The text after the slash is what screen readers say, nothing when empty. In a short room, a cell that keeps its result alone keeps its parts, but for a match to play, which shows its ring.
 
-A `part` that you write inside a name, on a photo or on a second line, follows it into the table: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
+A `part` that you write inside a name, on a photo or on a second line, follows it into the table, and one inside the title of a round into its tab: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
 
 The custom properties are those of the standings of a round robin (§ 9), but the qualified have no background: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name. To them add the three colours of the cells, `--klados-cell-win`, `--klados-cell-draw` and `--klados-cell-loss`, and the sizes:
 

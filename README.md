@@ -70,7 +70,7 @@ klados-single-classic {
 
 Any other look of a match in a bracket, its background, its border or its fonts, is ordinary CSS on your own elements.
 
-The arrows of a bracket, and the buttons of a bracket or a Swiss system, are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
+The arrows of a bracket, its buttons, and the tabs of a Swiss system, are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
 
 ```css
 klados-single-classic::part(button) {

@@ -34,7 +34,7 @@ test('B2: every match and player shows or is in a round the buttons reach, and n
     const list = `<ol data-standings><li data-player="Goku"><b>Goku</b></li><li data-player="Goku"><b>Vegeta</b></li></ol><ol data-standings><li data-player="Zelda"><b>Zelda</b></li></ol>`;
     const faults =
         match(6, side('Goku'), side('Batman')) + round('final', match(7, side('Goku'), side('Mario'))) + round(2, match(8, side('Batman')), match(8, side('Link'), side('Link')));
-    for (const settings of ['', 'show="table"', 'show="rounds"', 'open-at="nowhere" points="3"']) {
+    for (const settings of ['', 'show="table"', 'show="rounds"', 'show="rounds table"', 'open-at="nowhere" points="3"']) {
         await open(page, swiss(list + ROUNDS + faults, settings), SWISS);
         const look = () =>
             page.locator(SWISS).evaluate((host) => {
@@ -73,12 +73,11 @@ test('B2: every match and player shows or is in a round the buttons reach, and n
 
 test('B3: a change of the page keeps the round and the focus, and a link to a hidden match shows it', async ({ page }) => {
     await open(page, `<a href="#m1">The opener</a>${swiss()}`, SWISS);
-    await ask(page, 'in', SWISS);
-    const right = page.locator(`${SWISS} [data-move="right"]`);
-    await right.press('Enter');
+    const second = page.locator(`${SWISS} [part~="round"]`).nth(1);
+    await second.press('Enter');
     await page.locator('fieldset #m4 li:first-child [data-score]').evaluate((score) => score.replaceChildren('3'));
     await rest(page, SWISS);
-    await expect(right).toBeFocused();
+    await expect(second).toBeFocused();
     await expect(page.locator('fieldset #m4')).toBeVisible();
     await expect(page.locator('fieldset #m1')).toBeHidden();
     await page.locator('a[href="#m1"]').click();
@@ -129,4 +128,37 @@ test('B5: a width set by the site never takes the room of the names', async ({ p
             expect(name, `${column} at ${width}`).toBeGreaterThanOrEqual(48);
         }
     }
+});
+
+test('B6: a tab for every round and for each says which one shows, in the words of the page, and the rounds go before the table on request', async ({ page }) => {
+    const titled = '<fieldset data-round="4" id="last"><legend data-short="Last"><h4><small>Sunday</small> <a href="/4">The end</a></h4></legend></fieldset>';
+    await open(page, swiss(ROUNDS + titled, 'open-at="4" label-out="Every one"'), SWISS);
+    const look = () =>
+        page.locator(SWISS).evaluate((host) => {
+            const root = host.shadowRoot as ShadowRoot;
+            const tabs = [...root.querySelectorAll('[part~="rounds"] > button')];
+            return {
+                tabs: tabs.map((tab) => tab.textContent),
+                inside: tabs.at(-1)?.querySelectorAll('a, h4').length,
+                on: tabs.filter((tab) => tab.ariaCurrent && tab.part.contains('current')).map((tab) => tab.textContent),
+                shown: [...host.querySelectorAll<HTMLElement>('[data-round]:not([hidden])')].map(({ dataset }) => dataset.round).join(''),
+                heading: root.querySelector('thead th:last-child [aria-hidden]')?.textContent,
+                order: [...root.children].filter((part) => part.matches('.frame, [part~="rounds"]')).map((part) => part.localName + part.className),
+            };
+        });
+    const tabs = ['Every one', 'Round 1', 'Round 2', 'Round 3', 'Sunday The end'];
+    expect(await look()).toEqual({ tabs, inside: 0, on: ['Round 2'], shown: '2', heading: 'Last', order: ['divframe', 'divrounds'] });
+
+    for (const [rank, on, shown] of [
+        [4, 'Sunday The end', '4'],
+        [9, 'Sunday The end', '4'],
+    ] as const) {
+        await page.locator(SWISS).evaluate((host, rank) => (host as HTMLElement & { showRound(rank: number): void }).showRound(rank), rank);
+        expect(await look()).toMatchObject({ on: [on], shown });
+    }
+    await page.locator(SWISS).evaluate((host) => host.setAttribute('show', 'rounds table'));
+    await rest(page, SWISS);
+    expect(await look()).toMatchObject({ on: ['Sunday The end'], order: ['divrounds', 'divframe'] });
+    await page.locator(`${SWISS} [part~="out"]`).click();
+    expect(await look()).toMatchObject({ on: ['Every one'], shown: '11234' });
 });

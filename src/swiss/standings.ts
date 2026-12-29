@@ -1,6 +1,6 @@
 import type { Way, Zoom } from '../components/buttons.ts';
 import { define, styled } from '../element.ts';
-import type { WrittenMatch, WrittenSide } from '../reading/competition.ts';
+import { HEADINGS, type WrittenMatch, type WrittenSide } from '../reading/competition.ts';
 import { type Column, type Player, readSwiss, type Swiss, type SwissRound } from '../reading/ranking.ts';
 import { cellSheet, filled, matchBox } from '../table/cells.ts';
 import { type Built, bare, element, header, KladosTable, tableOf, unread } from '../table/element.ts';
@@ -23,6 +23,9 @@ export interface Played {
 
 /** Whether the site writes this figure in its own ranking. */
 const isWritten = ({ figure }: Column): boolean => !figure;
+
+/** Whether the column of a round shows its title, as long as there is room: the site has written no shorter one. */
+const hasLongTitle = ({ heading }: SwissRound): boolean => heading !== undefined && heading.dataset.short === undefined;
 
 /** Of each player, their matches in each round. */
 export function cells({ players, rounds }: Pick<Swiss, 'players' | 'rounds'>): ReadonlyMap<Player, readonly (readonly Played[])[]> {
@@ -99,6 +102,13 @@ function unlinked(name: HTMLElement): HTMLElement {
     return name;
 }
 
+/** What the page's own title of a round says, without the elements that have no place in a button. */
+function words(heading: HTMLElement): readonly Node[] {
+    const copy = unlinked(heading.cloneNode(true) as HTMLElement);
+    for (const inner of copy.querySelectorAll(HEADINGS)) inner.replaceWith(...inner.childNodes);
+    return [...copy.childNodes];
+}
+
 /** A name in little room, without its link: the images and the short name, else the name. */
 function face(name: HTMLElement, short: string | undefined): HTMLElement {
     unlinked(name);
@@ -112,11 +122,16 @@ export class KladosSwissStandings extends KladosTable {
     readonly #widths = new CSSStyleSheet();
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet, matchesSheet, ...roundSheets, this.#widths];
     protected override readonly tabStop = 0;
+    readonly #bar: HTMLElement = element('div', 'rounds');
     #rounds: Rounds | undefined;
 
     override disconnectedCallback(): void {
         super.disconnectedCallback();
         this.#rounds?.show();
+    }
+
+    showRound(rank: number): void {
+        this.#rounds?.showRound(rank);
     }
 
     zoom(way: Zoom): void {
@@ -129,13 +144,26 @@ export class KladosSwissStandings extends KladosTable {
 
     protected override draw(faults: Set<string>): Built | undefined {
         const swiss = readSwiss(this, faults);
-        const show = this.getAttribute('show');
+        const show = (this.getAttribute('show') ?? '').split(/\s+/).filter((part) => part === 'table' || part === 'rounds');
+        const hasTable = !show.length || show.includes('table');
+        const hasRounds = !show.length || show.includes('rounds');
         const isEmpty = !swiss.players.length;
-        this.#rounds ??= new Rounds(this, this.frame, (act) => this.write(act));
-        this.#rounds.show(isEmpty || show === 'table' ? undefined : swiss.rounds);
+        this.#rounds ??= new Rounds(this, this.#bar, (act) => this.write(act));
+        this.#arrange(show[0] === 'rounds');
+        const tabbed = swiss.rounds.map((round) => ({ ...round, words: round.heading ? words(round.heading) : [this.#title(round)] }));
+        this.#rounds.show(isEmpty || !hasRounds ? [] : tabbed, this.getAttribute('label-out') ?? 'All');
         if (isEmpty) return undefined;
-        if (show === 'rounds') return { places: new Map(swiss.players.flatMap(({ elements }) => elements).map((listed) => [listed, undefined])) };
-        return this.#table(swiss, show === 'table');
+        if (!hasTable) return { places: new Map(swiss.players.flatMap(({ elements }) => elements).map((listed) => [listed, undefined])) };
+        return this.#table(swiss, !hasRounds);
+    }
+
+    /** In the tree itself, so that the keyboard and screen readers follow. The frame alone moves, and only when it must: it drops its focus. */
+    #arrange(isRoundsFirst: boolean): void {
+        const root = this.shadowRoot;
+        if (!this.#bar.isConnected) this.frame.after(this.#bar);
+        if (isRoundsFirst === (root?.lastElementChild === this.frame)) return;
+        if (isRoundsFirst) root?.append(this.frame);
+        else root?.firstElementChild?.after(this.frame);
     }
 
     /** The table alone takes the matches it shows out of the page's list, too. */
@@ -215,15 +243,18 @@ export class KladosSwissStandings extends KladosTable {
         return Number.isInteger(bound) && bound >= 1 ? bound : Number.POSITIVE_INFINITY;
     }
 
-    #shortTitle({ rank }: SwissRound): string {
-        return `${this.word('round', 'short')}${rank}`;
+    #title({ rank, heading }: SwissRound): string {
+        return heading?.textContent.trim() ?? `${this.word('round', 'label')} ${rank}`;
+    }
+
+    #shortTitle({ rank, heading }: SwissRound): string {
+        return heading?.dataset.short ?? `${this.word('round', 'short')}${rank}`;
     }
 
     #roundHeading(round: SwissRound, index: number): HTMLTableCellElement {
-        const { rank, title } = round;
         const short = this.#shortTitle(round);
-        const full = title || `${this.word('round', 'label')} ${rank}`;
-        const forms = title ? [element('span', 'full', title), unread('tiny', short)] : [unread('', short), element('span', 'sr', full)];
+        const full = this.#title(round);
+        const forms = hasLongTitle(round) ? [element('span', 'full', full), unread('tiny', short)] : [unread('', short), element('span', 'sr', full)];
         const th = header('col', `round r${index}`, ...forms);
         th.title = full;
         return th;
@@ -327,7 +358,7 @@ export class KladosSwissStandings extends KladosTable {
             record: Math.max(widthOf([record?.heading ?? this.word('record', 'short')], 3, 0.25), this.#isLarge ? widthOf(records, 1, 0.5, 10, 1.5) : widthOf(records, 1, 1.25)),
             isLarge: this.#isLarge,
             points: points.length ? widthOf([this.word('points', 'short'), ...points], 2.5) : 0,
-            titled: rounds.map(({ title }) => Math.max(cell, widthOf([title], 4.5))),
+            titled: rounds.map((round) => Math.max(cell, widthOf([hasLongTitle(round) ? this.#title(round) : this.#shortTitle(round)], 4.5))),
             cell,
             result,
             figures: figures.map(({ heading }, index) => widthOf([heading, ...lines.map((line) => line.figures[index] ?? '')], 3.25)),

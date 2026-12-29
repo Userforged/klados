@@ -57,7 +57,8 @@ export interface Tally {
 export interface SwissRound {
     readonly rank: number;
     readonly elements: readonly HTMLElement[];
-    readonly title: string;
+    /** The page's own title. */
+    readonly heading: HTMLElement | undefined;
     readonly matches: readonly WrittenMatch[];
 }
 
@@ -109,15 +110,14 @@ function readRounds(written: readonly WrittenRound[], matches: readonly WrittenM
         .map(([rank, own]) => ({
             rank,
             elements: own.map(({ element }) => element),
-            title: own.map(titleOf).find(Boolean) ?? '',
+            heading: own.map(headingOf).find((heading) => heading?.textContent.trim()),
             matches: matches.filter(({ round }) => round && own.includes(round)),
         }));
 }
 
 /** A round without a match is its own title as a whole: it holds the heading, or is one. */
-function titleOf({ element, title }: WrittenRound): string | undefined {
-    const heading = title === element && !element.matches(TITLES) ? element.querySelector(TITLES) : title;
-    return heading?.textContent.trim();
+function headingOf({ element, title }: WrittenRound): HTMLElement | undefined {
+    return title === element && !element.matches(TITLES) ? (element.querySelector<HTMLElement>(TITLES) ?? undefined) : title;
 }
 
 function readLists(root: HTMLElement, faults: Set<string>): Lists {

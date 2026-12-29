@@ -2,7 +2,7 @@ import { HEADINGS } from '../reading/competition.ts';
 
 /** The slots show nothing by themselves: the tag's own heading in the first one, which it names, and all the rest in the last one, but for what a bracket places. */
 export function entitle(host: HTMLElement, internals: ElementInternals): void {
-    const slots = [...(host.shadowRoot?.querySelectorAll('slot') ?? [])]; // between them, a table may copy one from a player's name
+    const slots = [...(host.shadowRoot?.querySelectorAll<HTMLSlotElement>('slot:not(table *)') ?? [])]; // a table may copy one from a player's name
     const board = slots.find((slot) => slot.matches('.board > *'));
     const title = host.querySelector(`:scope > :is(${HEADINGS}):not([data-round])`);
     const rest = [...host.childNodes].filter((node): node is Element | Text => node !== title && (node instanceof Element || node instanceof Text));

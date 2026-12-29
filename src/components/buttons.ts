@@ -52,17 +52,14 @@ interface Button {
     readonly leadsNowhere: () => boolean;
 }
 
-/** Where buttons stand: around the frame of the view that wears them. */
-type Room = Pick<Parts, 'host' | 'frame' | 'down'>;
-
 /** Wires the buttons a look brings: their action, their name in the language of the page, and whether they lead somewhere. */
 export class Buttons {
-    readonly #parts: Room;
+    readonly #parts: Parts;
     readonly #buttons: readonly Button[];
     /** The words a look shows on its buttons, `<span data-label="losers">Losers</span>`, and the attribute by which a page puts its own. */
     readonly #words: readonly { readonly word: HTMLElement; readonly name: string; readonly own: string | null }[];
 
-    constructor(parts: Room, { above = '', below = '' }: Around, answers: Answers) {
+    constructor(parts: Parts, { above = '', below = '' }: Around, answers: Answers) {
         this.#parts = parts;
         const { frame } = parts;
         frame.insertAdjacentHTML('beforebegin', above);
