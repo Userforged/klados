@@ -18,20 +18,73 @@ klados-swiss-standings {
     --klados-cell-loss: transparent;
     --klados-box-line: #333;
     --klados-box-fill: #000;
-    --klados-player-width: 14rem;
-    --klados-record-width: 4.75rem;
-    --klados-round-width: 4.75rem;
+    --klados-rank-width: 1.25rem;
+    --klados-record-width: 4rem;
+    --klados-player-width: 16.4rem;
+    --klados-round-width: 4.296rem;
     --klados-row-height: 4rem;
 }
+klados-swiss-standings h2 {
+    margin: 0 0 1.25rem;
+    font:
+        300 2.5rem / 1.2 Outfit,
+        system-ui,
+        sans-serif;
+}
 klados-swiss-standings::part(heading) {
+    font-size: 1rem;
+    font-weight: 300;
     color: #808080;
 }
 klados-swiss-standings::part(row) {
-    background: #000;
+    font-size: 1rem;
+    line-height: 42px;
     vertical-align: top;
+    background: #000;
 }
 klados-swiss-standings::part(record) {
     font-weight: 300;
+    line-height: 63px;
+}
+@media (width < 40rem) {
+    klados-swiss-standings h2 {
+        font-size: 1.75rem;
+    }
+    klados-swiss-standings::part(row) {
+        font-size: 0.875rem;
+    }
+}
+
+/* A `part` you write inside a name follows it into the table. No photo here: the initials take its place. */
+klados-swiss-standings::part(avatar) {
+    float: inline-start;
+    inline-size: 40px;
+    margin: 5px 8px 0 0;
+    border-radius: 50%;
+    line-height: 40px;
+    text-align: center;
+    color: #808080;
+    background: #1f1f1f;
+}
+klados-swiss-standings::part(name) {
+    display: block;
+    margin-block-start: 5px;
+    line-height: 24px;
+}
+klados-swiss-standings::part(about) {
+    display: block;
+    font-size: 14px;
+    line-height: 16px;
+    color: #808080;
+}
+klados-swiss-standings::part(title) {
+    display: inline-block;
+    box-sizing: border-box;
+    padding: 0 3px;
+    border: 1px solid #333;
+    border-radius: 3px;
+    font-size: 12px;
+    line-height: 14px;
 }
 
 /* The HTML says who played what, `data-played="white"`: this CSS draws the square. */
@@ -43,16 +96,10 @@ klados-swiss-standings::part(played)::before {
     block-size: 8px;
     margin-inline-end: 4px;
     border: 1px solid #555;
+    vertical-align: 1px;
     background: #fff;
 }
 klados-swiss-standings::part(black)::before {
     content: "" / "Black";
     background: #000;
-}
-
-/* A `part` you write inside a name follows it into the table. */
-klados-swiss-standings::part(about) {
-    display: block;
-    font-size: 14px;
-    color: #808080;
 }
