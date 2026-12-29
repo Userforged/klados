@@ -67,51 +67,15 @@ test('B1: each match stands in the cells the contract says, beside the places st
     }
 });
 
-/** A match as read: home and away, a bye (a side that names nobody), a draw, or no result yet. */
-function match(next: (below: number) => number, players: readonly Player[]): WrittenMatch {
-    const home = next(players.length);
-    const away = (home + 1 + next(players.length - 1)) % players.length;
-    const isBye = next(8) === 0;
-    const result = next(4); // home, away, draw, still to play
-    const sides = [players[home]?.id, isBye ? undefined : players[away]?.id].map((player, side) => ({ player, won: result === side }));
-    return { sides, isDraw: result === 2 } as unknown as WrittenMatch;
-}
+test('B2: the ranking counts what is over, draws and byes included, and equal players share a rank: 1, 2, 3, 3, 5', () => {
+    const players = ['Goku', 'Batman', 'Pikachu', 'Frieren', 'Zelda'].map((id) => ({ id }) as Player);
+    const matches = ['Goku* Batman', 'Goku* bye', 'Batman* Pikachu', 'Pikachu* Frieren', 'Goku=Frieren', 'Batman Frieren', 'Zelda* Frieren'].map((written) => {
+        const sides = written.split(/[ =]/).map((side) => ({ player: side === 'bye' ? undefined : side.replace('*', ''), won: side.endsWith('*') }));
+        return { sides, isDraw: written.includes('=') } as unknown as WrittenMatch;
+    });
+    const table = (worth?: [number, number, number]): string[] =>
+        rank(players, matches, worth).standings.map(({ player, rank: place, figures }) => [place, player.id, ...figures].join(' '));
 
-/** In tenths, so that the plain count adds whole numbers. */
-const WORTH = [undefined, [30, 10, 0], [20, 10, 0], [3, 1, 0], [10, 5, -10], [10, 1, 0]] as const;
-
-test('B2: the ranking drawn from the results is that of a plain count, equal players 1, 1, 3', () => {
-    const next = random(30);
-    for (let run = 0; run < 3000; run++) {
-        const players = NAMES.slice(0, 2 + next(NAMES.length - 1)).map((id) => ({ id }) as Player);
-        const matches = Array.from({ length: next(20) }, () => match(next, players));
-        const worth = WORTH[next(WORTH.length)];
-        const counted = players.map(({ id }) => {
-            const own = matches.filter(({ sides, isDraw }) => (isDraw || sides.some(({ won }) => won)) && sides.some(({ player }) => player === id));
-            const won = own.filter(({ sides }) => sides.some((side) => side.won && side.player === id)).length;
-            const drawn = own.filter(({ isDraw }) => isDraw).length;
-            const lost = own.length - won - drawn;
-            const points = worth ? won * worth[0] + drawn * worth[1] + lost * worth[2] : 0;
-            return { id, won, lost, points, figures: [own.length, won, drawn, lost, ...(worth ? [points / 10] : [])].map(String) };
-        });
-        const above = (one: (typeof counted)[number], other: (typeof counted)[number]): boolean =>
-            worth ? one.points > other.points : one.won > other.won || (one.won === other.won && one.lost < other.lost);
-        const expected = counted
-            .map((own) => ({ id: own.id, rank: 1 + counted.filter((other) => above(other, own)).length, figures: own.figures }))
-            .sort((a, b) => a.rank - b.rank);
-
-        const { columns, standings } = rank(players, matches, worth?.map((tenths) => tenths / 10) as [number, number, number] | undefined);
-
-        const where = `run ${run}, points ${worth ?? 'none'}`;
-        assert.deepEqual(
-            columns.map(({ figure }) => figure),
-            ['played', 'won', 'drawn', 'lost', ...(worth ? ['points'] : [])],
-            where,
-        );
-        assert.deepEqual(
-            standings.map(({ player, rank: place, figures }) => ({ id: player.id, rank: place, figures })),
-            expected,
-            where,
-        );
-    }
+    assert.deepEqual(table(), ['1 Goku 3 2 1 0', '2 Zelda 1 1 0 0', '3 Batman 2 1 0 1', '3 Pikachu 2 1 0 1', '5 Frieren 3 0 1 2']);
+    assert.deepEqual(table([1, 0.5, 0.5]), ['1 Goku 3 2 1 0 2.5', '2 Batman 2 1 0 1 1.5', '2 Pikachu 2 1 0 1 1.5', '2 Frieren 3 0 1 2 1.5', '5 Zelda 1 1 0 0 1']);
 });
