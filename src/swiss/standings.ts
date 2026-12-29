@@ -49,7 +49,10 @@ interface Line {
 }
 
 const css = `
-.frame { margin-block-end: 1rem }
+.frame {
+    margin-block-end: 1rem;
+    overflow-y: hidden; /* a large figure is taller than its line in some fonts: no scrollbar for it */
+}
 table { inline-size: 100%; table-layout: fixed }
 td { position: relative; block-size: var(--klados-row-height, 2.875rem); overflow-wrap: anywhere }
 .rank, .name, .record, .points { position: sticky; z-index: 1 }
