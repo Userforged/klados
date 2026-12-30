@@ -185,7 +185,7 @@ h2 {
     gap: 0.5rem;
     grid-column: 1 / -1;
 }
-[data-about] {
+.buttons ~ p {
     grid-column: 1 / -1;
     margin: 0;
 }
@@ -262,7 +262,10 @@ h2 {
     color: light-dark(#7c7576, #95917b);
 }
 
-/* What this page brings to the matches. */
+/* What this page brings to the matches: a flag has no size of its own. */
+[data-match] img {
+    block-size: 1rem;
+}
 [data-place="left"] img {
     inline-size: 1.25rem;
     block-size: auto;

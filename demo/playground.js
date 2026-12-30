@@ -21,6 +21,12 @@ const draw = () => {
     }
     tag.innerHTML = (written ?? template).innerHTML; // without the tag, the whole text is its content
 };
+const read = async (file) => (await fetch(file, { cache: 'no-cache' })).text();
+// The page or the theme writes the tag and its settings, a file of `tournaments/` what the tag holds.
+const fill = async (written, name) => {
+    const tournament = await read(`tournaments/${name}`);
+    return written.replace('</klados-', () => `${tournament}</klados-`);
+};
 const dress = () => sheet.replaceSync(css.value);
 const start = () => {
     colour([html, css]);
@@ -35,34 +41,44 @@ form.addEventListener('input', ({ target }) => {
     clearTimeout(pauses.get(target));
     pauses.set(target, setTimeout(target === css ? dress : draw, 200));
 });
+const themes = form.querySelector('[data-themes]');
 const tell = (theme) => {
-    for (const about of form.querySelectorAll('[data-about]')) about.hidden = about.dataset.about !== theme;
+    for (const about of form.querySelectorAll('.buttons ~ p')) about.hidden = about !== theme;
 };
-let isBorrowed = false; // the tournament came with a theme, and leaves with it
-for (const button of form.querySelectorAll('[data-css]')) {
-    button.addEventListener('click', async () => {
-        const [text, tournament] = await Promise.all([button.dataset.css, button.dataset.html].map(async (file) => file && (await fetch(file, { cache: 'no-cache' })).text()));
-        css.value = text;
-        tell(button.dataset.css);
-        if (tournament || isBorrowed) {
-            html.value = tournament ?? html.defaultValue;
-            draw(); // the tag takes its new attributes, read below
-        }
-        isBorrowed = Boolean(tournament);
-        const { attribute } = button.dataset;
-        // From the comment, where it waits, into the tag.
-        if (attribute && !tag.hasAttribute(attribute)) html.value = html.value.replace(`    ${attribute}\n`, '').replace('\n>', `\n  ${attribute}\n>`);
-        colour([html, css]);
-        dress();
-        draw();
+const offer = async (name) => {
+    const { default: theme } = await import(`./themes/${name}.js`);
+    const settings = theme.settings.map((setting) => `  ${setting}\n`).join('');
+    const [look, written] = await Promise.all([read(`styles/${theme.css}`), fill(`<${tag.localName}\n${settings}>\n</${tag.localName}>\n`, theme.tournament)]);
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: theme.label });
+    const about = Object.assign(document.createElement('p'), { hidden: true });
+    const original = Object.assign(document.createElement('a'), { href: theme.original, target: '_blank', textContent: 'original' });
+    about.append(theme.text, document.createElement('br'), 'Compare with the ', original, '.');
+    button.addEventListener('click', () => {
+        css.value = look;
+        html.value = written;
+        tell(about);
+        start();
     });
+    return { button, about };
+};
+if (themes) {
+    // Not before the visitor opens the panel: most of them never do.
+    form.parentElement.addEventListener(
+        'toggle',
+        async () => {
+            const offered = await Promise.all(themes.dataset.themes.split(' ').map(offer));
+            themes.append(...offered.map(({ button }) => button));
+            themes.after(...offered.map(({ about }) => about));
+        },
+        { once: true },
+    );
 }
 form.addEventListener('submit', (event) => event.preventDefault());
 form.addEventListener('reset', () => {
-    isBorrowed = false;
     tell();
     setTimeout(start); // the fields get their text back after this event
 });
 
+html.defaultValue = await fill(html.defaultValue, html.dataset.tournament);
 form.reset(); // a browser puts back what was typed before a reload
-start(); // before the first paint
+start();
