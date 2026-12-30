@@ -39,6 +39,7 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
 - `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
+- `open-at` on the tag: the identifier of a match. The view opens on its round, first on screen, with that match in sight, and on its side in a double elimination, instead of the first round; when fewer rounds are left than the frame holds, those before it show too. It counts for the opening only, so write that match before the tag is drawn: the visitor then stays where they are, whatever the page changes, `open-at` included. A link to a match in the address of the page wins, unless the tag is still hidden then. Not in `<klados-single-circle>`, which opens on the whole bracket.
 - `hide-zoom-buttons`, `hide-move-buttons`, `hide-arrows`, on the tag, without a value: hides « − » and « + »; the buttons further up, further down and, in `<klados-double-classic>`, towards the other side; the arrows beside the matches. `hide-controls` hides them all. As with any boolean attribute of HTML, a value changes nothing: take the attribute away to show them. Hiding takes nothing else away: fingers, wheel, keyboard, links and the methods below act as before. On a computer, only the buttons zoom, but for a press in the furthest step (§ 7).
 - `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
@@ -167,11 +168,12 @@ Klados always shows every match it can. In a bracket, one left out of a round it
 | `data-section` holds a word the view does not know; in a single elimination, `losers` is one | read as absent, warning |
 | A match outside a round | left out of the view but visible, below it, warning |
 | A round without a valid rank | left out with its matches, visible below the view, one warning for them all |
+| `open-at` names no match | as without it, no message |
 | No match at all | nothing drawn, no error |
 
 ## 6. Changing the page
 
-- **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. The settings on the tag are followed too. There is no event to listen to, and no method to call for this: those of § 2 only move the view.
+- **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. The settings on the tag are followed too, but for `open-at` in a bracket (§ 2). There is no event to listen to, and no method to call for this: those of § 2 only move the view.
 - **Klados never adds, removes or moves an element of yours.** It writes only two attributes: `style` on matches and titles, `hidden` on matches; in a round robin, both on players and matches; under the standings of either format, both on rounds too. If your tool erases either, Klados writes it again.
 - **In a bracket, `hidden` marks the matches that are off screen**: those of the rounds already passed, those further than the next round, and a match of the next round that finds no room beside the groups on screen. Do not set it on a match, nor on a round of either standings, yourself: Klados removes it. Its value is `until-found`, so the browser's own search still finds these matches, and a link to one (`href="#…"`, the `id` of the match) brings the view to it. A browser that does not know this value hides them plainly. A screen reader reads the rounds on screen and the next one; the others follow as the view scrolls.
 - **The visitor stays on the same matches** when the page changes, even when every element is replaced. Klados recognises a match by its `data-match`, and a player by their `data-player`: keep the same identifier for the same one.
@@ -543,7 +545,7 @@ The matches stand under the table, or above it, as they do under the standings o
 | On the tag | Says |
 |---|---|
 | `show` | what shows, in that order: `table rounds` by default and for anything else, `rounds table`, or `table` or `rounds` alone. The keyboard and screen readers follow the same order. What the tag holds outside the rounds goes with them. The table alone has no tabs, and takes the matches it shows out of your list; a round without a match yet stays below it, with what you say there; the rounds alone show no ranking and no list of players, yours included |
-| `open-at` | the identifier of a match: the view opens on its round, alone, and on its page. It holds until the visitor chooses |
+| `open-at` | the identifier of a match: the view opens on its round, alone, and on its page. It holds until the visitor chooses: unlike that of a bracket, it is followed when it changes |
 | `per-page` | how many matches of a round show at a time, whole numbers from 1. Without any, all of them |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
 | `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. One who is not in the table, because you show the first players only, gives theirs on their side of the match: `<li data-rank="149">Mario</li>`, without `data-player`, or they would have a row too. An opponent without a rank keeps their name, as with anything else |
