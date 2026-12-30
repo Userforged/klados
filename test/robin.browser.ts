@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { escapeHtml } from './brackets.js';
-import { draw, listen, open, rest, serve } from './page.ts';
+import { draw, listen, open, overlaps, rest, serve } from './page.ts';
 
 const CROSS = 'klados-robin-crosstable';
 const STANDINGS = 'klados-robin-standings';
@@ -79,9 +79,9 @@ test('B3: markup, quotes and braces in a name, a heading or a group show as writ
                 text: root.querySelector('table')?.textContent ?? '',
                 made: root.querySelectorAll('img').length,
                 parts: [...root.querySelectorAll('tr[part]')].map((row) => row.getAttribute('part')),
-                // What each rule applies to, in the sheets of the view and in any the tables could have made.
+                // Each rule whole, but for the widths: they follow the length of the texts.
                 rules: [...root.adoptedStyleSheets, ...root.styleSheets, ...document.styleSheets].map((sheet) =>
-                    [...sheet.cssRules].map((rule) => (rule as Partial<CSSStyleRule & CSSContainerRule>).selectorText ?? (rule as CSSContainerRule).conditionText ?? rule.cssText),
+                    [...sheet.cssRules].map((rule) => rule.cssText.replace(/[\d.]+rem/g, 'N')),
                 ),
                 ran: (window as Window & { ran?: string }).ran,
             };
@@ -336,4 +336,100 @@ test('B9: under the standings, the matches of a round share a line, whatever hol
     await page.locator(STANDINGS).evaluate((host, html) => host.setHTMLUnsafe(html), `${list}<ol>${match('1')}${match('2', true)}${match('3')}</ol>`);
     await rest(page, STANDINGS);
     expect(await rows()).toEqual(['1 2 3']);
+});
+
+const bout = (id: string, one: string, two: string, more = ''): string => `<section data-match="${id}" ${more}><ul>${side(one, '2', true)}${side(two, '1')}</ul></section>`;
+const turn = (rank: number, match: string): string => `<fieldset data-round="${rank}"><legend><h4>Round ${rank}</h4></legend>${match}</fieldset>`;
+const ranked = (...names: string[]): string[] => names.map((name) => player(name, name));
+
+test('B10: the standings have a tab for every round and for each, one alone keeps the table, and a match outside them stays', async ({ page }) => {
+    const three = ranked('Goku', 'Batman', 'Pikachu');
+    const matches = [bout('1', 'Goku', 'Batman'), bout('2', 'Goku', 'Pikachu'), bout('3', 'Batman', 'Pikachu')] as const;
+    const rounds = [turn(1, matches[0]), turn(2, matches[1]), matches[2]];
+    const tabs = page.locator(`${STANDINGS} [part~="rounds"] > button`);
+    const shown = () => page.locator('[data-match]:visible').evaluateAll((all) => all.map((match) => match.getAttribute('data-match')).join(' '));
+    await open(page, pool(STANDINGS, three, rounds), STANDINGS);
+    await expect(tabs).toHaveText(['All', 'Round 1', 'Round 2']);
+    const table = await page.locator(`${STANDINGS} table`).textContent();
+    expect(await shown()).toBe('1 2 3');
+    await tabs.nth(2).click();
+    expect([await shown(), await page.locator(`${STANDINGS} table`).textContent()]).toEqual(['2 3', table]);
+    await open(page, pool(STANDINGS, three, rounds, 'open-at="2"'), STANDINGS);
+    expect(await shown()).toBe('2 3');
+    await open(page, pool(STANDINGS, three, [turn(1, matches[0] + matches[1])], 'per-page="1"'), STANDINGS);
+    await expect(tabs).toHaveText(['Round 1']);
+    expect([await tabs.getAttribute('aria-current'), await shown()]).toEqual(['true', '1']);
+    await open(page, pool(STANDINGS, three, [...matches]), STANDINGS);
+    await expect(tabs).toHaveCount(0);
+});
+
+test('B11: with the table alone, a link to a match leads to the row of its first player, and the tag leaves nothing written behind', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 300 });
+    const players = ranked('Goku', 'Batman', 'Pikachu', 'Frieren', 'Mario', 'Link', 'Samus', 'Kirby', 'Sonic', 'Zelda', 'Lara', 'Fern');
+    const table = pool(STANDINGS, players, [bout('1', 'Fern', 'Goku', 'id="bout"')], 'show="table"');
+    await open(page, `<p><a href="#bout">The bout</a></p>${table}<div style="height: 900px"></div>`, STANDINGS);
+    const row = page.locator(`${STANDINGS} tbody tr`).nth(11);
+    await expect(page.locator('#bout')).toBeHidden();
+    await expect(row).not.toBeInViewport();
+    await page.locator('a[href="#bout"]').click();
+    await rest(page, STANDINGS);
+    await expect(row).toBeInViewport({ ratio: 0.9 });
+    const own = await page.locator(STANDINGS).evaluateHandle((host) => [host, ...host.querySelectorAll('*')]);
+    await own.evaluate(([host]) => host?.remove());
+    await rest(page, STANDINGS);
+    expect(await own.evaluate((all) => all.filter((element) => element.matches('[hidden], [style]:not([style=""])')).map((element) => element.outerHTML))).toEqual([]);
+});
+
+test('B12: in the standings a width of the site holds without taking the names, and a row height holds in both tables', async ({ page }) => {
+    const players = ranked('Goku', 'Princess Zelda');
+    const styled = (tag: string, css: string): Promise<void> =>
+        open(page, `<style>${tag} { ${css} }</style>${pool(tag, players, [bout('1', 'Goku', 'Princess Zelda')]).replace(' data-standings', '')}`, tag);
+    // Figures counted by Klados (no ranking of the site). In a row: rank, name, played, won (the record), drawn, lost.
+    const row = page.locator(`${STANDINGS} tbody tr:first-child`);
+    for (const [column, at] of Object.entries({ rank: 0, record: 3, stat: 2 })) {
+        await styled(STANDINGS, `--klados-${column}-width: 9rem`);
+        for (const width of [360, 540, 900]) {
+            await page.setViewportSize({ width, height: 600 });
+            const [name, own] = await row.evaluate((row, at) => [1, at].map((index) => row.children[index]?.getBoundingClientRect().width ?? 0), at);
+            expect(name, `${column} at ${width}`).toBeGreaterThanOrEqual(48);
+            if (width === 900) expect(Math.round(own as number), column).toBe(144);
+        }
+    }
+    for (const tag of [CROSS, STANDINGS]) {
+        await styled(tag, '--klados-row-height: 4rem');
+        const heights = await page.locator(`${tag} tbody tr`).evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
+        expect(Math.min(...heights), tag).toBeGreaterThanOrEqual(63.5);
+    }
+});
+
+test('B13: the cross table gives what a player played to the cell of their row, and takes the widths of the site without hiding the cells', async ({ page }) => {
+    const played = (id: string, what: string, rest = ''): string => `<li data-player="${id}" data-played="${what}" ${rest}>${id}</li>`;
+    const one = `<section data-match="1"><ul>${played('Goku', 'white', 'data-winner')}${side('Batman', '1')}</ul></section>`;
+    const two = `<section data-match="2"><ul>${played('Pikachu', 'home')}<li data-player="Frieren">Frieren</li></ul></section>`;
+    const table = pool(CROSS, ranked('Goku', 'Batman', 'Pikachu', 'Frieren'), [one, two]);
+    await open(page, `<style>${CROSS} { --klados-cell-width: 8rem } ${CROSS}::part(white)::before { content: "W " }</style>${table}`, CROSS);
+    const found = await page
+        .locator(`${CROSS} [part~="played"]`)
+        .evaluateAll((all) => all.map((own) => [own.closest('tr')?.sectionRowIndex, (own.closest('td')?.cellIndex ?? 0) - 1, ...[...own.part].sort()].join(' ')));
+    expect(found).toEqual(['0 1 played result white won', '2 3 home played result']);
+    await expect(page.locator(`${CROSS} tbody tr`).nth(2).locator(':scope > *').nth(4)).toContainText('To play');
+    expect(await page.locator(`${CROSS} [part~="white"]`).evaluate((own) => getComputedStyle(own, '::before').content)).toBe('"W "');
+    const widths = await page.locator(`${CROSS} [part~="cell"]`).evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
+    for (const width of widths) expect(Math.abs(width - 128)).toBeLessThanOrEqual(2);
+    await page.setViewportSize({ width: 390, height: 600 });
+    await open(page, `<style>${CROSS} { --klados-player-width: 40rem }</style>${table}`, CROSS);
+    const [name, cell, frame] = await Promise.all(
+        [`tbody th`, `tbody tr:first-child > :nth-child(3)`, `.frame`].map((part) => page.locator(`${CROSS} ${part}`).first().boundingBox()),
+    );
+    expect(cell?.x).toBeGreaterThanOrEqual((name?.x ?? 0) + (name?.width ?? 0) - 1);
+    expect((cell?.x ?? 0) + (cell?.width ?? 0)).toBeLessThanOrEqual((frame?.x ?? 0) + (frame?.width ?? 0) + 1);
+});
+
+test('B14: the cross table shows all the matches of two players who meet twice, none over another', async ({ page }) => {
+    const table = pool(CROSS, ranked('Goku', 'Batman', 'Pikachu'), [bout('1', 'Goku', 'Batman'), bout('2', 'Batman', 'Goku')], 'meetings="2"');
+    for (const css of ['', `<style>${CROSS} { --klados-row-height: 1.25rem }</style>`]) {
+        await open(page, `${css}${table}`, CROSS);
+        const boxes = await page.locator(`${CROSS} .stack > *`).evaluateAll((all) => all.map((own, id) => ({ ...own.getBoundingClientRect().toJSON(), id: `${id}` })));
+        expect([boxes.length, overlaps(boxes)], css).toEqual([12, []]);
+    }
 });

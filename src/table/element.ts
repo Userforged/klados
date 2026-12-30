@@ -52,8 +52,6 @@ export abstract class KladosTable extends Base {
     /** What the stylesheet of the view waits for: its name, `:state(robin-standings)`, whatever tag wears it; `boxed` if it takes the match box, `matched` if it lays the matches out below. */
     protected abstract readonly states: readonly string[];
     protected abstract readonly sheets: readonly CSSStyleSheet[];
-    /** Whether the keyboard stops on the frame by itself: it does where the frame may scroll. */
-    protected abstract readonly tabStop: 0 | -1;
     readonly #warned = new Set<string>();
     readonly #internals = this.attachInternals();
     readonly #watch = new Watch(this, () => this.#draw(), { written: '*', texts: true });
@@ -114,7 +112,7 @@ export abstract class KladosTable extends Base {
     #build(): void {
         const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
         root.adoptedStyleSheets = [base, ...this.sheets];
-        this.frame.tabIndex = this.tabStop;
+        this.frame.tabIndex = 0; // it may scroll
         root.append(element('slot', 'title'), this.frame, element('slot'));
         this.#internals.role = 'region';
         reach(this, (target) => this.#goTo(target));
@@ -216,6 +214,11 @@ export function bare(source: HTMLElement): HTMLElement {
     const copy = source.cloneNode(true) as HTMLElement;
     for (const other of copy.querySelectorAll('[data-score], [data-stat], [data-place]')) other.remove();
     return copy;
+}
+
+export function unlinked(name: HTMLElement): HTMLElement {
+    for (const link of name.querySelectorAll('a')) link.replaceWith(...link.childNodes);
+    return name;
 }
 
 function within(link: Element, words: readonly (Node | string)[]): Element {

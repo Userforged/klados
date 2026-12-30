@@ -17,7 +17,7 @@ Tournament brackets, round robins and Swiss systems as web components. You write
 - **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures, and a Swiss system comes down to a win or a loss per round.
 - **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through four methods, beside those of the view or in their place.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 22 kB in all, gzipped, for a bracket, under 12 kB for the circle, 13 kB for the Swiss system, under 8 kB for a round robin, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 22 kB in all, gzipped, for a bracket, under 12 kB for the circle, 13 kB for the Swiss system, under 11 kB for a round robin, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
@@ -70,7 +70,7 @@ klados-single-classic {
 
 Any other look of a match in a bracket, its background, its border or its fonts, is ordinary CSS on your own elements.
 
-The arrows of a bracket, its buttons, and the tabs of a Swiss system, are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
+The arrows of a bracket, its buttons, and the tabs of the standings, are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
 
 ```css
 klados-single-classic::part(button) {

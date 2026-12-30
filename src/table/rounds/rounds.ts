@@ -1,7 +1,7 @@
 import { css as buttonCss, isHidden, type Way, type Zoom } from '../../components/buttons.ts';
 import { hide, release, reveal } from '../../components/place.ts';
 import { styled } from '../../element.ts';
-import type { Form, Word } from '../../table/words.ts';
+import type { Form, Word } from '../words.ts';
 import { button as buttonOf, Pager, look as pagerLook } from './pager.ts';
 
 export interface Round {
@@ -171,8 +171,14 @@ export class Rounds {
         return rank === null || this.#rounds.some((round) => round.rank === rank);
     }
 
+    /** A round without another stands for every round: its tab is the only one, and it has its pages. */
     #current(): Place {
-        if (this.#chosen) return this.#chosen;
+        const place = this.#chosen ?? this.#opening();
+        const [only, another] = this.#rounds;
+        return place.rank === null && only && !another ? { rank: only.rank, page: 0 } : place;
+    }
+
+    #opening(): Place {
         const id = this.#host.getAttribute('open-at');
         const match = id === null ? undefined : [...this.#host.querySelectorAll<HTMLElement>('[data-match]')].find(({ dataset }) => dataset.match === id);
         return (match && this.#placeOf(match)) ?? EVERY;
@@ -189,7 +195,7 @@ export class Rounds {
     #offer(all: string): void {
         const kept = this.#tabs;
         const focused = kept.find(({ button }) => button.matches(':focus'))?.button;
-        const offered = this.#rounds.length ? [{ rank: null, words: [all] }, ...this.#rounds] : [];
+        const offered = [...(this.#rounds.length > 1 ? [{ rank: null, words: [all] }] : []), ...this.#rounds];
         this.#tabs = offered.map(({ rank, words }) => {
             const tab = kept.find((one) => one.rank === rank) ?? this.#tab(rank);
             tab.button.replaceChildren(...words);

@@ -18,6 +18,11 @@ const css = `
 /** The colours of a result, and the ring of a match to play. */
 export const cellSheet: CSSStyleSheet = globalThis.CSSStyleSheet && styled(css);
 
+export type Result = 'won' | 'drawn' | 'lost';
+
+/** Said to screen readers only. */
+export const said = (words: string): HTMLElement => element('span', 'sr', ` ${words}`);
+
 /** What stands between the two scores of a match: a dash, unless the site writes otherwise. */
 export const separatorOf = (table: Element): string => table.getAttribute('score-separator') ?? '–';
 
@@ -25,6 +30,13 @@ export const separatorOf = (table: Element): string => table.getAttribute('score
 export function scoreOf(score: string, hasWon: boolean): HTMLElement {
     const own = element('span', '', score);
     if (hasWon) own.part.add('winner');
+    return own;
+}
+
+/** The result in a cell, open to the site's CSS, under the word of what its player played too: a colour, a character, a deck. */
+export function showing(own: HTMLElement, result: Result | undefined, played: string | undefined): HTMLElement {
+    own.setAttribute('part', ['result', result, played && `played ${played}`].filter(Boolean).join(' '));
+    if (played) own.dataset.played = played;
     return own;
 }
 

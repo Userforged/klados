@@ -1,6 +1,6 @@
 import { define, styled } from '../element.ts';
 import { type Meeting, type Player, type Pool, readPool } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox, scoreOf, separatorOf } from '../table/cells.ts';
+import { cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
 import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
 
 export interface Cell {
@@ -32,19 +32,31 @@ function pair(one: Player, other: Player): string {
 }
 
 const css = `
-.frame { scroll-padding-inline-start: min(12rem, 38cqi) }
+.frame { scroll-padding-inline-start: min(var(--klados-player-width, 13.25rem), 38cqi + 1.25rem) }
 @media screen { .frame { max-block-size: 85svh } }
 table { inline-size: max-content; border-block-start: 1px solid var(--_line); border-inline-start: 1px solid var(--_line) }
 th, td { border-inline-end-width: 1px; white-space: nowrap }
 thead th { white-space: normal; position: sticky; inset-block-start: 0; z-index: 1 }
 .name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--_fill); white-space: normal }
 thead .name { z-index: 2 }
-.name .label { max-inline-size: min(12rem, 38cqi) }
-.column .label { inline-size: max-content; min-inline-size: 3.25rem; max-inline-size: 4.5rem; margin-inline: auto }
-td { block-size: 2.25rem }
+tbody .name, .column { padding-inline: 0 }
+.label { box-sizing: border-box }
+.name .label {
+    min-inline-size: min(var(--klados-player-width, 0rem), 38cqi + 1.25rem);
+    max-inline-size: min(var(--klados-player-width, 13.25rem), 38cqi + 1.25rem);
+    padding-inline: .625rem;
+}
+.column .label {
+    inline-size: max-content;
+    min-inline-size: var(--klados-cell-width, 3.625rem);
+    max-inline-size: var(--klados-cell-width, 4.875rem);
+    margin-inline: auto;
+    padding-inline: .1875rem;
+}
+td { block-size: var(--klados-row-height, 2.25rem) }
 .own { background: linear-gradient(to top right, transparent calc(50% - .6px), var(--_line) 0 calc(50% + .6px), transparent 0) var(--_fill) }
-.stack { display: grid; block-size: 100%; grid-auto-rows: minmax(2.25rem, 1fr) }
-.stack > * { display: grid; place-content: center; position: relative }
+.stack { display: grid; min-block-size: 100%; grid-auto-rows: minmax(min(var(--klados-row-height, 2.25rem), 2.25rem), 1fr) }
+.stack > * { display: grid; grid-auto-flow: column; place-content: center; position: relative }
 .stack > * + * { border-block-start: 1px solid color-mix(in srgb, var(--_line) 55%, transparent) }
 .won { font-weight: 700 }
 `;
@@ -55,7 +67,6 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 export class KladosRobinCrosstable extends KladosTable {
     protected override readonly states: readonly string[] = ['robin-crosstable'];
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet];
-    protected override readonly tabStop = 0;
 
     protected override draw(faults: Set<string>): Built | undefined {
         const pool = readPool(this, faults);
@@ -103,17 +114,22 @@ export class KladosRobinCrosstable extends KladosTable {
         });
         const open = Array.from({ length: cell.open }, () => this.#open(element('span')));
         const all = [...results, ...open];
-        return element('td', '', ...(all.length ? [element('div', 'stack', ...all)] : []));
+        const box = element('td', '', ...(all.length ? [element('div', 'stack', ...all)] : []));
+        box.part.add('cell');
+        return box;
     }
 
     #result(meeting: Meeting, row: Player): HTMLElement {
         const side = meeting.players[0] === row ? 0 : 1;
         const [mine = '', other = ''] = [meeting.scores[side], meeting.scores[1 - side]];
-        const result = meeting.isDraw ? 'drawn' : meeting.winner && (meeting.winner === row ? 'won' : 'lost');
-        const score = mine || other ? element('span', '', scoreOf(mine, result === 'won'), separatorOf(this), scoreOf(other, result === 'lost')) : undefined;
+        const result: Result | undefined = meeting.isDraw ? 'drawn' : meeting.winner && (meeting.winner === row ? 'won' : 'lost');
+        const hasScore = Boolean(mine || other);
+        const score = hasScore ? [scoreOf(mine, result === 'won'), separatorOf(this), scoreOf(other, result === 'lost')] : [result ? this.word(result, 'short') : ''];
+        const played = meeting.played[side];
+        const outcome = showing(element('span', '', ...score), result, played);
         const box = matchBox(meeting.element, row.id);
-        if (!result) return score ? filled(box, '', score) : this.#open(box);
-        return filled(box, result, score ?? this.word(result, 'short'), element('span', 'sr', ` ${this.word(result, 'label')}`));
+        if (result) return filled(box, result, outcome, said(this.word(result, 'label')));
+        return hasScore ? filled(box, '', outcome) : this.#open(played ? filled(box, '', outcome) : box);
     }
 
     #open(box: HTMLElement): HTMLElement {

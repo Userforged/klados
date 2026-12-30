@@ -19,6 +19,8 @@ export interface Meeting {
     /** In the order of the page: the first one is at home. */
     readonly players: readonly [Player, Player];
     readonly scores: readonly [string, string];
+    /** What each of them says they played. */
+    readonly played: readonly [string | undefined, string | undefined];
     readonly winner: Player | undefined;
     readonly isDraw: boolean;
 }
@@ -54,7 +56,7 @@ export interface Tally {
 }
 
 /** Rounds of one rank are one. */
-export interface SwissRound {
+export interface RankedRound {
     readonly rank: number;
     readonly elements: readonly HTMLElement[];
     /** The page's own title. */
@@ -62,8 +64,13 @@ export interface SwissRound {
     readonly matches: readonly WrittenMatch[];
 }
 
-export interface Swiss extends Pick<Pool, 'players' | 'columns' | 'standings'> {
-    readonly rounds: readonly SwissRound[];
+export interface Standings extends Pick<Pool, 'players' | 'columns' | 'standings'> {
+    readonly rounds: readonly RankedRound[];
+    /** Those that count, outside the rounds too. */
+    readonly matches: readonly WrittenMatch[];
+}
+
+export interface Swiss extends Standings {
     readonly tallies: ReadonlyMap<string, Tally>;
 }
 
@@ -79,11 +86,19 @@ export function readPool(root: HTMLElement, faults: Set<string>): Pool {
     return { players, meetings: readMeetings(counted, players), ...ranking };
 }
 
-/** Reads a Swiss system, with the same matches, players and ranking as a round robin. */
-export function readSwiss(root: HTMLElement, faults: Set<string>): Swiss {
+/** Reads a ranking and the rounds behind it. */
+export function readStandings(root: HTMLElement, faults: Set<string>): Standings {
     const { rounds, matches } = readCompetition(root);
-    const { counted, players, worth, ranking } = readRanking(root, matches, faults);
-    return { players, rounds: readRounds(rounds, counted, faults), ...ranking, tallies: count(players, counted, worth) };
+    const { counted, players, ranking } = readRanking(root, matches, faults);
+    return { players, rounds: readRounds(rounds, counted, faults), matches: counted, ...ranking };
+}
+
+/** Reads a Swiss system, where a match outside the rounds is a fault. */
+export function readSwiss(root: HTMLElement, faults: Set<string>): Swiss {
+    const standings = readStandings(root, faults);
+    const { players, matches } = standings;
+    for (const { id, round } of matches) if (!round) faults.add(`match "${id}" is outside the rounds, it has no cell`);
+    return { ...standings, tallies: count(players, matches, undefined) };
 }
 
 /** What both formats share: the players, the matches that count, and the ranking, the site's or ours. */
@@ -92,15 +107,12 @@ function readRanking(root: HTMLElement, matches: readonly WrittenMatch[], faults
     const players = readPlayers(lists, matches);
     const counted = usable(matches, faults);
     const worth = readWorth(root, faults);
-    return { counted, players, worth, ranking: lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth) };
+    return { counted, players, ranking: lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth) };
 }
 
-function readRounds(written: readonly WrittenRound[], matches: readonly WrittenMatch[], faults: Set<string>): readonly SwissRound[] {
+function readRounds(written: readonly WrittenRound[], matches: readonly WrittenMatch[], faults: Set<string>): readonly RankedRound[] {
     const isRank = (rank: string): boolean => /^\d+$/.test(rank) && Number(rank) > 0;
-    for (const { id, round } of matches) {
-        if (!round) faults.add(`match "${id}" is outside the rounds, it has no cell`);
-        else if (!isRank(round.rank)) faults.add(`data-round="${round.rank}" is not a rank, its matches have no cell`);
-    }
+    for (const { rank } of written) if (!isRank(rank)) faults.add(`data-round="${rank}" is not a rank, that round has neither column nor tab`);
     const ranked = Map.groupBy(
         written.filter(({ rank }) => isRank(rank)),
         ({ rank }) => Number(rank),
@@ -172,7 +184,8 @@ function readMeetings(matches: readonly WrittenMatch[], players: readonly Player
         const away = byId.get(second?.player ?? '');
         if (!first || !second || !home || !away) return [];
         const winner = first.won ? home : second.won ? away : undefined;
-        return [{ element, players: [home, away], scores: [first.score, second.score], winner, isDraw }];
+        const played = [first.element.dataset.played, second.element.dataset.played] as const;
+        return [{ element, players: [home, away], scores: [first.score, second.score], played, winner, isDraw }];
     });
 }
 

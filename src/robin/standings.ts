@@ -1,7 +1,9 @@
 import { define, styled } from '../element.ts';
-import { type Column, type Player, readPool, type Standing } from '../reading/ranking.ts';
-import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
+import { type Column, type Player, readStandings, type Standing, type Standings } from '../reading/ranking.ts';
+import { type Built, element, header, tableOf } from '../table/element.ts';
 import { matchesSheet } from '../table/matches.ts';
+import { KladosRounds } from '../table/rounds/element.ts';
+import { sheets as roundSheets } from '../table/rounds/rounds.ts';
 
 /** The figure that stays: the points, else the wins; in the site's own ranking, the first. */
 function recordOf(columns: readonly Column[]): number {
@@ -24,6 +26,14 @@ function fit([rank = 0, ...figures]: readonly number[], record: number): string 
     for (const [index, width] of figures.entries()) rules.push(`thead th${nth(index)} { inline-size: ${width}rem }`);
     // 9rem: the narrowest a name may get.
     let needed = figures.reduce((sum, width) => sum + width, 9 + rank);
+    // The site's own widths, as long as every column shows: the names keep their room, or the table scrolls.
+    const own = [`var(--klados-rank-width, ${rank}rem)`, ...figures.map((width, index) => `var(--klados-${index === record ? 'record' : 'stat'}-width, ${width}rem)`)];
+    const sites = [
+        `table { min-inline-size: calc(var(--klados-player-width, 9rem) + ${own.join(' + ')}) }`,
+        'thead .name { inline-size: var(--klados-player-width, auto) }',
+        ...own.map((width, index) => `thead th${index ? nth(index - 1) : ':first-child'} { inline-size: ${width} }`),
+    ];
+    rules.push(`@container (inline-size >= ${needed}rem) { ${sites.join(' ')} }`);
     for (const [index, width] of [...figures.entries()].reverse()) {
         if (index === record) continue;
         rules.push(`@container (inline-size < ${needed}rem) { tr > ${nth(index)} { display: none } }`);
@@ -35,7 +45,7 @@ function fit([rank = 0, ...figures]: readonly number[], record: number): string 
 const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
-td { block-size: 2.25rem; overflow-wrap: anywhere }
+td { block-size: var(--klados-row-height, 2.25rem); overflow-wrap: anywhere }
 [part~=qualified] { background: var(--_fill) }
 [part~=qualified] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 .end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
@@ -43,23 +53,31 @@ td { block-size: 2.25rem; overflow-wrap: anywhere }
 
 const sheet = globalThis.CSSStyleSheet && styled(css);
 
-/** The players from first to last, with their rank and their figures. */
-export class KladosRobinStandings extends KladosTable {
+/** The players from first to last, with their rank and their figures, then the matches themselves. */
+export class KladosRobinStandings extends KladosRounds<Standings> {
     protected override readonly states: readonly string[] = ['robin-standings', 'boxed', 'matched'];
     readonly #widths = new CSSStyleSheet();
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, matchesSheet, this.#widths];
-    protected override readonly tabStop = -1;
+    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, matchesSheet, ...roundSheets, this.#widths];
 
-    protected override draw(faults: Set<string>): Built | undefined {
-        const { players, columns, standings } = readPool(this, faults);
-        if (!players.length) return undefined;
-        this.#widths.replaceSync(fit(this.#measure(columns, standings), recordOf(columns)));
+    protected override read(faults: Set<string>): Standings {
+        return readStandings(this, faults);
+    }
+
+    protected override table({ columns, standings, matches }: Standings, isAlone: boolean): Required<Built> {
+        const record = recordOf(columns);
+        this.#widths.replaceSync(fit(this.#measure(columns, standings), record));
         const places = new Map<HTMLElement, HTMLElement>();
+        const rowOf = new Map<string, HTMLTableRowElement>();
         const rows = standings.map((standing, index) => {
-            const row = this.#row(standing, standings[index + 1]?.player);
+            const row = this.#row(standing, record, standings[index + 1]?.player);
             for (const listed of standing.player.elements) places.set(listed, row);
+            rowOf.set(standing.player.id, row);
             return row;
         });
+        for (const { element, sides } of isAlone ? matches : []) {
+            const row = rowOf.get(sides.find(({ player }) => player)?.player ?? '');
+            if (row) places.set(element, row);
+        }
         const headings = columns.map(({ figure, heading }) => (figure ? this.heading(figure, '') : header('col', '', heading)));
         return { table: tableOf([this.heading('rank', ''), this.heading('player', 'name'), ...headings], rows), places };
     }
@@ -72,9 +90,12 @@ export class KladosRobinStandings extends KladosTable {
         return [widthOf(ranks), ...figures];
     }
 
-    #row({ player, rank, figures }: Standing, next: Player | undefined): HTMLTableRowElement {
+    #row({ player, rank, figures }: Standing, record: number, next: Player | undefined): HTMLTableRowElement {
         const cells = figures.map((value) => element('td', '', value));
-        const row = element('tr', '', element('td', '', String(rank ?? '')), header('row', 'name', this.copy(player)), ...cells);
+        cells[record]?.part.add('record', ...(player.group === undefined ? [] : ['record-qualified']));
+        const first = element('td', '', String(rank ?? ''));
+        first.part.add('rank');
+        const row = element('tr', '', first, header('row', 'name', this.copy(player)), ...cells);
         if (player.group === undefined) return row;
         row.setAttribute('part', `qualified ${player.group}`.trim()); // open to the site's CSS
         if (next?.group !== player.group) row.className = 'end';
