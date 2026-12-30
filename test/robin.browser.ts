@@ -356,6 +356,9 @@ test('B10: the standings have a tab for every round and for each, one alone keep
     expect([await shown(), await page.locator(`${STANDINGS} table`).textContent()]).toEqual(['2 3', table]);
     await open(page, pool(STANDINGS, three, rounds, 'open-at="2"'), STANDINGS);
     expect(await shown()).toBe('2 3');
+    await open(page, pool(STANDINGS, three, [turn(1, matches[0] + matches[1])], 'per-page="1"'), STANDINGS);
+    await expect(tabs).toHaveText(['Round 1']);
+    expect([await tabs.getAttribute('aria-current'), await shown()]).toEqual(['true', '1']);
     await open(page, pool(STANDINGS, three, [...matches]), STANDINGS);
     await expect(tabs).toHaveCount(0);
 });

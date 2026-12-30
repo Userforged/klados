@@ -508,7 +508,7 @@ A line closes each group of the qualified, and a word beside the record says it 
 
 ### The rounds below
 
-The matches stand under the table, or above it, as they do under the standings of a round robin (§ 9). A row of tabs, right above them, shows every round, « All », or one alone. The table never changes.
+The matches stand under the table, or above it, as they do under the standings of a round robin (§ 9). A row of tabs, right above them, shows every round, « All », or one alone. With a single round, there is no « All »: its tab stands alone, and it has its pages. The table never changes.
 
 - **A tab says the title of its round as you wrote it**, a date or an image included, but for its links; « Round 2 » without a title. The one that shows stands out, and screen readers hear it. When the room is short, the row scrolls sideways and keeps that tab in sight.
 - **A long round goes page by page** with `per-page`, once it shows alone: a row under its matches says which ones show, « 1–8 of 22 », and leads to the page before and the page after. It leaves when the round holds on the smallest page. « All » has no pages. A round opens on its first page, and a new page is read from its top.
