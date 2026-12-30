@@ -1,0 +1,160 @@
+<button type="button">Theme: Wikipedia</button>
+<p>
+    The look of Wikipedia's brackets: the same HTML, another CSS.<br>
+    Compare with the <a href="https://en.wikipedia.org/wiki/2020_French_Open_%E2%80%93_Men's_singles#Finals" target="_blank">original</a>.
+</p>
+<style>
+body {
+    background: light-dark(#fff, #101418);
+}
+
+klados-single-classic {
+    color: light-dark(#202122, #eaecf0);
+    background: light-dark(#fff, #101418);
+    --klados-font: Arial, "Liberation Sans", sans-serif;
+    --klados-player-height: 24px;
+    --klados-match-width: 220px;
+    --klados-match-gap: 15px;
+    --klados-column-gap: 12px;
+    --klados-title-gap: 23px;
+    --klados-section-gap: 24px;
+    --klados-line-color: light-dark(#202122, #eaecf0);
+    --klados-line-width: 2px;
+    --klados-box-line: light-dark(#a2a9b1, #72777d);
+    --klados-box-fill: light-dark(#f8f9fa, #202122);
+}
+
+/* The rest is your HTML: any rule of yours reaches it. */
+[data-round] legend {
+    border: 1px solid light-dark(#a2a9b1, #72777d);
+    font-size: 14.4px;
+    font-weight: normal;
+    line-height: 23px;
+    background: light-dark(#eaecf0, #27292d);
+}
+[data-match] {
+    border-radius: 0;
+    font-size: 14.4px;
+    background: light-dark(#f8f9fa, #202122);
+}
+[data-match] li {
+    color: light-dark(#36c, #88a3e8);
+}
+[data-match] [data-place="left"] {
+    background: none;
+}
+[data-match] [data-score] {
+    border-left: 1px solid light-dark(#a2a9b1, #72777d);
+    color: light-dark(#202122, #eaecf0);
+    background: none;
+}
+</style>
+<klados-single-classic
+  min-zoom="0.1"
+  max-zoom="3"
+  hide-controls
+>
+  <h2>Roland-Garros 2020, men's singles, from the round of 16</h2>
+  <fieldset data-round="1">
+    <legend><h3>Round of 16</h3></legend>
+    <section data-match="1">
+      <ul>
+        <li data-player="djokovic" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/rs.svg" alt=""></span> Djokovic <span data-score>3</span></li>
+        <li data-player="khachanov"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ru.svg" alt=""></span> Khachanov <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="2">
+      <ul>
+        <li data-player="carreno-busta" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Carreño Busta <span data-score>3</span></li>
+        <li data-player="altmaier"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/de.svg" alt=""></span> Altmaier <span data-score>0</span></li>
+      </ul>
+    </section>
+    <section data-match="3">
+      <ul>
+        <li data-player="fucsovics"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/hu.svg" alt=""></span> Fucsovics <span data-score>1</span></li>
+        <li data-player="rublev" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ru.svg" alt=""></span> Rublev <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="4">
+      <ul>
+        <li data-player="dimitrov"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/bg.svg" alt=""></span> Dimitrov <span data-score>0</span></li>
+        <li data-player="tsitsipas" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/gr.svg" alt=""></span> Tsitsipas <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="5">
+      <ul>
+        <li data-player="sonego"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/it.svg" alt=""></span> Sonego <span data-score>0</span></li>
+        <li data-player="schwartzman" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ar.svg" alt=""></span> Schwartzman <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="6">
+      <ul>
+        <li data-player="gaston"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/fr.svg" alt=""></span> Gaston <span data-score>2</span></li>
+        <li data-player="thiem" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/at.svg" alt=""></span> Thiem <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="7">
+      <ul>
+        <li data-player="zverev"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/de.svg" alt=""></span> Zverev <span data-score>1</span></li>
+        <li data-player="sinner" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/it.svg" alt=""></span> Sinner <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="8">
+      <ul>
+        <li data-player="korda"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/us.svg" alt=""></span> Korda <span data-score>0</span></li>
+        <li data-player="nadal" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Nadal <span data-score>3</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="2">
+    <legend><h3>Quarter-finals</h3></legend>
+    <section data-match="9">
+      <ul>
+        <li data-player="djokovic" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/rs.svg" alt=""></span> Djokovic <span data-score>3</span></li>
+        <li data-player="carreno-busta"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Carreño Busta <span data-score>1</span></li>
+      </ul>
+    </section>
+    <section data-match="10">
+      <ul>
+        <li data-player="rublev"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ru.svg" alt=""></span> Rublev <span data-score>0</span></li>
+        <li data-player="tsitsipas" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/gr.svg" alt=""></span> Tsitsipas <span data-score>3</span></li>
+      </ul>
+    </section>
+    <section data-match="11">
+      <ul>
+        <li data-player="schwartzman" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ar.svg" alt=""></span> Schwartzman <span data-score>3</span></li>
+        <li data-player="thiem"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/at.svg" alt=""></span> Thiem <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="12">
+      <ul>
+        <li data-player="sinner"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/it.svg" alt=""></span> Sinner <span data-score>0</span></li>
+        <li data-player="nadal" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Nadal <span data-score>3</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="3">
+    <legend><h3>Semi-finals</h3></legend>
+    <section data-match="13">
+      <ul>
+        <li data-player="djokovic" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/rs.svg" alt=""></span> Djokovic <span data-score>3</span></li>
+        <li data-player="tsitsipas"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/gr.svg" alt=""></span> Tsitsipas <span data-score>2</span></li>
+      </ul>
+    </section>
+    <section data-match="14">
+      <ul>
+        <li data-player="schwartzman"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/ar.svg" alt=""></span> Schwartzman <span data-score>0</span></li>
+        <li data-player="nadal" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Nadal <span data-score>3</span></li>
+      </ul>
+    </section>
+  </fieldset>
+  <fieldset data-round="4">
+    <legend><h3>Final</h3></legend>
+    <section data-match="15">
+      <ul>
+        <li data-player="djokovic"><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/rs.svg" alt=""></span> Djokovic <span data-score>0</span></li>
+        <li data-player="nadal" data-winner><span data-place="left"><img src="https://cdn.jsdelivr.net/npm/flag-icons@7/flags/4x3/es.svg" alt=""></span> Nadal <span data-score>3</span></li>
+      </ul>
+    </section>
+  </fieldset>
+</klados-single-classic>

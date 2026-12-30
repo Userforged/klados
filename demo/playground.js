@@ -35,31 +35,41 @@ form.addEventListener('input', ({ target }) => {
     clearTimeout(pauses.get(target));
     pauses.set(target, setTimeout(target === css ? dress : draw, 200));
 });
+const themes = form.querySelector('[data-themes]');
 const tell = (theme) => {
-    for (const about of form.querySelectorAll('[data-about]')) about.hidden = about.dataset.about !== theme;
+    for (const about of form.querySelectorAll('.buttons ~ p')) about.hidden = about !== theme;
 };
-let isBorrowed = false; // the tournament came with a theme, and leaves with it
-for (const button of form.querySelectorAll('[data-css]')) {
-    button.addEventListener('click', async () => {
-        const [text, tournament] = await Promise.all([button.dataset.css, button.dataset.html].map(async (file) => file && (await fetch(file, { cache: 'no-cache' })).text()));
-        css.value = text;
-        tell(button.dataset.css);
-        if (tournament || isBorrowed) {
-            html.value = tournament ?? html.defaultValue;
-            draw(); // the tag takes its new attributes, read below
-        }
-        isBorrowed = Boolean(tournament);
-        const { attribute } = button.dataset;
-        // From the comment, where it waits, into the tag.
-        if (attribute && !tag.hasAttribute(attribute)) html.value = html.value.replace(`    ${attribute}\n`, '').replace('\n>', `\n  ${attribute}\n>`);
-        colour([html, css]);
-        dress();
-        draw();
+// A file of `themes/`: the button, the text below it, the CSS, then the HTML.
+const offer = async (name) => {
+    const text = await (await fetch(`themes/${name}.html`, { cache: 'no-cache' })).text();
+    // Cut as a text: a parser would lose the line breaks between the attributes.
+    const [, head, look, tournament] = text.match(/^(.*?)<style>\n(.*?)<\/style>\n(.*)$/s);
+    const template = document.createElement('template');
+    template.innerHTML = head;
+    const [button, about] = template.content.children;
+    about.hidden = true;
+    button.addEventListener('click', () => {
+        css.value = look;
+        html.value = tournament;
+        tell(about);
+        start();
     });
+    return { button, about };
+};
+if (themes) {
+    // Not before the visitor opens the panel: most of them never do.
+    form.parentElement.addEventListener(
+        'toggle',
+        async () => {
+            const offered = await Promise.all(themes.dataset.themes.split(' ').map(offer));
+            themes.append(...offered.map(({ button }) => button));
+            themes.after(...offered.map(({ about }) => about));
+        },
+        { once: true },
+    );
 }
 form.addEventListener('submit', (event) => event.preventDefault());
 form.addEventListener('reset', () => {
-    isBorrowed = false;
     tell();
     setTimeout(start); // the fields get their text back after this event
 });
