@@ -200,7 +200,9 @@ export function header(scope: 'col' | 'row', className: string, ...content: read
 
 export function tableOf(headings: readonly HTMLTableCellElement[], rows: readonly HTMLTableRowElement[]): HTMLTableElement {
     for (const row of rows) row.part.add('row');
-    return element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
+    const table = element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
+    table.part.add('table');
+    return table;
 }
 
 /** For each link copied from the page: it carries what the last draw wrote on the original, and its key finds it again once the table is made anew. */

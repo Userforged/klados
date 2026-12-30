@@ -1,5 +1,5 @@
 import { styled } from '../element.ts';
-import { keyed } from './element.ts';
+import { element, keyed } from './element.ts';
 
 const css = `
 .won { background: var(--klados-cell-win, light-dark(#cfeeda, #1d4a30)) }
@@ -17,6 +17,16 @@ const css = `
 
 /** The colours of a result, and the ring of a match to play. */
 export const cellSheet: CSSStyleSheet = globalThis.CSSStyleSheet && styled(css);
+
+/** What stands between the two scores of a match: a dash, unless the site writes otherwise. */
+export const separatorOf = (table: Element): string => table.getAttribute('score-separator') ?? '–';
+
+/** The score of a side, open to the site's CSS when it won. */
+export function scoreOf(score: string, hasWon: boolean): HTMLElement {
+    const own = element('span', '', score);
+    if (hasWon) own.part.add('winner');
+    return own;
+}
 
 /** A match that is a link gives it to its cells. */
 export function matchBox(match: HTMLElement, row: string): HTMLElement {

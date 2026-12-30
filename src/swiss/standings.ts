@@ -2,7 +2,7 @@ import type { Way, Zoom } from '../components/buttons.ts';
 import { define, styled } from '../element.ts';
 import { HEADINGS, type WrittenMatch, type WrittenSide } from '../reading/competition.ts';
 import { type Column, type Player, readSwiss, type Swiss, type SwissRound } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox } from '../table/cells.ts';
+import { cellSheet, filled, matchBox, scoreOf, separatorOf } from '../table/cells.ts';
 import { type Built, bare, element, header, KladosTable, tableOf, unread } from '../table/element.ts';
 import { matchesSheet } from '../table/matches.ts';
 import { Rounds, sheets as roundSheets } from './standings/rounds.ts';
@@ -213,7 +213,9 @@ export class KladosSwissStandings extends KladosTable {
                     if (isAlone && one.match.sides.find((side) => side.player)?.player === player.id) places.set(one.match.element, box);
                     return box;
                 });
-                return element('td', '', ...(boxes.length ? [element('div', ranks ? 'stack ranked' : 'stack', ...boxes)] : []));
+                const cell = element('td', '', ...(boxes.length ? [element('div', ranks ? 'stack ranked' : 'stack', ...boxes)] : []));
+                cell.part.add('cell');
+                return cell;
             });
             return this.#row(line, name, rounds, lines[index + 1]);
         });
@@ -287,20 +289,19 @@ export class KladosSwissStandings extends KladosTable {
 
     #box({ match, mine, other, result }: Played, row: Player, rival: HTMLElement | undefined, rank: string | undefined): HTMLElement {
         const letter = result ? this.word(result, 'short') : '';
-        const score = rival && (mine.score || other.score) ? `${mine.score}–${other.score}` : '';
+        const score = rival && (mine.score || other.score) ? [scoreOf(mine.score, mine.won), separatorOf(this), scoreOf(other.score, other.won)] : undefined;
         const isOpen = rival && !result;
         const { played } = mine.element.dataset;
-        const outcome = score ? [element('span', 'wide', score)] : letter || played ? [element('span', 'wide', unread('', letter))] : [];
+        const outcome = score ? [element('span', 'wide', ...score)] : letter || played ? [element('span', 'wide', unread('', letter))] : [];
         const short = unread(isOpen ? 'narrow open' : 'narrow', result || isOpen ? letter : '–');
         // Open to the site's CSS: a colour, a character, a deck. The ring of a match to play stays as it is.
-        if (played) {
-            for (const own of isOpen ? outcome : [...outcome, short]) {
-                own.setAttribute('part', `played ${played}`);
-                own.dataset.played = played;
-            }
+        for (const own of isOpen ? outcome : [...outcome, short]) {
+            own.setAttribute('part', ['result', result, played && `played ${played}`].filter(Boolean).join(' '));
+            if (played) own.dataset.played = played;
         }
         const name = rival?.cloneNode(true) ?? textOf(other.element);
         const opponent = rank ? element('span', 'wide rival', unread('', rank), element('span', 'sr', name)) : element('span', 'wide', name);
+        opponent.part.add('opponent');
         return filled(
             matchBox(match.element, row.id),
             result ?? '',
@@ -314,10 +315,12 @@ export class KladosSwissStandings extends KladosTable {
     #row({ player, rank, record, points, figures, fate }: Line, name: HTMLElement, rounds: readonly HTMLElement[], next: Line | undefined): HTMLTableRowElement {
         const main = element('td', this.#isLarge ? 'record large' : 'record', record, ...(fate ? [said(this.word(fate, 'label'))] : []));
         main.part.add('record', ...(fate ? [`record-${fate}`] : []));
+        const first = element('td', 'rank', rank);
+        first.part.add('rank');
         const row = element(
             'tr',
             '',
-            element('td', 'rank', rank),
+            first,
             ...(this.#isLarge ? [main, name] : [name, main]),
             ...(points === undefined ? [] : [element('td', 'points', points)]),
             ...rounds,
@@ -345,11 +348,11 @@ export class KladosSwissStandings extends KladosTable {
         // A name goes on several lines, a word does not.
         const inCells = [...played.values()].flat(2).flatMap(({ mine, other }) => {
             const rival = shortNames.get(other.player ?? '') ?? textOf(other.element);
-            return [`${mine.score}–${other.score}`, ...rival.split(/\s+/)];
+            return [`${mine.score}${separatorOf(this)}${other.score}`, ...rival.split(/\s+/)];
         });
         const inRanked = [...played.values()]
             .flat(2)
-            .map(({ mine, other, result }) => (mine.score || other.score ? `${mine.score}–${other.score}` : result ? this.word(result, 'short') : ''));
+            .map(({ mine, other, result }) => (mine.score || other.score ? `${mine.score}${separatorOf(this)}${other.score}` : result ? this.word(result, 'short') : ''));
         const unranked = [...played.values()]
             .flat(2)
             .flatMap(({ other }) => (rankOf(other, ranks) ? [] : (shortNames.get(other.player ?? '') ?? textOf(other.element)).split(/\s+/)));

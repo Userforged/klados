@@ -367,6 +367,7 @@ A list of players without `data-standings` says who takes part, and ranks nobody
 | `points` | the standings | see above |
 | `meetings` | the cross table | how many times two players meet: a whole number, `1` by default and for anything else |
 | `home-away` | the cross table | present, each match shows only in the row of the player written first, the one at home |
+| `score-separator` | the cross table | what stands between the two scores of a cell, `–` by default: `score-separator=":"` shows « 2:1 » |
 | `short-<word>` | both | a heading as it shows. The words: `player`, `rank`, `played`, `won`, `drawn`, `lost`, `points` |
 | `label-<word>` | both | the same in full, for screen readers, and under the pointer on a heading; also `label-open`, a match to play, for screen readers only |
 
@@ -375,7 +376,7 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 ### The cross table
 
 - **A match that is a link** gives it to its cells. Until a match is over, its score shows without the look of a result; without a score either, it is still to play.
-- **A cell** holds the full score, the player of its row first, in the direction of the page: « 2–1 » for Goku, « 1–2 » for Batman. A result without a score shows as `short-won`, `short-drawn` or `short-lost`: W, D or L. A player's own cell is struck.
+- **A cell** holds the full score, the player of its row first, in the direction of the page: « 2–1 » for Goku, « 1–2 » for Batman. A result without a score shows as `short-won`, `short-drawn` or `short-lost`: W, D or L. The score of the side that won is open to your CSS as the part `winner`. A player's own cell is struck.
 - **Each match shows in the cells of both players.** Those who meet several times have all their matches there, in the order of the page.
 - **A match still to come shows as an open place**, whether you wrote it or not: as many as `meetings` says, less those written.
 - **With `home-away`**, a row hosts at most half of the meetings, rounded up. An open place shows while the two players have meetings left and the row has hosted fewer than that; a cell that awaits none is blank. When they meet an odd number of times, both cells may await the same match, until you write who is at home. Nothing says that the rows are those at home: say it beside the table.
@@ -385,7 +386,7 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 
 - **The columns**: the rank, the name, then the figures.
 - **When the room is short**, the figures drawn from the results leave one at a time: `lost`, `drawn`, `won`, `played`. The rank and the points stay; so do the wins, in a game without points.
-- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave. In both tables, `heading` reaches every heading of a column, and `row` every row of a player.
+- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave. In both tables, `table` reaches the table, and `heading` every heading of a column, and `row` every row of a player.
 
 ```css
 klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) }
@@ -495,6 +496,7 @@ The matches stand under the table, or above it, as they do under the standings o
 | `per-page` | how many matches of a round show at a time, whole numbers from 1. Without any, all of them |
 | `points`, `qualified-wins`, `eliminated-losses` | see above |
 | `opponent` | `rank`: a cell names the opponent by their rank, before the result, on one line, « 14 2–1 ». Screen readers hear the name too. One who is not in the table, because you show the first players only, gives theirs on their side of the match: `<li data-rank="149">Mario</li>`, without `data-player`, or they would have a row too. An opponent without a rank keeps their name, as with anything else |
+| `score-separator` | as in § 9. The record keeps its dash |
 | `large-record` | present, the record stands right after the rank, in large; when Klados counts points, they take its place there, and the record leaves |
 | `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | hides « All »; the tabs of the rounds and the two buttons that turn the pages; all of them, the row of the pages included |
 | `label-out` | the word on the tab of every round, « All » by default |
@@ -526,10 +528,16 @@ Klados says what is true, your CSS how it shows. `::part()` reaches:
 
 | Part | Is |
 |---|---|
+| `table` | the table: a `max-inline-size` keeps it narrower than the rounds below |
 | `heading` | a heading of the table |
 | `row` | the row of a player; also `qualified`, with the name of the group, or `eliminated` |
+| `rank` | the rank in a row |
 | `record` | the record in a row; also `record-qualified` or `record-eliminated` |
-| `played`, and the words of `data-played` | the result in a cell, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
+| `cell` | a round in a row, empty or not |
+| `result` | the result in a cell: its score, or its letter when the room is short; also `won`, `drawn` or `lost` |
+| `winner` | in a cell, the score of the side that won |
+| `opponent` | the opponent in a cell |
+| `played`, and the words of `data-played` | that result, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
 | `rounds` | the row of the tabs |
 | `pager` | the row of the pages; in it, `shown`, « 1–8 of 22 », and `sizes`, the numbers offered |
 | `button` | every tab and every button; also `out`, the tab of every round, `round`, `size`, `up` or `down`; also `current`, the tab or the size that shows, or `disabled`, when it leads nowhere |
@@ -546,6 +554,13 @@ klados-swiss-standings::part(record-qualified)::after { content: " ✓" / ""; co
 
 
 The text after the slash is what screen readers say, nothing when empty. In a short room, a cell that keeps its result alone keeps its parts, but for a match to play, which shows its ring.
+
+A custom property set on a row reaches its cells: with it, the rank takes the colour of the group.
+
+```css
+klados-swiss-standings::part(qualified) { --mark: green }
+klados-swiss-standings::part(rank) { border-inline-start: 6px solid var(--mark, transparent) }
+```
 
 A `part` that you write inside a name, on a photo or on a second line, follows it into the table, and one inside the title of a round into its tab: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
 

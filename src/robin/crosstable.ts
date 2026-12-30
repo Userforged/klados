@@ -1,6 +1,6 @@
 import { define, styled } from '../element.ts';
 import { type Meeting, type Player, type Pool, readPool } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox } from '../table/cells.ts';
+import { cellSheet, filled, matchBox, scoreOf, separatorOf } from '../table/cells.ts';
 import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
 
 export interface Cell {
@@ -108,12 +108,12 @@ export class KladosRobinCrosstable extends KladosTable {
 
     #result(meeting: Meeting, row: Player): HTMLElement {
         const side = meeting.players[0] === row ? 0 : 1;
-        const [mine, other] = [meeting.scores[side], meeting.scores[1 - side]];
-        const score = mine || other ? `${mine}–${other}` : '';
+        const [mine = '', other = ''] = [meeting.scores[side], meeting.scores[1 - side]];
         const result = meeting.isDraw ? 'drawn' : meeting.winner && (meeting.winner === row ? 'won' : 'lost');
+        const score = mine || other ? element('span', '', scoreOf(mine, result === 'won'), separatorOf(this), scoreOf(other, result === 'lost')) : undefined;
         const box = matchBox(meeting.element, row.id);
         if (!result) return score ? filled(box, '', score) : this.#open(box);
-        return filled(box, result, score || this.word(result, 'short'), element('span', 'sr', ` ${this.word(result, 'label')}`));
+        return filled(box, result, score ?? this.word(result, 'short'), element('span', 'sr', ` ${this.word(result, 'label')}`));
     }
 
     #open(box: HTMLElement): HTMLElement {

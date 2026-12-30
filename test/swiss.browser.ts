@@ -92,7 +92,11 @@ test('B4: a result carries what its player played, beside the rank of the oppone
         match(2, played('Mario', 'ken', ''), side('Frieren')),
         match(3, played('Zelda', 'ken', '2', 'data-winner'), '<li data-rank="149">Link</li>'),
     ];
-    await open(page, `<style>${SWISS}::part(ryu)::before { content: "R" }</style>${swiss(round(1, ...matches), 'points="3 1 0" large-record opponent="rank"')}`, SWISS);
+    await open(
+        page,
+        `<style>${SWISS}::part(ryu)::before { content: "R" }</style>${swiss(round(1, ...matches), 'points="3 1 0" large-record opponent="rank" score-separator=":"')}`,
+        SWISS,
+    );
 
     const rows = await page.locator(`${SWISS} tbody tr`).evaluateAll((all) =>
         (all as HTMLTableRowElement[]).map((row) => {
@@ -105,16 +109,17 @@ test('B4: a result carries what its player played, beside the rank of the oppone
                 result?.part,
                 drawn,
                 result?.textContent,
+                result?.querySelector('[part="winner"]')?.textContent,
             ].join(', ');
         }),
     );
 
     expect(rows).toEqual([
-        '3, Goku, 3, played ryu, "R", 2–1',
-        '3, Zelda, 149, played ken, none, W',
-        '0, Batman, 1, played chun li, none, 1–2',
-        '0, Mario, 3, played ken, none, ',
-        '0, Frieren, 3, , , ',
+        '3, Goku, 3, result won played ryu, "R", 2:1, 2',
+        '3, Zelda, 149, result won played ken, none, W, ',
+        '0, Batman, 1, result lost played chun li, none, 1:2, 2',
+        '0, Mario, 3, result played ken, none, , ',
+        '0, Frieren, 3, , , , ',
     ]);
 });
 
