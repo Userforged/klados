@@ -62,9 +62,9 @@ In a bracket, your matches are your elements: style them with your own CSS. Each
 
 ```css
 klados-single-classic {
-  --klados-line-color: teal;
-  --klados-line-radius: 0.5rem;
-  --klados-match-width: 14rem;
+  --single-classic-line-color: teal;
+  --single-classic-line-radius: 0.5rem;
+  --single-classic-match-width: 14rem;
 }
 ```
 

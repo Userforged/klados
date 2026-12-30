@@ -133,7 +133,7 @@ In a bracket:
 In the match box, that of the two `classic` and of the standings:
 
 - **`data-winner`** turns the name bold, and gives the score the winner's colour. Screen readers do not hear it: when the score does not tell who won, a penalty shoot-out or a forfeit, say it in the name of the winner. A draw without a score shows nothing either: write a score, or a word.
-- **The score and the left place** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`--klados-font`), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
+- **The score and the left place** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`font-family`, § 7), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
 - **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
 - **Score and places are optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
 
@@ -181,36 +181,54 @@ Klados always shows every match it can. In a bracket, one left out of a round it
 
 ## 7. Style
 
-Sixteen custom properties, set on the tag or above it. All are optional. A round robin takes eight of them, and three more come with the tables (§ 9).
+Each view has settings of its own: custom properties, set on the tag or above it, all optional. **Their names open with the view, as its tag names it**: `--single-classic-match-gap` for `<klados-single-classic>`, `--swiss-standings-match-gap` for `<klados-swiss-standings>`. The tables of this document give what comes after, `match-gap`; those of the round robin and of the Swiss system are in § 9 and § 10.
 
-| Custom property | For | Sets | Default |
-|---|---|---|---|
-| `--klados-line-color` | every bracket | the colour of the lines | `currentColor`; in the circle, a grey, `light-dark(#7d8790, #8b949e)` |
-| `--klados-line-width` | every bracket | their thickness | `1px`; in the circle, `2px` |
-| `--klados-line-radius` | the two `classic` | the rounding of their corners | `0px` |
-| `--klados-match-width` | the two `classic`, the two standings | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow; in the standings, `11.25rem` at least, the room of a line being shared |
-| `--klados-player-height` | the two `classic`, the two standings | in the match box, the height of each side, the line above included; what does not fit is cut, so leave room for the line above if you write one; one match alone on screen may be taller, to show its names in full | `1.75rem`; `2.5rem` as soon as one side of the view has a line above |
-| `--klados-match-gap` | the two `classic`, the two standings | the smallest space between two matches of a round | `0.75rem` |
-| `--klados-column-gap` | the two `classic` | the space between two rounds | from `1.5rem` to `4.5rem`, as the room allows |
-| `--klados-title-gap` | the two `classic`, the two standings | the space between the title of a round and the first match below it; in a bracket, never less than half of `--klados-match-gap` | `0.5rem` |
-| `--klados-section-gap` | `<klados-double-classic>` | the space between the winners' side and the losers' side | `2rem` |
-| `--klados-font` | every view | the font of the view | the fixed-width font of the device; in the circle, that of the page |
-| `--klados-limit-color` | the two `classic` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
-| `--klados-winner-color` | the two `classic`, the two standings | in the match box, the background of the winner's score; its text takes the background colour of the color scheme. In the standings, the line after the qualified, and in a round robin their mark | `light-dark(#1f2328, #e6e8eb)` |
-| `--klados-box-line` | the two `classic`, the tables | in the match box, its border and the line between the two sides; in a table, its lines | `light-dark(#c4cad1, #4b535c)` |
-| `--klados-box-fill` | every view | the background of the score and the left place of a match box; in the circle, that of a slice; in a table, that of the headings, and in a round robin that of the qualified | `light-dark(#eef0f2, #2a2f36)` |
-| `--klados-slice-winner` | `<klados-single-circle>` | the slice of a winner | `light-dark(#c9dffc, #1f3f66)` |
-| `--klados-flip` | `<klados-single-circle>` | how far a name or an image that would stand upside down is turned | `180deg` |
+```css
+:root {
+  --single-classic-match-gap: 1rem;
+  --double-classic-match-gap: 0.5rem;
+}
+```
 
-- A view offers only the settings that act on it: the second column says which. One made for several views means the same in all of them; a view that needs its own adds it to this table.
+The two `classic`:
+
+| After the name of the view | Sets | Default |
+|---|---|---|
+| `font-family` | the font of the view | the fixed-width font of the device |
+| `match-width` | the width of every match, padding and border included | from `8rem` to `11.25rem`, as wide as two rounds side by side allow |
+| `match-gap` | the smallest space between two matches of a round | `0.75rem` |
+| `round-gap` | the space between two rounds | from `1.5rem` to `4.5rem`, as the room allows |
+| `title-gap` | the space between the title of a round and the first match below it, never less than half of `match-gap` | `0.5rem` |
+| `section-gap` | in `<klados-double-classic>` alone, the space between the winners' side and the losers' side | `2rem` |
+| `line-color` | the colour of the lines | `currentColor` |
+| `line-width` | their thickness | `1px` |
+| `line-radius` | the rounding of their corners | `0px` |
+| `edge-color` | the edge that lights up when there is nothing further that way | `#e5484d`, a discreet red |
+| `match-player-height` | in the match box, the height of each side, the line above included; what does not fit is cut, so leave room for the line above if you write one; one match alone on screen may be taller, to show its names in full | `1.75rem`; `2.5rem` as soon as one side of the view has a line above |
+| `match-border-color` | in the match box, its border and the line between the two sides | `light-dark(#c4cad1, #4b535c)` |
+| `match-score-background` | in the match box, the background of the score and of the left and right places | `light-dark(#eef0f2, #2a2f36)` |
+| `match-winner-score-background` | that of the winner's score; its text takes the background colour of the color scheme | `light-dark(#1f2328, #e6e8eb)` |
+
+`<klados-single-circle>`:
+
+| After `--single-circle-` | Sets | Default |
+|---|---|---|
+| `font-family` | the font of the view | that of the page |
+| `line-color` | the colour of the lines | a grey, `light-dark(#7d8790, #8b949e)` |
+| `line-width` | their thickness | `2px` |
+| `slice-background` | the background of a slice | `light-dark(#eef0f2, #2a2f36)` |
+| `winner-slice-background` | that of the slice of a winner | `light-dark(#c9dffc, #1f3f66)` |
+| `upside-down-rotate` | how far a name or an image that would stand upside down is turned | `180deg` |
+
+- A setting acts on one view, and sets one thing. A view offers only those that act on it.
 - They change with the page: in a media or container query, a theme, a hover. Klados draws again by itself.
 - The colours of the match box and of the tables follow the `color-scheme` of your page: without `color-scheme: light dark`, they stay light.
 
 The rest of this section is about the brackets.
 
 - Any other look of a match or a title (background, border, font, colours) is ordinary CSS on your own elements.
-- **Every match has the same height**: twice `--klados-player-height`, plus its lines. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
-- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides, scores and places, the height of the sides (`--klados-player-height` sets it), the width of scores and places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
+- **Every match has the same height**: twice `match-player-height`, plus its lines. A border or a padding of yours on the matches adds to it; the tallest match of the rounds on screen sets the spacing of all.
+- These belong to Klados, no rule of yours can change them: the width of a match; `position`, `inset`, `margin` and the place in the grid of matches and titles; in the match box, also the margins and padding of the sides, scores and places, the height of the sides (`match-player-height` sets it), the width of scores and places, and `white-space` on sides and lines above: a name holds on one line, unless its match is alone on screen. Everything else is yours. Nothing stops these, so leave them alone: `translate`, `transform` and `align-self` on matches and titles, which would shift them out of their place; `max-width` on matches and `max-height` on sides, which hold their size. A `transition: all` of yours would animate the placement.
 - The rest of Klados' CSS sits in `@layer klados`, so any rule of yours outside a layer wins over it.
 - **The elements between the tag and the matches are opened** once the bracket is drawn (`display: contents`): their own layout, margins, background, `position`, `overflow` or `transform` no longer count. Without JavaScript, they count again.
 - **The tag takes the width of its container and never widens it.** Its content gives it no width: in a `display: flex` row, give it one, or `flex: 1`.
@@ -220,7 +238,7 @@ The rest of this section is about the brackets.
 - **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds that hold at 100 %, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
 - `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden. `hidden` on the tag hides it too.
 - The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
-- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `--klados-section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
+- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
 - Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
 - **The look of a round's title** is the same for a `<legend>`, a heading, or a heading in a `<legend>`: bold, a little larger than the text around. Your CSS changes it.
@@ -267,7 +285,7 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 ```
 
 - **One item per player**: an image, directly inside the side, or else a text; next to an image, a text does not show, but a screen reader still reads it. Without a text, give the image an `alt`. It is as large as its slice allows, and a long name gets smaller rather than cut. **One score**: `data-score`, two characters or so, against the border the two opponents share, or at the foot of a slice higher than it is wide. The places do not show. They stay in your HTML.
-- **Everything follows the ring**, tilted, but never upside down: what would be is turned back by half a turn. `--klados-flip: 0deg` leaves it as the circle puts it, the scores and the final excepted.
+- **Everything follows the ring**, tilted, but never upside down: what would be is turned back by half a turn. `--single-circle-upside-down-rotate: 0deg` leaves it as the circle puts it, the scores and the final excepted.
 - **Scores show all together or not at all**: as soon as those of every match on screen can be read. `score-rounds="3"` on the tag also hides them when more than three rounds show, `score-rounds="0"` always.
 - **`data-winner` colours the slice**, and tells where the line to the next match begins.
 - **It opens on the whole bracket.** `in` takes the outer round away, `out` brings it back. When there is room, the rings come apart, and a curved line leads each winner to its slice in the next match; before a result, it leaves from between the two players.
@@ -281,8 +299,8 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 - Two fingers do not zoom the view.
 - A press on a slice belongs to the view: a link or a button inside a side does not receive it. The keyboard reaches a match that is a link, and brings it in sight.
 - **With the keyboard**, on one of the two buttons, the up and down arrows put in the middle the match shown above or below it, and the right arrow the next one. When the bracket stops before its final, the right arrow goes from one last match to another. A key that leads nowhere scrolls the page as usual. When the buttons are hidden, the view itself takes the focus for these keys.
-- **A background or a border on a match or a side does not show**: `--klados-box-fill` and `--klados-slice-winner` colour the slices. The colour, the font family and the weight of a side are yours; its size and its spacing belong to Klados. A name takes the size of a new font at the next change of the page.
-- The table of § 7 says which properties act here. `min-zoom` and `max-zoom` do not: the furthest level is always the whole bracket.
+- **A background or a border on a match or a side does not show**: `slice-background` and `winner-slice-background` colour the slices. The colour, the font family and the weight of a side are yours; its size and its spacing belong to Klados. A name takes the size of a new font at the next change of the page.
+- `min-zoom` and `max-zoom` do not act here: the furthest level is always the whole bracket.
 
 ## 9. The round robin
 
@@ -412,13 +430,25 @@ klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) 
 | `winner` | the cross table | the score of the side that won |
 | `played`, and the words of `data-played` | the cross table | that result, when the player of the row says what they played in that match, as in § 10: `<li data-player="goku" data-played="home">`. A match still to play has it too, beside its open place |
 
-| Custom property | For | Sets | Default |
+The custom properties, named as § 7 says, `--robin-crosstable-…` or `--robin-standings-…`:
+
+| After the name of the view | For | Sets | Default |
 |---|---|---|---|
-| `--klados-player-width` | both | the width of the column of the names; in the cross table, some two fifths of the tag at most, or the names would hide the cells of a phone | from the names and the room |
-| `--klados-rank-width`, `--klados-record-width` | the standings | that of the rank, and of the figure in bold | from its texts |
-| `--klados-stat-width` | the standings | that of every other figure | the same |
-| `--klados-cell-width` | the cross table | the least width of a cell | from the names above |
-| `--klados-row-height` | both | the least height of a row | `2.25rem` |
+| `font-family` | both | the font of the view | the fixed-width font of the device |
+| `table-border-color` | both | the lines of the table, and the one under the tabs | `light-dark(#c4cad1, #4b535c)` |
+| `heading-background` | both | the background of the headings; in the cross table, the names are headings too, and the cells where a player meets themself are filled alike | `light-dark(#eef0f2, #2a2f36)` |
+| `player-column-width` | both | the width of the column of the names; in the cross table, some two fifths of the tag at most, or the names would hide the cells of a phone | from the names and the room |
+| `row-height` | both | the least height of a row | `2.25rem` |
+| `cell-width` | the cross table | the least width of a cell | from the names above |
+| `won-cell-background` | the cross table | the background of a win | `light-dark(#cfeeda, #1d4a30)` |
+| `drawn-cell-background` | the cross table | that of a draw | `light-dark(#f3ecc8, #494120)` |
+| `lost-cell-background` | the cross table | that of a loss | `light-dark(#f9dcdc, #54272a)` |
+| `rank-column-width`, `record-column-width` | the standings | the width of the rank, and of the figure in bold | from its texts |
+| `stat-column-width` | the standings | that of every other figure | the same |
+| `qualified-row-background` | the standings | the background of the rows of the qualified | `light-dark(#eef0f2, #2a2f36)` |
+| `qualified-border-color` | the standings | their mark, and the line after them | `light-dark(#1f2328, #e6e8eb)` |
+| `match-width` | the standings | the width of a match, below the table | `11.25rem` at least, the room of a line being shared |
+| `match-gap`, `title-gap`, `match-player-height`, `match-border-color`, `match-score-background`, `match-winner-score-background` | the standings | the matches below the table, as in § 7, but that `title-gap` has no least value | the same |
 
 In the standings, a width holds as long as every column shows: one value serves a desktop and a phone. When they ask for more than the room, the names keep theirs and the table scrolls sideways.
 
@@ -428,14 +458,6 @@ In the standings, a width holds as long as every column shows: one value serves 
 - **What the table shows leaves your list**: Klados writes `hidden` and `style` on the players and the matches that have their place in it. An element of yours that holds players or matches, all of them gone, goes too, with all it holds: put the title of a list in the same element as the list, and what must stay readable outside of it. Leave out a list that is still empty, or its title stays alone.
 - **A direct link** to a match (`href="#…"`, its `id`) leads to its cell in the cross table, in the row of the player written first; under the standings, to the match itself. One to a player leads to their row.
 - **Any change** of your HTML shows at once, without a movement. The scroll and the keyboard stay where they were.
-
-| Custom property | For | Sets | Default |
-|---|---|---|---|
-| `--klados-cell-win` | the cross table, the Swiss system | the background of a win | `light-dark(#cfeeda, #1d4a30)` |
-| `--klados-cell-draw` | the same | that of a draw | `light-dark(#f3ecc8, #494120)` |
-| `--klados-cell-loss` | the same | that of a loss | `light-dark(#f9dcdc, #54272a)` |
-
-Of the properties of § 7, these act here too: `--klados-font`, `--klados-box-line` for the lines, `--klados-box-fill` for the headings and the rows of the qualified, and, in the standings, `--klados-winner-color` for the mark of the qualified and the line after them, `--klados-player-height`, `--klados-match-width`, `--klados-match-gap` and `--klados-title-gap` for the matches.
 
 ### When this HTML is wrong
 
@@ -593,13 +615,14 @@ klados-swiss-standings::part(rank) { border-inline-start: 6px solid var(--mark, 
 
 A `part` that you write inside a name, on a photo or on a second line, follows it into the table, and one inside the title of a round into its tab: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
 
-The custom properties are those of the standings of a round robin (§ 9), but the qualified have no background: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name. To them add the three colours of the cells, `--klados-cell-win`, `--klados-cell-draw` and `--klados-cell-loss`, and the sizes:
+The custom properties, after `--swiss-standings-`, are those of the standings of a round robin (§ 9), but the qualified have no background: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name; `qualified-border-color` is the line after them alone. To them add `won-cell-background`, `drawn-cell-background` and `lost-cell-background`, those of the cross table, and:
 
-| Custom property | Sets | Default |
+| After `--swiss-standings-` | Sets | Default |
 |---|---|---|
-| `--klados-rank-width`, `--klados-player-width`, `--klados-record-width`, `--klados-points-width`, `--klados-round-width` | the width of that column, of every round for the last one | from its texts and the room |
-| `--klados-stat-width` | that of every figure after the rounds | the same |
-| `--klados-row-height` | the least height of a row | `2.875rem` |
+| `cell-background` | the background of a cell without a result | `light-dark(#eef0f2, #2a2f36)` |
+| `points-column-width`, `round-column-width` | the width of the points, and of every round | from its texts and the room |
+| `stat-column-width` | that of every figure after the rounds | the same |
+| `row-height` | the least height of a row | `2.875rem` |
 
 Klados does not count what your CSS adds: a letter or a small square fits, for a word widen the column. When the player column has a width too, what is left of the room is shared among all of them. One value serves every screen: it holds as long as the column shows in full. Once the names are short, theirs follows the room again, and so does that of the rounds once a cell keeps its result alone. To go further, write a media query, or a width that follows that of the table: `clamp(4rem, 8cqi, 7rem)`.
 
