@@ -55,7 +55,6 @@ const sheet = globalThis.CSSStyleSheet && styled(css);
 export class KladosRobinCrosstable extends KladosTable {
     protected override readonly states: readonly string[] = ['robin-crosstable'];
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet];
-    protected override readonly tabStop = 0;
 
     protected override draw(faults: Set<string>): Built | undefined {
         const pool = readPool(this, faults);

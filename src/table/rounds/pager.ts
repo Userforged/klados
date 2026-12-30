@@ -1,6 +1,6 @@
 import { isHidden } from '../../components/buttons.ts';
-import { element } from '../../table/element.ts';
-import type { Form, Word } from '../../table/words.ts';
+import { element } from '../element.ts';
+import type { Form, Word } from '../words.ts';
 
 /** What of a round shows. Pages count from 0. */
 export interface Paged {

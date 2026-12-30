@@ -1,7 +1,7 @@
 import { css as buttonCss, isHidden, type Way, type Zoom } from '../../components/buttons.ts';
 import { hide, release, reveal } from '../../components/place.ts';
 import { styled } from '../../element.ts';
-import type { Form, Word } from '../../table/words.ts';
+import type { Form, Word } from '../words.ts';
 import { button as buttonOf, Pager, look as pagerLook } from './pager.ts';
 
 export interface Round {

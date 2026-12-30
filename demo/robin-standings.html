@@ -51,6 +51,15 @@
   points="3 1 0"
 >
   <!-- Left out, these attributes keep their default.
+    hide-zoom-buttons
+    hide-move-buttons
+    hide-controls
+    label-out="All"
+    label-round="Round"
+    short-pages="of" label-pages="Pagination"
+    short-size="Show" label-size="Matches per page"
+    short-up="Previous" label-up="Previous page"
+    short-down="Next" label-down="Next page"
     short-rank="#" label-rank="Rank"
     short-player="" label-player="Player"
     short-played="P" label-played="Played"
@@ -58,6 +67,9 @@
     short-drawn="D" label-drawn="Drawn"
     short-lost="L" label-lost="Lost"
     short-points="Pts" label-points="Points"
+  These have none. Left out, the table and the rounds both show, on every
+  round: show="rounds table", "table" or "rounds",
+  open-at="5" (a data-match), per-page="1 2" (matches of a round).
   Move one into the tag above to change it. -->
   <h2>2026 World Cup, group H</h2>
   <fieldset data-round="1">
@@ -124,6 +136,7 @@
                     <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 /* What Klados draws or measures itself: its variables. */
 klados-robin-standings {
+  --klados-row-height: 2.25rem;
   --klados-match-gap: 0.75rem;
   --klados-title-gap: 0.5rem;
   --klados-winner-color: light-dark(#1f2328, #e6e8eb);
@@ -131,14 +144,21 @@ klados-robin-standings {
   --klados-box-fill: light-dark(#eef0f2, #2a2f36);
 
   /* Left out, these follow the content, the room or the device. */
+  /* --klados-rank-width: 3.25rem; */
+  /* --klados-player-width: 14rem; */
+  /* --klados-record-width: 3.25rem; */
+  /* --klados-stat-width: 3.25rem; */
   /* --klados-match-width: 11.25rem; */
   /* --klados-player-height: 1.75rem; */
   /* --klados-font: system-ui; */
 }
 
-/* The table is a copy of your HTML: your rules reach the rows of the qualified only. */
+/* The table is a copy of your HTML: your rules reach it by its parts. */
 klados-robin-standings::part(qualified) {
   font-style: normal;
+}
+klados-robin-standings::part(record) {
+  font-weight: 700;
 }
 
 /* The matches are your HTML: any rule of yours reaches it. A few examples. */
@@ -165,8 +185,8 @@ klados-robin-standings::part(qualified) {
             </div>
             <div class="buttons">
                 <button type="reset">Default</button>
-                <button type="button" data-css="wikipedia-robin.css">Theme: Wikipedia</button>
-                <button type="button" data-css="liquipedia-robin.css">Theme: Liquipedia</button>
+                <button type="button" data-css="wikipedia-robin.css" data-attribute="hide-controls">Theme: Wikipedia</button>
+                <button type="button" data-css="liquipedia-robin.css" data-attribute="hide-controls">Theme: Liquipedia</button>
             </div>
             <p data-about="wikipedia-robin.css" hidden>
                 The look of Wikipedia's tables: the same HTML, another CSS.<br>

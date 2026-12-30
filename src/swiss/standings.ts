@@ -1,14 +1,13 @@
-import type { Way, Zoom } from '../components/buttons.ts';
 import { define, styled } from '../element.ts';
-import { HEADINGS, type WrittenMatch, type WrittenSide } from '../reading/competition.ts';
-import { type Column, type Player, readSwiss, type Swiss, type SwissRound } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox, scoreOf, separatorOf } from '../table/cells.ts';
-import { type Built, bare, element, header, KladosTable, tableOf, unread } from '../table/element.ts';
+import type { WrittenMatch, WrittenSide } from '../reading/competition.ts';
+import { type Column, type Player, type RankedRound, readSwiss, type Swiss } from '../reading/ranking.ts';
+import { cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
+import { type Built, bare, element, header, tableOf, unlinked, unread } from '../table/element.ts';
 import { matchesSheet } from '../table/matches.ts';
-import { Rounds, sheets as roundSheets } from './standings/rounds.ts';
+import { KladosRounds } from '../table/rounds/element.ts';
+import { sheets as roundSheets } from '../table/rounds/rounds.ts';
 import { fit, type Widths, widthOf } from './standings/widths.ts';
 
-export type Result = 'won' | 'drawn' | 'lost';
 type Fate = 'qualified' | 'eliminated';
 /** Of each player of the table, as text. */
 type Ranks = ReadonlyMap<string, string>;
@@ -25,7 +24,7 @@ export interface Played {
 const isWritten = ({ figure }: Column): boolean => !figure;
 
 /** Whether the column of a round shows its title, as long as there is room: the site has written no shorter one. */
-const hasLongTitle = ({ heading }: SwissRound): boolean => heading !== undefined && heading.dataset.short === undefined;
+const hasLongTitle = ({ heading }: RankedRound): boolean => heading !== undefined && heading.dataset.short === undefined;
 
 /** Of each player, their matches in each round. */
 export function cells({ players, rounds }: Pick<Swiss, 'players' | 'rounds'>): ReadonlyMap<Player, readonly (readonly Played[])[]> {
@@ -94,21 +93,6 @@ const textOf = (side: HTMLElement): string => bare(side).textContent.trim();
 /** The rank of an opponent, when the cells show it: that of the table, else the one written on their side. */
 const rankOf = ({ player, element }: WrittenSide, ranks: Ranks | undefined): string | undefined => ranks && (ranks.get(player ?? '') || element.dataset.rank);
 
-/** Said to screen readers only. */
-const said = (words: string): HTMLElement => element('span', 'sr', ` ${words}`);
-
-function unlinked(name: HTMLElement): HTMLElement {
-    for (const link of name.querySelectorAll('a')) link.replaceWith(...link.childNodes);
-    return name;
-}
-
-/** What the page's own title of a round says, without the elements that have no place in a button. */
-function words(heading: HTMLElement): readonly Node[] {
-    const copy = unlinked(heading.cloneNode(true) as HTMLElement);
-    for (const inner of copy.querySelectorAll(HEADINGS)) inner.replaceWith(...inner.childNodes);
-    return [...copy.childNodes];
-}
-
 /** A name in little room, without its link: the images and the short name, else the name. */
 function face(name: HTMLElement, short: string | undefined): HTMLElement {
     unlinked(name);
@@ -117,71 +101,16 @@ function face(name: HTMLElement, short: string | undefined): HTMLElement {
 }
 
 /** The players from first to last, with their record and one cell per round, then the matches themselves. */
-export class KladosSwissStandings extends KladosTable {
+export class KladosSwissStandings extends KladosRounds<Swiss> {
     protected override readonly states: readonly string[] = ['swiss-standings', 'boxed', 'matched'];
     readonly #widths = new CSSStyleSheet();
     protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet, matchesSheet, ...roundSheets, this.#widths];
-    protected override readonly tabStop = 0;
-    readonly #bar: HTMLElement = element('div', 'rounds');
-    #rounds: Rounds | undefined;
 
-    override disconnectedCallback(): void {
-        super.disconnectedCallback();
-        this.#rounds?.show();
+    protected override read(faults: Set<string>): Swiss {
+        return readSwiss(this, faults);
     }
 
-    showRound(rank: number): void {
-        this.#rounds?.showRound(rank);
-    }
-
-    zoom(way: Zoom): void {
-        this.#rounds?.zoom(way);
-    }
-
-    move(way: Way): void {
-        this.#rounds?.move(way);
-    }
-
-    protected override draw(faults: Set<string>): Built | undefined {
-        const swiss = readSwiss(this, faults);
-        const show = (this.getAttribute('show') ?? '').split(/\s+/).filter((part) => part === 'table' || part === 'rounds');
-        const hasTable = !show.length || show.includes('table');
-        const hasRounds = !show.length || show.includes('rounds');
-        const isEmpty = !swiss.players.length;
-        this.#rounds ??= new Rounds(
-            this,
-            this.#bar,
-            (word, form) => this.word(word, form),
-            (act) => this.write(act),
-        );
-        this.#arrange(show[0] === 'rounds', this.#rounds.pager);
-        const tabbed = swiss.rounds.map((round) => ({
-            ...round,
-            matches: round.matches.map(({ element }) => element),
-            words: round.heading ? words(round.heading) : [this.#title(round)],
-        }));
-        this.#rounds.show(isEmpty || !hasRounds ? [] : tabbed, this.getAttribute('label-out') ?? 'All');
-        if (isEmpty) return undefined;
-        const gone = [...this.#rounds.off, ...(hasTable ? [] : swiss.players.flatMap(({ elements }) => elements))].map((own) => [own, undefined] as const);
-        if (!hasTable) return { places: new Map(gone) };
-        const { table, places } = this.#table(swiss, !hasRounds);
-        return { table, places: new Map([...gone, ...places]) };
-    }
-
-    /** In the tree itself, so that the keyboard and screen readers follow. The frame alone moves, and only when it must: it drops its focus. */
-    #arrange(isRoundsFirst: boolean, pager: HTMLElement): void {
-        const root = this.shadowRoot;
-        if (!pager.isConnected) {
-            this.frame.after(this.#bar);
-            root?.append(pager);
-        }
-        if (isRoundsFirst === (root?.lastElementChild === this.frame)) return;
-        if (isRoundsFirst) root?.append(this.frame);
-        else root?.firstElementChild?.after(this.frame);
-    }
-
-    /** The table alone takes the matches it shows out of the page's list, too. */
-    #table(swiss: Swiss, isAlone: boolean): Required<Built> {
+    protected override table(swiss: Swiss, isAlone: boolean): Required<Built> {
         const faces = new Map(swiss.players.map((player) => [player.id, face(this.copy(player), player.short)]));
         const played = cells(swiss);
         const lines = this.#lines(swiss);
@@ -259,17 +188,13 @@ export class KladosSwissStandings extends KladosTable {
         return Number.isInteger(bound) && bound >= 1 ? bound : Number.POSITIVE_INFINITY;
     }
 
-    #title({ rank, heading }: SwissRound): string {
-        return heading?.textContent.trim() ?? `${this.word('round', 'label')} ${rank}`;
-    }
-
-    #shortTitle({ rank, heading }: SwissRound): string {
+    #shortTitle({ rank, heading }: RankedRound): string {
         return heading?.dataset.short ?? `${this.word('round', 'short')}${rank}`;
     }
 
-    #roundHeading(round: SwissRound, index: number): HTMLTableCellElement {
+    #roundHeading(round: RankedRound, index: number): HTMLTableCellElement {
         const short = this.#shortTitle(round);
-        const full = this.#title(round);
+        const full = this.titleOf(round);
         const forms = hasLongTitle(round) ? [element('span', 'full', full), unread('tiny', short)] : [unread('', short), element('span', 'sr', full)];
         const th = header('col', `round r${index}`, ...forms);
         th.title = full;
@@ -294,11 +219,8 @@ export class KladosSwissStandings extends KladosTable {
         const { played } = mine.element.dataset;
         const outcome = score ? [element('span', 'wide', ...score)] : letter || played ? [element('span', 'wide', unread('', letter))] : [];
         const short = unread(isOpen ? 'narrow open' : 'narrow', result || isOpen ? letter : '–');
-        // Open to the site's CSS: a colour, a character, a deck. The ring of a match to play stays as it is.
-        for (const own of isOpen ? outcome : [...outcome, short]) {
-            own.setAttribute('part', ['result', result, played && `played ${played}`].filter(Boolean).join(' '));
-            if (played) own.dataset.played = played;
-        }
+        // The ring of a match to play stays as it is.
+        for (const own of isOpen ? outcome : [...outcome, short]) showing(own, result, played);
         const name = rival?.cloneNode(true) ?? textOf(other.element);
         const opponent = rank ? element('span', 'wide rival', unread('', rank), element('span', 'sr', name)) : element('span', 'wide', name);
         opponent.part.add('opponent');
@@ -375,7 +297,7 @@ export class KladosSwissStandings extends KladosTable {
             record: Math.max(widthOf([record?.heading ?? this.word('record', 'short')], 3, 0.25), this.#isLarge ? widthOf(records, 1, 0.5, 10, 1.5) : widthOf(records, 1, 1.25)),
             isLarge: this.#isLarge,
             points: points.length ? widthOf([this.word('points', 'short'), ...points], 2.5) : 0,
-            titled: rounds.map((round) => Math.max(cell, widthOf([hasLongTitle(round) ? this.#title(round) : this.#shortTitle(round)], 4.5))),
+            titled: rounds.map((round) => Math.max(cell, widthOf([hasLongTitle(round) ? this.titleOf(round) : this.#shortTitle(round)], 4.5))),
             cell,
             result,
             figures: figures.map(({ heading }, index) => widthOf([heading, ...lines.map((line) => line.figures[index] ?? '')], 3.25)),
