@@ -13,7 +13,7 @@ import { Base, settings, styled } from '../element.ts';
 import { Fitting, READABLE, type Rest } from '../navigation/fit.ts';
 import { Gestures } from '../navigation/gestures.ts';
 import { Groups } from '../navigation/groups.ts';
-import { Levels, type Step } from '../navigation/levels.ts';
+import { isDressed, Levels, type Step } from '../navigation/levels.ts';
 import { Pinch } from '../navigation/pinch.ts';
 import { Rounds } from '../navigation/rounds.ts';
 import { crop, NOTHING, type Screen } from '../navigation/screen.ts';
@@ -67,6 +67,8 @@ export abstract class KladosBracket extends Base {
     /** Where the wheel began to turn. */
     #wheelFrom = { first: 0, group: 0 };
     #screen: Screen = NOTHING;
+    /** `open-at` counts once: then the visitor stays where they are, whatever the page writes there. */
+    #opened = false;
     #fit: Rest = { scale: 1, head: 0, pitch: 1, stops: [0], together: false, sides: [{ start: 0, first: 0, last: 0 }] };
     /** The page's elements this view wrote on. */
     #placed = new Set<HTMLElement>();
@@ -181,7 +183,6 @@ export abstract class KladosBracket extends Base {
         entitle(this, this.#internals);
         if (!this.isConnected) return; // a size or a gesture may report after the tag has left the page
         if (!this.#groups.scroll.resting) this.#visitor.remember(); // the browser moves a scroll before it tells of it
-        const id = wanted ?? this.#visitor.id;
         const stale = this.#watch.changed(); // asked at each redraw: ours may come before the report of a late stylesheet
         const reading = read(this, this.sections, this.#warned);
         const written = new Set([...reading.matches.map(({ element }) => element), ...reading.rounds.flatMap(({ title }) => title ?? [])]);
@@ -192,14 +193,19 @@ export abstract class KladosBracket extends Base {
             if (!reading.sides.has(this.#visitor.section)) this.#visitor.reset(reading.matches[0]?.round.section);
             const { section: side, rank: least } = this.#visitor;
             const here = Math.min(reading.columns, ...reading.rounds.filter(({ rank, section }) => section === side && rank >= least).map(({ column: own }) => own));
-            const to = reading.matches.find(({ element }) => element.dataset.match === wanted);
-            if (to) this.#visitor.turnTo(to.round.section);
             for (const state of ['drawn', 'boxed', this.view]) this.#internals.states.add(state); // before that, the tag is no box that a height could fill
+            this.#opened ||= column !== undefined || wanted !== undefined; // the visitor moves already
+            const asked = wanted ?? (this.#opened ? undefined : this.getAttribute('open-at'));
+            this.#opened ||= isDressed(reading.matches[0]); // without the view's stylesheet, other rounds hold
+            const id = asked ?? this.#visitor.id;
+            const to = reading.matches.find(({ element }) => element.dataset.match === asked);
+            const start = column ?? (wanted === undefined ? to?.column : undefined) ?? here;
+            if (to) this.#visitor.turnTo(to.round.section);
             const { room } = this.#parts;
             this.#buttons.offer();
             const show = (again: boolean): void => {
                 this.#levels.refresh(reading, again);
-                this.#show(crop(reading, this.#levels.level, column ?? here, reading.sides.get(this.#visitor.section)), id, here);
+                this.#show(crop(reading, this.#levels.level, start, reading.sides.get(this.#visitor.section)), id, here);
             };
             show(stale);
             // The view may have brought the page's own scrollbar, which takes its share of the width.

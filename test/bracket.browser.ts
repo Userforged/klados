@@ -581,6 +581,22 @@ test.describe('B4: wrong HTML', () => {
         }
     });
 
+    test('B4: open-at opens on the round of that match, in sight, then the visitor stays there', async ({ page }) => {
+        await page.setViewportSize({ width: 500, height: 700 });
+        await open(page, write(rounds(64), 'open-at="48"'));
+        const opening = await look(page);
+        expect(opening.lowest).toBe(2);
+        expect(opening.on).toContain('48'); // the last match of its round, below the frame;
+
+        await page.locator(TAG).evaluate((host) => {
+            host.setAttribute('open-at', '1');
+            host.querySelector('[data-match="48"] li')?.append('!');
+        });
+        await rest(page);
+
+        expect((await look(page)).on).toEqual(opening.on);
+    });
+
     test('B4: a link brings a match of a round already on screen in sight', async ({ page }) => {
         await page.setViewportSize({ width: 500, height: 700 });
         const linked = ['4', '14', '27', '40'];
@@ -1626,7 +1642,7 @@ test.describe('B12: faults that must not come back', () => {
             await page.route('**/bare.html*', (route) =>
                 route.fulfill({
                     contentType: 'text/html',
-                    body: `<!DOCTYPE html><html lang="en"><meta charset="utf-8">${route.request().url().endsWith('?css') ? link : ''}${write(rounds(32))}`,
+                    body: `<!DOCTYPE html><html lang="en"><meta charset="utf-8">${route.request().url().endsWith('?css') ? link : ''}${write(rounds(32), 'open-at="30"')}`,
                 }),
             );
             await page.goto('/bare.html?css');

@@ -23,6 +23,7 @@ First version, not on npm yet.
 - Lines from each match of a bracket to the one its winner plays next, found from the players and the results you mark. While a player is not known, their side says which match they will come from, so the bracket is drawn in full from the first day.
 - In the two brackets made of boxes and under both standings, a match box with places for a flag, a score and a team, and a colour for the winner; the rest of its look is your own CSS.
 - These two open with each match at the size you gave it, on as many rounds as hold, and scroll by whole groups, with a finger, a wheel or the keyboard. An edge lights up when nothing remains that way.
+- `open-at` opens these two on the round of a match, and on its side in a double elimination: on the day of the semi-finals, visitors land on them.
 - A zoom of these two by whole rounds, on round sizes, from the whole bracket, when the frame can hold it, to a single match, with two buttons or two fingers. `min-zoom` sets how far back it goes, `max-zoom` how large matches grow.
 - Arrows beside their matches lead to those off screen: the one a player comes from, the one the winner plays next.
 - Four methods for your own buttons, in the brackets: `zoom()`, `move()`, `back()` and `forward()`; the circle has no `move()`.

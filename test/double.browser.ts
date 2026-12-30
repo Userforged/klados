@@ -417,6 +417,18 @@ test.describe('B19: the page replaced', () => {
         expect(lowest).toBe(1);
     });
 
+    test("B19: open-at a match of the losers' side opens on that side, on its round", async ({ page }) => {
+        const data = double(32);
+        const { rank, matches } = losers(data)[2] as Data[number];
+        const { id } = matches.at(-1) as Data[number]['matches'][number];
+        await start(page, data, `open-at="${id}"`);
+
+        const { lowest, on } = await look(page, DOUBLE);
+
+        expect(on).toContain(id);
+        expect(lowest).toBe(rank);
+    });
+
     test('B19: the side on screen removed by the page, what is left shows from its first round', async ({ page }) => {
         const data = skipped(double(16));
         await start(page, data);
