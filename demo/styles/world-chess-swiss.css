@@ -12,20 +12,23 @@ klados-swiss-standings {
     color: #fff;
     background: #000;
     font-weight: 300;
-    --klados-font: Outfit, system-ui, sans-serif;
-    --klados-cell-win: transparent;
-    --klados-cell-draw: transparent;
-    --klados-cell-loss: transparent;
-    --klados-box-line: #333;
-    --klados-box-fill: #000;
-    --klados-rank-width: 1.25rem;
-    --klados-record-width: 4rem;
-    --klados-player-width: 16.4rem;
-    --klados-round-width: 4.296rem;
-    --klados-row-height: 4rem;
-    --klados-player-height: 48px;
-    --klados-match-width: minmax(min(100%, 17rem), 1fr);
-    --klados-match-gap: 1.25rem;
+    --swiss-standings-font-family: Outfit, system-ui, sans-serif;
+    --swiss-standings-won-cell-background: transparent;
+    --swiss-standings-drawn-cell-background: transparent;
+    --swiss-standings-lost-cell-background: transparent;
+    --swiss-standings-table-border-color: #333;
+    --swiss-standings-match-border-color: #333;
+    --swiss-standings-heading-background: #000;
+    --swiss-standings-cell-background: #000;
+    --swiss-standings-match-score-background: #000;
+    --swiss-standings-rank-column-width: 1.25rem;
+    --swiss-standings-record-column-width: 4rem;
+    --swiss-standings-player-column-width: 16.4rem;
+    --swiss-standings-round-column-width: 4.296rem;
+    --swiss-standings-row-height: 4rem;
+    --swiss-standings-match-player-height: 48px;
+    --swiss-standings-match-width: minmax(min(100%, 17rem), 1fr);
+    --swiss-standings-match-gap: 1.25rem;
 }
 klados-swiss-standings h2 {
     margin: 0 0 1.25rem;

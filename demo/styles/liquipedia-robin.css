@@ -6,15 +6,22 @@ klados-robin-crosstable,
 klados-robin-standings {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#fdfcff, #121212);
-    --klados-font: "Open Sans", Arial, sans-serif;
-    --klados-cell-win: light-dark(#d6f5d6, #104210);
-    --klados-cell-draw: light-dark(#ffc, #330);
-    --klados-cell-loss: light-dark(#fad1d1, #4a0808);
-    --klados-winner-color: light-dark(#00000014, #404040);
-    --klados-box-line: light-dark(#00000014, #404040);
-    --klados-box-fill: light-dark(#eaf0f8, #282828);
-    --klados-player-height: 24px;
-    --klados-match-width: 220px;
+    --robin-crosstable-font-family: "Open Sans", Arial, sans-serif;
+    --robin-crosstable-won-cell-background: light-dark(#d6f5d6, #104210);
+    --robin-crosstable-drawn-cell-background: light-dark(#ffc, #330);
+    --robin-crosstable-lost-cell-background: light-dark(#fad1d1, #4a0808);
+    --robin-crosstable-table-border-color: light-dark(#00000014, #404040);
+    --robin-crosstable-heading-background: light-dark(#eaf0f8, #282828);
+    --robin-standings-font-family: "Open Sans", Arial, sans-serif;
+    --robin-standings-qualified-border-color: light-dark(#00000014, #404040);
+    --robin-standings-match-winner-score-background: light-dark(#00000014, #404040);
+    --robin-standings-table-border-color: light-dark(#00000014, #404040);
+    --robin-standings-match-border-color: light-dark(#00000014, #404040);
+    --robin-standings-heading-background: light-dark(#eaf0f8, #282828);
+    --robin-standings-qualified-row-background: light-dark(#eaf0f8, #282828);
+    --robin-standings-match-score-background: light-dark(#eaf0f8, #282828);
+    --robin-standings-match-player-height: 24px;
+    --robin-standings-match-width: 220px;
 }
 klados-robin-standings::part(qualified) {
     background: light-dark(#d1ffcc, #030);

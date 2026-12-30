@@ -5,21 +5,25 @@ body {
 klados-swiss-standings {
     color: light-dark(#282828, #fff);
     background: light-dark(#fdfcff, #121212);
-    --klados-font: "Open Sans", Arial, sans-serif;
-    --klados-cell-win: transparent;
-    --klados-cell-draw: transparent;
-    --klados-cell-loss: transparent;
-    --klados-winner-color: light-dark(#00000014, #ffffff14);
-    --klados-box-line: light-dark(#00000014, #ffffff14);
-    --klados-box-fill: light-dark(#f3f2f5, #1b1b1b);
-    --klados-rank-width: 34px;
-    --klados-player-width: 240px;
-    --klados-record-width: 55px;
-    --klados-round-width: 68px;
-    --klados-row-height: 65px;
-    --klados-player-height: 36px;
-    --klados-match-width: 100%;
-    --klados-match-gap: 0px;
+    --swiss-standings-font-family: "Open Sans", Arial, sans-serif;
+    --swiss-standings-won-cell-background: transparent;
+    --swiss-standings-drawn-cell-background: transparent;
+    --swiss-standings-lost-cell-background: transparent;
+    --swiss-standings-qualified-border-color: light-dark(#00000014, #ffffff14);
+    --swiss-standings-match-winner-score-background: light-dark(#00000014, #ffffff14);
+    --swiss-standings-table-border-color: light-dark(#00000014, #ffffff14);
+    --swiss-standings-match-border-color: light-dark(#00000014, #ffffff14);
+    --swiss-standings-heading-background: light-dark(#f3f2f5, #1b1b1b);
+    --swiss-standings-cell-background: light-dark(#f3f2f5, #1b1b1b);
+    --swiss-standings-match-score-background: light-dark(#f3f2f5, #1b1b1b);
+    --swiss-standings-rank-column-width: 34px;
+    --swiss-standings-player-column-width: 240px;
+    --swiss-standings-record-column-width: 55px;
+    --swiss-standings-round-column-width: 68px;
+    --swiss-standings-row-height: 65px;
+    --swiss-standings-match-player-height: 36px;
+    --swiss-standings-match-width: 100%;
+    --swiss-standings-match-gap: 0px;
 }
 /* The sum of its columns, or it would share out the rest of the page. */
 klados-swiss-standings::part(table) {
