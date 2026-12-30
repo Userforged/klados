@@ -35,12 +35,12 @@ const look = `
     overflow-x: auto;
     scrollbar-width: thin;
     margin-block-end: 1rem;
-    border-block-end: 1px solid var(--_line);
+    border-block-end: 1px solid var(--_border);
     font-size: .875rem;
     line-height: 1.2;
 }
 .rounds button { flex: none; min-block-size: 44px; border-block-end: 3px solid transparent; padding: .25rem .75rem }
-.rounds button:hover { background: var(--_fill) }
+.rounds button:hover { background: color-mix(in srgb, currentColor 7%, transparent) }
 .rounds button:focus-visible { outline: 2px solid; outline-offset: -2px }
 .rounds [aria-current] { border-block-end-color: currentColor; font-weight: 700 }
 `;

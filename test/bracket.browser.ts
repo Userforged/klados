@@ -402,7 +402,7 @@ test.describe('B2: the places around a name', () => {
         expect(await seen(page)).toEqual(places);
 
         for (const font of ['Arial, sans-serif', 'Times New Roman, serif']) {
-            await page.locator(TAG).evaluate((host, font) => host.style.setProperty('--klados-font', font), font);
+            await page.locator(TAG).evaluate((host, font) => host.style.setProperty('--single-classic-font-family', font), font);
             expect(await seen(page)).toEqual(places);
         }
     });
@@ -790,7 +790,7 @@ test.describe('B7: the page around the view', () => {
         const [top] = await inSight();
 
         for (const gap of ['1.5rem', '3rem', '0.25rem']) {
-            await page.locator(TAG).evaluate((host, gap) => (host as HTMLElement).style.setProperty('--klados-match-gap', gap), gap);
+            await page.locator(TAG).evaluate((host, gap) => (host as HTMLElement).style.setProperty('--single-classic-match-gap', gap), gap);
             await rest(page);
             expect(await inSight()).toContain(top);
         }
@@ -979,7 +979,7 @@ test.describe('B7: the sizes a site sets', () => {
         await open(page, write(rounds(4)));
         expect(await space()).toBeGreaterThan(24);
 
-        await set(page, '--klados-column-gap', '2rem');
+        await set(page, '--single-classic-round-gap', '2rem');
 
         expect(await space()).toBeCloseTo(32, 0);
     });
@@ -988,7 +988,7 @@ test.describe('B7: the sizes a site sets', () => {
         const sides = (): Promise<number[]> => page.locator('[data-match] li').evaluateAll((all) => [...new Set(all.map((side) => side.getBoundingClientRect().height))]);
         await open(page, write(rounds(4)));
 
-        await set(page, '--klados-player-height', '3.5rem');
+        await set(page, '--single-classic-match-player-height', '3.5rem');
 
         expect(await sides()).toEqual([56]);
 
@@ -1131,7 +1131,7 @@ test.describe('B8: the steps of the zoom', () => {
     ] as const) {
         test(`B8: ${players} players at ${width} x ${height}, every step is a round size that costs a tenth at most`, async ({ page }) => {
             await page.setViewportSize({ width, height });
-            await open(page, write(rounds(players), 'style="--klados-match-width: 200px"'));
+            await open(page, write(rounds(players), 'style="--single-classic-match-width: 200px"'));
             const see = async () => {
                 const { on, rounds: count, width: shown } = await whole(page);
                 const scale = shown / 200;
@@ -1642,7 +1642,7 @@ test.describe('B12: faults that must not come back', () => {
         });
 
         test('B12c: a rule of the site arrives after the script', async ({ page }) => {
-            const rule = `${TAG} { --klados-match-gap: 4rem }`;
+            const rule = `${TAG} { --single-classic-match-gap: 4rem }`;
             await open(page, `<style>${rule}</style>${write(rounds(32))}`);
             const expected = await drawn(page);
             await open(page, write(rounds(32)));
@@ -1727,7 +1727,7 @@ test.describe('B12: faults that must not come back', () => {
         };
 
         for (const gap of ['0.41rem', '13.37px', '0.75rem']) {
-            await open(page, write(rounds(1024), `style="--klados-match-gap: ${gap}"`));
+            await open(page, write(rounds(1024), `style="--single-classic-match-gap: ${gap}"`));
             await last(`gap ${gap}`);
         }
         await through(page, 'out', () => Promise.resolve());
@@ -1985,7 +1985,7 @@ test.describe('#32: what a site chooses', () => {
         const GIVEN = 160;
         for (const max of [undefined, 1, 1.5]) {
             const attribute = max === undefined ? '' : `max-zoom="${max}"`;
-            await open(page, `${write(rounds(16), attribute)}<style>${TAG} { --klados-match-width: ${GIVEN}px }</style>`);
+            await open(page, `${write(rounds(16), attribute)}<style>${TAG} { --single-classic-match-width: ${GIVEN}px }</style>`);
             const seen = async (): Promise<{ on: number; share: number }> => {
                 const { on, width } = await look(page);
                 return { on: on.length, share: width / GIVEN };

@@ -6,17 +6,27 @@ klados-single-classic,
 klados-double-classic {
     color: light-dark(#202122, #eaecf0);
     background: light-dark(#fff, #101418);
-    --klados-font: Arial, "Liberation Sans", sans-serif;
-    --klados-player-height: 24px;
-    --klados-match-width: 220px;
-    --klados-match-gap: 15px;
-    --klados-column-gap: 12px;
-    --klados-title-gap: 23px;
-    --klados-section-gap: 24px;
-    --klados-line-color: light-dark(#202122, #eaecf0);
-    --klados-line-width: 2px;
-    --klados-box-line: light-dark(#a2a9b1, #72777d);
-    --klados-box-fill: light-dark(#f8f9fa, #202122);
+    --single-classic-font-family: Arial, "Liberation Sans", sans-serif;
+    --single-classic-match-player-height: 24px;
+    --single-classic-match-width: 220px;
+    --single-classic-match-gap: 15px;
+    --single-classic-round-gap: 12px;
+    --single-classic-title-gap: 23px;
+    --single-classic-line-color: light-dark(#202122, #eaecf0);
+    --single-classic-line-width: 2px;
+    --single-classic-match-border-color: light-dark(#a2a9b1, #72777d);
+    --single-classic-match-score-background: light-dark(#f8f9fa, #202122);
+    --double-classic-font-family: Arial, "Liberation Sans", sans-serif;
+    --double-classic-match-player-height: 24px;
+    --double-classic-match-width: 220px;
+    --double-classic-match-gap: 15px;
+    --double-classic-round-gap: 12px;
+    --double-classic-title-gap: 23px;
+    --double-classic-section-gap: 24px;
+    --double-classic-line-color: light-dark(#202122, #eaecf0);
+    --double-classic-line-width: 2px;
+    --double-classic-match-border-color: light-dark(#a2a9b1, #72777d);
+    --double-classic-match-score-background: light-dark(#f8f9fa, #202122);
 }
 
 /* Both sides at once, as in the original, where the window has room for eight rounds. */

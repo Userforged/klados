@@ -1,7 +1,7 @@
-import { define, styled } from '../element.ts';
+import { define, settings, styled } from '../element.ts';
 import { type Column, type Player, readStandings, type Standing, type Standings } from '../reading/ranking.ts';
-import { type Built, element, header, tableOf } from '../table/element.ts';
-import { matchesSheet } from '../table/matches.ts';
+import { type Built, element, header, TABLE, tableOf } from '../table/element.ts';
+import { MATCHES, matchesSheet } from '../table/matches.ts';
 import { KladosRounds } from '../table/rounds/element.ts';
 import { sheets as roundSheets } from '../table/rounds/rounds.ts';
 
@@ -27,10 +27,13 @@ function fit([rank = 0, ...figures]: readonly number[], record: number): string 
     // 9rem: the narrowest a name may get.
     let needed = figures.reduce((sum, width) => sum + width, 9 + rank);
     // The site's own widths, as long as every column shows: the names keep their room, or the table scrolls.
-    const own = [`var(--klados-rank-width, ${rank}rem)`, ...figures.map((width, index) => `var(--klados-${index === record ? 'record' : 'stat'}-width, ${width}rem)`)];
+    const own = [
+        `var(--robin-standings-rank-column-width, ${rank}rem)`,
+        ...figures.map((width, index) => `var(--robin-standings-${index === record ? 'record' : 'stat'}-column-width, ${width}rem)`),
+    ];
     const sites = [
-        `table { min-inline-size: calc(var(--klados-player-width, 9rem) + ${own.join(' + ')}) }`,
-        'thead .name { inline-size: var(--klados-player-width, auto) }',
+        `table { min-inline-size: calc(var(--robin-standings-player-column-width, 9rem) + ${own.join(' + ')}) }`,
+        'thead .name { inline-size: var(--robin-standings-player-column-width, auto) }',
         ...own.map((width, index) => `thead th${index ? nth(index - 1) : ':first-child'} { inline-size: ${width} }`),
     ];
     rules.push(`@container (inline-size >= ${needed}rem) { ${sites.join(' ')} }`);
@@ -45,19 +48,19 @@ function fit([rank = 0, ...figures]: readonly number[], record: number): string 
 const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
-td { block-size: var(--klados-row-height, 2.25rem); overflow-wrap: anywhere }
-[part~=qualified] { background: var(--_fill) }
-[part~=qualified] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
-.end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+td { block-size: var(--robin-standings-row-height, 2.25rem); overflow-wrap: anywhere }
+[part~=qualified] { background: var(--robin-standings-qualified-row-background, light-dark(#eef0f2, #2a2f36)) }
+[part~=qualified] > :first-child { box-shadow: inset 3px 0 var(--robin-standings-qualified-border-color, light-dark(#1f2328, #e6e8eb)) }
+.end > * { border-block-end: 2px solid var(--robin-standings-qualified-border-color, light-dark(#1f2328, #e6e8eb)) }
 `;
 
-const sheet = globalThis.CSSStyleSheet && styled(css);
+const sheets = globalThis.CSSStyleSheet ? [settings('robin-standings', [...TABLE, ...MATCHES]), styled(css), matchesSheet, ...roundSheets] : [];
 
 /** The players from first to last, with their rank and their figures, then the matches themselves. */
 export class KladosRobinStandings extends KladosRounds<Standings> {
     protected override readonly states: readonly string[] = ['robin-standings', 'boxed', 'matched'];
     readonly #widths = new CSSStyleSheet();
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, matchesSheet, ...roundSheets, this.#widths];
+    protected override readonly sheets: readonly CSSStyleSheet[] = [...sheets, this.#widths];
 
     protected override read(faults: Set<string>): Standings {
         return readStandings(this, faults);

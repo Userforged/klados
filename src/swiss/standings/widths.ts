@@ -33,7 +33,7 @@ export function fit({ rank, name, shortName, record, isLarge, points, titled, ce
     const kept = rank + record + points;
     const roomy = titled.map((width) => Math.max(ROOMY, width));
     // The site's own width holds as long as the column shows in full: what it chose for a wide screen would hide the rounds of a phone.
-    const own = (column: string, width: number): string => `var(--klados-${column}-width, ${width}rem)`;
+    const own = (column: string, width: number): string => `var(--swiss-standings-${column}-column-width, ${width}rem)`;
     const round = (width: number): string => own('round', width);
     const first = own('rank', rank);
     const main = own('record', record);
@@ -45,7 +45,7 @@ export function fit({ rank, name, shortName, record, isLarge, points, titled, ce
     const rules = [
         `.frame { --_player: ${own('player', shortName)}; --_rounds: ${total(titled.map(round))}; --_stats: ${shown(figures.length)} }`,
         `thead .rank { inline-size: ${first} }`,
-        'thead .name { inline-size: var(--klados-player-width, auto) }',
+        'thead .name { inline-size: var(--swiss-standings-player-column-width, auto) }',
         `thead .record { inline-size: ${main} }`,
         `thead .points { inline-size: ${own('points', points)} }`,
         ...titled.map((width, index) => `thead .r${index} { inline-size: ${round(width)} }`),

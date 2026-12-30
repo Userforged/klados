@@ -71,18 +71,18 @@
                     <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 /* What Klados draws or measures itself: its variables. */
 klados-robin-crosstable {
-  --klados-cell-win: light-dark(#cfeeda, #1d4a30);
-  --klados-cell-draw: light-dark(#f3ecc8, #494120);
-  --klados-cell-loss: light-dark(#f9dcdc, #54272a);
-  --klados-box-line: light-dark(#c4cad1, #4b535c);
-  --klados-box-fill: light-dark(#eef0f2, #2a2f36);
+  --robin-crosstable-won-cell-background: light-dark(#cfeeda, #1d4a30);
+  --robin-crosstable-drawn-cell-background: light-dark(#f3ecc8, #494120);
+  --robin-crosstable-lost-cell-background: light-dark(#f9dcdc, #54272a);
+  --robin-crosstable-table-border-color: light-dark(#c4cad1, #4b535c);
+  --robin-crosstable-heading-background: light-dark(#eef0f2, #2a2f36);
 
-  --klados-row-height: 2.25rem;
+  --robin-crosstable-row-height: 2.25rem;
 
   /* Left out, the widths follow the names, and the font is the fixed-width one of the device. */
-  /* --klados-player-width: 13rem; */
-  /* --klados-cell-width: 5rem; */
-  /* --klados-font: system-ui; */
+  /* --robin-crosstable-player-column-width: 13rem; */
+  /* --robin-crosstable-cell-width: 5rem; */
+  /* --robin-crosstable-font-family: system-ui; */
 }
 
 /* The table is a copy of your HTML: only these variables reach it, no rule of yours. */

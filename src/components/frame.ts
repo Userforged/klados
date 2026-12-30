@@ -21,7 +21,7 @@ export const css: string = `
 :host {
     display: block;
     background: Canvas;
-    font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace);
+    font-family: var(--_site-font-family, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace);
 }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
@@ -71,12 +71,12 @@ export const css: string = `
 .frame:has(> .across > .down:focus-visible) { outline: auto }
 .board {
     --_half: calc((var(--_inline, 100vw) - 2 * ${EDGE}px - var(--_least)) / 2); /* two rounds side by side, on a phone */
-    --_width: var(--klados-match-width, clamp(8rem, var(--_half), 11.25rem));
-    --_match-gap: var(--klados-match-gap, .75rem);
-    --_title-gap: var(--klados-title-gap, .5rem);
-    --_least: var(--klados-column-gap, 1.5rem);
+    --_width: var(--_site-match-width, clamp(8rem, var(--_half), 11.25rem));
+    --_match-gap: var(--_site-match-gap, .75rem);
+    --_title-gap: var(--_site-title-gap, .5rem);
+    --_least: var(--_site-round-gap, 1.5rem);
     --_spread: calc((var(--_room, 0px) - var(--_count, 1) * var(--_width)) / max(1, var(--_count, 1) - 1));
-    --_gap: var(--klados-column-gap, clamp(var(--_least), var(--_spread), 3 * var(--_least)));
+    --_gap: var(--_site-round-gap, clamp(var(--_least), var(--_spread), 3 * var(--_least)));
     position: relative;
     inline-size: max-content;
     background: inherit;
@@ -109,7 +109,7 @@ export const css: string = `
 .probe {
     position: absolute;
     visibility: hidden;
-    inline-size: var(--klados-line-radius, 0px);
+    inline-size: var(--_site-line-radius, 0px);
     block-size: calc(var(--_match-gap) + var(--_title-gap) + var(--_section-gap, 0px));
     padding-inline: var(--_width) var(--_gap);
     padding-block: var(--_title-gap) var(--_match-gap);
@@ -124,7 +124,7 @@ export const css: string = `
 [data-edge=up] { --_at: top; --_push: 0 12px }
 [data-edge=down] { --_at: bottom; --_push: 0 -12px }
 .light { /* a halo over a thin bar, both against the edge */
-    --_limit: var(--klados-limit-color, #e5484d);
+    --_limit: var(--_site-edge-color, #e5484d);
     --_halo: none;
     position: absolute;
     inset: 0 var(--_margin);

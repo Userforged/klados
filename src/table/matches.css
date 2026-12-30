@@ -2,8 +2,8 @@
 @layer klados {
     :state(matched) {
         --_two: 3ch; /* room for a score of three digits */
-        --_columns: repeat(auto-fill, var(--klados-match-width, minmax(min(100%, 11.25rem), 1fr)));
-        --_match-gap: var(--klados-match-gap, 0.75rem);
+        --_columns: repeat(auto-fill, var(--_site-match-width, minmax(min(100%, 11.25rem), 1fr)));
+        --_match-gap: var(--_site-match-gap, 0.75rem);
 
         /* Matches directly in the tag: they share the grid of their slot, as Chromium knows no `:host(:has())`. */
         &:has(> [data-match]) {
@@ -38,7 +38,7 @@
             margin-block-end: 1.5rem;
 
             :is(legend, h1, h2, h3, h4, h5, h6):not([data-match] *, legend *) {
-                margin: 0 0 var(--klados-title-gap, 0.5rem);
+                margin: 0 0 var(--_site-title-gap, 0.5rem);
                 padding: 0;
                 font-weight: bold;
                 font-size: 1.17em;
@@ -49,7 +49,7 @@
             }
             /* A heading among the matches is an item of their grid, whose gap comes on top. */
             &:has(> [data-match]) > :is(h1, h2, h3, h4, h5, h6) {
-                margin-block-end: calc(var(--klados-title-gap, 0.5rem) - var(--_match-gap));
+                margin-block-end: calc(var(--_site-title-gap, 0.5rem) - var(--_match-gap));
             }
         }
 

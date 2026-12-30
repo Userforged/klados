@@ -74,21 +74,21 @@
                     <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 /* What Klados draws or measures itself: its variables. */
 klados-single-classic {
-  --klados-line-color: currentColor;
-  --klados-line-width: 1px;
-  --klados-line-radius: 0px;
-  --klados-match-gap: 0.75rem;
-  --klados-title-gap: 0.5rem;
-  --klados-winner-color: light-dark(#1f2328, #e6e8eb);
-  --klados-box-line: light-dark(#c4cad1, #4b535c);
-  --klados-box-fill: light-dark(#eef0f2, #2a2f36);
-  --klados-limit-color: #e5484d;
+  --single-classic-line-color: currentColor;
+  --single-classic-line-width: 1px;
+  --single-classic-line-radius: 0px;
+  --single-classic-match-gap: 0.75rem;
+  --single-classic-title-gap: 0.5rem;
+  --single-classic-match-winner-score-background: light-dark(#1f2328, #e6e8eb);
+  --single-classic-match-border-color: light-dark(#c4cad1, #4b535c);
+  --single-classic-match-score-background: light-dark(#eef0f2, #2a2f36);
+  --single-classic-edge-color: #e5484d;
 
   /* Left out, these follow the content, the room or the device. */
-  /* --klados-match-width: 11.25rem; */
-  /* --klados-player-height: 1.75rem; */
-  /* --klados-column-gap: 1.5rem; */
-  /* --klados-font: system-ui; */
+  /* --single-classic-match-width: 11.25rem; */
+  /* --single-classic-match-player-height: 1.75rem; */
+  /* --single-classic-round-gap: 1.5rem; */
+  /* --single-classic-font-family: system-ui; */
 }
 
 /* The rest is your HTML: any rule of yours reaches it. A few examples. */
@@ -105,7 +105,7 @@ klados-single-classic {
   color: inherit;
 }
 [data-match] [data-place="left"] {
-  background: var(--klados-box-fill);
+  background: var(--single-classic-match-score-background);
 }
 [data-match] [data-score] {
   border-radius: 0;

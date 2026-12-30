@@ -1,14 +1,22 @@
 klados-single-classic,
 klados-double-classic {
-    --klados-font: Arial, "Liberation Sans", sans-serif;
-    --klados-player-height: 22px;
-    --klados-match-width: 150px;
-    --klados-match-gap: 20px;
-    --klados-column-gap: 40px;
-    --klados-section-gap: 40px;
-    --klados-line-color: #666;
-    --klados-line-width: 2px;
-    --klados-box-line: #999;
+    --single-classic-font-family: Arial, "Liberation Sans", sans-serif;
+    --single-classic-match-player-height: 22px;
+    --single-classic-match-width: 150px;
+    --single-classic-match-gap: 20px;
+    --single-classic-round-gap: 40px;
+    --single-classic-line-color: #666;
+    --single-classic-line-width: 2px;
+    --single-classic-match-border-color: #999;
+    --double-classic-font-family: Arial, "Liberation Sans", sans-serif;
+    --double-classic-match-player-height: 22px;
+    --double-classic-match-width: 150px;
+    --double-classic-match-gap: 20px;
+    --double-classic-round-gap: 40px;
+    --double-classic-section-gap: 40px;
+    --double-classic-line-color: #666;
+    --double-classic-line-width: 2px;
+    --double-classic-match-border-color: #999;
 }
 
 /* Both sides at once, as in the original, where the window has room for eight rounds. */

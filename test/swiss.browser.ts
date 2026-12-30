@@ -126,7 +126,7 @@ test('B4: a result carries what its player played, beside the rank of the oppone
 test('B5: a width set by the site never takes the room of the names', async ({ page }) => {
     const list = `<ol data-standings><li data-player="Goku"><b>Goku</b> <i data-stat="Points">6</i> <i data-stat="Buchholz">9</i></li></ol>`;
     for (const column of ['round', 'stat', 'record', 'rank']) {
-        await open(page, `<style>${SWISS} { --klados-${column}-width: 9rem }</style>${swiss(list + ROUNDS)}`, SWISS);
+        await open(page, `<style>${SWISS} { --swiss-standings-${column}-column-width: 9rem }</style>${swiss(list + ROUNDS)}`, SWISS);
         for (const width of [360, 540, 720, 900]) {
             await page.setViewportSize({ width, height: 600 });
             const name = await page.locator(`${SWISS} thead .name`).evaluate((cell) => cell.getBoundingClientRect().width);

@@ -1,7 +1,7 @@
-import { define, styled } from '../element.ts';
+import { define, settings, styled } from '../element.ts';
 import { type Meeting, type Player, type Pool, readPool } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
-import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
+import { CELLS, cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
+import { type Built, element, header, KladosTable, TABLE, tableOf } from '../table/element.ts';
 
 export interface Cell {
     readonly meetings: readonly Meeting[];
@@ -32,41 +32,41 @@ function pair(one: Player, other: Player): string {
 }
 
 const css = `
-.frame { scroll-padding-inline-start: min(var(--klados-player-width, 13.25rem), 38cqi + 1.25rem) }
+.frame { scroll-padding-inline-start: min(var(--robin-crosstable-player-column-width, 13.25rem), 38cqi + 1.25rem) }
 @media screen { .frame { max-block-size: 85svh } }
-table { inline-size: max-content; border-block-start: 1px solid var(--_line); border-inline-start: 1px solid var(--_line) }
+table { inline-size: max-content; border-block-start: 1px solid var(--_border); border-inline-start: 1px solid var(--_border) }
 th, td { border-inline-end-width: 1px; white-space: nowrap }
 thead th { white-space: normal; position: sticky; inset-block-start: 0; z-index: 1 }
-.name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--_fill); white-space: normal }
+.name { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--_heading); white-space: normal }
 thead .name { z-index: 2 }
 tbody .name, .column { padding-inline: 0 }
 .label { box-sizing: border-box }
 .name .label {
-    min-inline-size: min(var(--klados-player-width, 0rem), 38cqi + 1.25rem);
-    max-inline-size: min(var(--klados-player-width, 13.25rem), 38cqi + 1.25rem);
+    min-inline-size: min(var(--robin-crosstable-player-column-width, 0rem), 38cqi + 1.25rem);
+    max-inline-size: min(var(--robin-crosstable-player-column-width, 13.25rem), 38cqi + 1.25rem);
     padding-inline: .625rem;
 }
 .column .label {
     inline-size: max-content;
-    min-inline-size: var(--klados-cell-width, 3.625rem);
-    max-inline-size: var(--klados-cell-width, 4.875rem);
+    min-inline-size: var(--robin-crosstable-cell-width, 3.625rem);
+    max-inline-size: var(--robin-crosstable-cell-width, 4.875rem);
     margin-inline: auto;
     padding-inline: .1875rem;
 }
-td { block-size: var(--klados-row-height, 2.25rem) }
-.own { background: linear-gradient(to top right, transparent calc(50% - .6px), var(--_line) 0 calc(50% + .6px), transparent 0) var(--_fill) }
-.stack { display: grid; min-block-size: 100%; grid-auto-rows: minmax(min(var(--klados-row-height, 2.25rem), 2.25rem), 1fr) }
+td { block-size: var(--robin-crosstable-row-height, 2.25rem) }
+.own { background: linear-gradient(to top right, transparent calc(50% - .6px), var(--_border) 0 calc(50% + .6px), transparent 0) var(--_heading) }
+.stack { display: grid; min-block-size: 100%; grid-auto-rows: minmax(min(var(--robin-crosstable-row-height, 2.25rem), 2.25rem), 1fr) }
 .stack > * { display: grid; grid-auto-flow: column; place-content: center; position: relative }
-.stack > * + * { border-block-start: 1px solid color-mix(in srgb, var(--_line) 55%, transparent) }
+.stack > * + * { border-block-start: 1px solid color-mix(in srgb, var(--_border) 55%, transparent) }
 .won { font-weight: 700 }
 `;
 
-const sheet = globalThis.CSSStyleSheet && styled(css);
+const sheets = globalThis.CSSStyleSheet ? [settings('robin-crosstable', [...TABLE, ...CELLS]), styled(css), cellSheet] : [];
 
 /** The players down the side and across the top, and each match where its two players cross. */
 export class KladosRobinCrosstable extends KladosTable {
     protected override readonly states: readonly string[] = ['robin-crosstable'];
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet];
+    protected override readonly sheets: readonly CSSStyleSheet[] = sheets;
 
     protected override draw(faults: Set<string>): Built | undefined {
         const pool = readPool(this, faults);

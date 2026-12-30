@@ -2,9 +2,9 @@ import { styled } from '../element.ts';
 import { element, keyed } from './element.ts';
 
 const css = `
-.won { background: var(--klados-cell-win, light-dark(#cfeeda, #1d4a30)) }
-.lost { background: var(--klados-cell-loss, light-dark(#f9dcdc, #54272a)) }
-.drawn { background: var(--klados-cell-draw, light-dark(#f3ecc8, #494120)) }
+.won { background: var(--_site-won-cell-background, light-dark(#cfeeda, #1d4a30)) }
+.lost { background: var(--_site-lost-cell-background, light-dark(#f9dcdc, #54272a)) }
+.drawn { background: var(--_site-drawn-cell-background, light-dark(#f3ecc8, #494120)) }
 .open::before {
     content: "";
     justify-self: center;
@@ -14,6 +14,9 @@ const css = `
     border-radius: 50%;
 }
 `;
+
+/** The settings that this sheet reads. */
+export const CELLS: readonly string[] = ['won-cell-background', 'drawn-cell-background', 'lost-cell-background'];
 
 /** The colours of a result, and the ring of a match to play. */
 export const cellSheet: CSSStyleSheet = globalThis.CSSStyleSheet && styled(css);

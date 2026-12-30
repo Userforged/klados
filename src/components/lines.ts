@@ -11,8 +11,8 @@ export const css: string = `
 }
 .board > svg > path {
     fill: none;
-    stroke: var(--klados-line-color, currentColor);
-    --_line: var(--klados-line-width, 1px);
+    stroke: var(--_site-line-color, currentColor);
+    --_line: var(--_site-line-width, 1px);
     stroke-width: max(var(--_line), min(99 * var(--_line), 1px / var(--_scale))); /* never thinner than a pixel on screen, as browsers do for borders; none stays none */
 }
 `;
