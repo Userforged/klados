@@ -247,9 +247,9 @@ test.describe('B17: whole groups of one side on every stop', () => {
         expect(await onScreen(page)).toEqual(opening);
     });
 
-    test("B17: the whole bracket on screen, --klados-section-gap between the winners' side and the titles of the losers'", async ({ page }) => {
+    test("B17: the whole bracket on screen, --double-classic-section-gap between the winners' side and the titles of the losers'", async ({ page }) => {
         await page.setViewportSize({ width: 1440, height: 900 });
-        await start(page, double(8), 'style="height: 800px; --klados-section-gap: 1rem"');
+        await start(page, double(8), 'style="height: 800px; --double-classic-section-gap: 1rem"');
         const space = (): Promise<number> =>
             page.locator(DOUBLE).evaluate((host) => {
                 const titles = Math.min(...[...host.querySelectorAll('[data-section="losers"] h3')].map((title) => title.getBoundingClientRect().top));
@@ -259,7 +259,7 @@ test.describe('B17: whole groups of one side on every stop', () => {
         expect((await walk(page))[0]?.on).toHaveLength(14);
         const before = await space();
 
-        await page.locator(DOUBLE).evaluate((host: HTMLElement) => host.style.setProperty('--klados-section-gap', '4rem'));
+        await page.locator(DOUBLE).evaluate((host: HTMLElement) => host.style.setProperty('--double-classic-section-gap', '4rem'));
         await rest(page, DOUBLE);
 
         expect((await walk(page))[0]?.on).toHaveLength(14);

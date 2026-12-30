@@ -11,8 +11,8 @@ const css = `
 :host { display: block }
 :host(:state(tabled)) {
     container-type: inline-size;
-    --_line: var(--klados-box-line, light-dark(#c4cad1, #4b535c));
-    --_fill: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36));
+    --_border: var(--_site-table-border-color, light-dark(#c4cad1, #4b535c));
+    --_heading: var(--_site-heading-background, light-dark(#eef0f2, #2a2f36));
 }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
 :host(:not(:state(tabled))) .frame { display: none }
@@ -25,18 +25,21 @@ const css = `
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
-.frame, .rounds, .pager, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
+.frame, .rounds, .pager, slot { font-family: var(--_site-font-family, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
 .frame:focus-visible, a:focus-visible { outline: 2px solid }
 a:focus-visible { outline-offset: -2px }
 table { border-collapse: separate; border-spacing: 0; background: Canvas; color: CanvasText }
-th, td { box-sizing: border-box; padding: 0; border: 0 solid var(--_line); border-block-end-width: 1px; font-weight: 400; text-align: center }
-thead th { padding: .25rem .1875rem; background: var(--_fill); block-size: 2rem; overflow-wrap: anywhere; hyphens: auto }
+th, td { box-sizing: border-box; padding: 0; border: 0 solid var(--_border); border-block-end-width: 1px; font-weight: 400; text-align: center }
+thead th { padding: .25rem .1875rem; background: var(--_heading); block-size: 2rem; overflow-wrap: anywhere; hyphens: auto }
 .name { padding: .25rem .625rem; text-align: start; overflow-wrap: anywhere }
 .label { display: block }
 .label :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
 a { color: inherit; text-decoration: none }
 .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%) }
 `;
+
+/** The settings that this base reads. */
+export const TABLE: readonly string[] = ['font-family', 'table-border-color', 'heading-background'];
 
 const base = globalThis.CSSStyleSheet && styled(css);
 

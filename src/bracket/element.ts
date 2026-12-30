@@ -9,7 +9,7 @@ import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
 import type { Spot } from '../components/point.ts';
 import { entitle } from '../components/title.ts';
-import { Base, styled } from '../element.ts';
+import { Base, settings, styled } from '../element.ts';
 import { Fitting, READABLE, type Rest } from '../navigation/fit.ts';
 import { Gestures } from '../navigation/gestures.ts';
 import { Groups } from '../navigation/groups.ts';
@@ -23,6 +23,23 @@ import { type Match, type Reading, read } from '../reading/tree.ts';
 import { Watch } from '../reading/watch.ts';
 import type { Layout, Pen, Sector } from './layout.ts';
 import type { Look } from './look.ts';
+
+/** The settings of every view of rows, those of the match box included. */
+const SETTINGS = [
+    'font-family',
+    'match-width',
+    'match-gap',
+    'round-gap',
+    'title-gap',
+    'line-color',
+    'line-width',
+    'line-radius',
+    'edge-color',
+    'match-player-height',
+    'match-border-color',
+    'match-score-background',
+    'match-winner-score-background',
+];
 
 const shared = globalThis.CSSStyleSheet && styled(frame + buttons + arrows + lines);
 
@@ -78,7 +95,7 @@ export abstract class KladosBracket extends Base {
 
     #build(): void {
         const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
-        root.adoptedStyleSheets = [shared, styled(this.look.css ?? '')];
+        root.adoptedStyleSheets = [settings(this.view, SETTINGS), shared, styled(this.look.css ?? '')];
         this.#parts = new Parts(this, root);
         const lay = (screen: Screen): Layout => this.#layOut(screen);
         this.#fitting = new Fitting(this.#parts, lay);

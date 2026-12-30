@@ -25,7 +25,7 @@ export const look = `
 .turns { gap: .5rem }
 .sizes[hidden] + .turns { margin-inline-start: auto }
 .pager button { min-inline-size: 44px; min-block-size: 44px; border-radius: 6px; padding: .25rem .75rem }
-.pager button:not([aria-disabled=true]):hover { background: var(--_fill) }
+.pager button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 7%, transparent) }
 .pager button:focus-visible { outline: 2px solid; outline-offset: -2px }
 .pager [aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: .3em }
 .pager [aria-disabled=true] { opacity: .3 }

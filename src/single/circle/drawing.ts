@@ -6,7 +6,7 @@ import type { Match, Round, Side } from '../../reading/tree.ts';
 import { height, type Ink, line, middleOf, type Piece, RADIAN, type Scene, slice, type Tag, wrap } from './wheel.ts';
 
 const css = `
-:host { display: block; background: Canvas; font-family: var(--klados-font, inherit) }
+:host { display: block; background: Canvas; font-family: var(--single-circle-font-family, inherit) }
 :host(:state(drawn)) { display: flex; flex-direction: column; contain: inline-size }
 :host([hidden]:not([hidden="until-found" i])) { display: none }
 .title { display: block; order: -9 } /* above the bar, which the stylesheet sends up */
@@ -58,12 +58,12 @@ button {
 }
 [aria-disabled=true] { opacity: .3; cursor: default }
 svg { position: absolute; inset: 0 0 auto; inline-size: 100% }
-.lost { fill: var(--klados-box-fill, light-dark(#eef0f2, #2a2f36)) }
-.won { fill: var(--klados-slice-winner, light-dark(#c9dffc, #1f3f66)) }
+.lost { fill: var(--single-circle-slice-background, light-dark(#eef0f2, #2a2f36)) }
+.won { fill: var(--single-circle-winner-slice-background, light-dark(#c9dffc, #1f3f66)) }
 .over { fill: light-dark(#0000000d, #ffffff1a) }
 .focus { fill: none; stroke: currentColor; stroke-width: 2px }
-.lines { fill: none; stroke: var(--klados-line-color, light-dark(#7d8790, #8b949e)) }
-.lines > path { stroke-width: calc(var(--_share) * var(--klados-line-width, 2px)) }
+.lines { fill: none; stroke: var(--single-circle-line-color, light-dark(#7d8790, #8b949e)) }
+.lines > path { stroke-width: calc(var(--_share) * var(--single-circle-line-width, 2px)) }
 :host(:not(:state(drawn))) :has(slot) { all: unset; display: block }
 :host(:not(:state(drawn))) :not(:has(slot), slot) { display: none !important }
 `;
@@ -300,7 +300,7 @@ export class Drawing {
         }
         const scale = tag.size / largest;
         resize(image ?? side, largest);
-        const flip = `${tag.over.toFixed(3)} * var(--klados-flip, 180deg)`;
+        const flip = `${tag.over.toFixed(3)} * var(--single-circle-upside-down-rotate, 180deg)`;
         side.style.transform = `translate(${(x + dx).toFixed(2)}px,${(y + dy).toFixed(2)}px) rotate(calc(${tag.turn.toFixed(2)}deg + ${flip})) scale(${scale.toFixed(4)})`;
         if (!score || !largestScore) return;
         // The score belongs to its player's element: it is turned back first, then placed from there.

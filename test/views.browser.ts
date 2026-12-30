@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { rounds, write } from './brackets.js';
-import { open, rest } from './page.ts';
+import { dist, draw, open, rest } from './page.ts';
 
 const side = (id: string, attributes = ''): string => `<li data-player="${id}" ${attributes}>${id}</li>`;
 const pool = (tag: string): string => `<${tag}><section data-match="1"><ul>${side('Goku', 'data-winner')}${side('Batman')}</ul></section></${tag}>`;
@@ -51,4 +51,29 @@ for (const [tag, body, frame] of views) {
             });
         expect(spent).toBeLessThan(500); // two seconds when a rule asks every parent of the page what it holds
     });
+
+    test(`B6: ${tag}: every setting that its shared code reads comes from a name of its own`, async ({ page }) => {
+        await open(page, body, tag);
+        const { read, given } = await page.locator(tag).evaluate((host) => {
+            const sheets = [...(host.shadowRoot?.adoptedStyleSheets ?? []), ...document.styleSheets];
+            const text = sheets.flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText)).join(' ');
+            const names = (pattern: RegExp): string[] => [...new Set([...text.matchAll(pattern)].map(([, name]) => name as string))].sort();
+            return { read: names(/var\(--_site-([a-z-]+)/g), given: names(/--_site-([a-z-]+):/g) };
+        });
+        expect(given).toEqual(expect.arrayContaining(read));
+    });
 }
+
+test('B7: two views on one page each keep to their own settings', async ({ page }) => {
+    const [BRACKET, TABLE] = ['klados-single-classic', 'klados-swiss-standings'];
+    const css = `<style>:root { --single-classic-match-player-height: 40px; --swiss-standings-match-player-height: 50px }</style>`;
+    await open(page, `<link rel="stylesheet" href="${dist(TABLE, 'css')}">${css}${write(rounds(4))}${pool(TABLE)}`);
+    await draw(page, TABLE);
+    for (const [tag, height] of [
+        [BRACKET, 40],
+        [TABLE, 50],
+    ] as const) {
+        const box = await page.locator(`${tag} [data-player]:visible`).first().boundingBox();
+        expect(Math.round(box?.height ?? 0), tag).toBe(height);
+    }
+});

@@ -1,9 +1,9 @@
-import { define, styled } from '../element.ts';
+import { define, settings, styled } from '../element.ts';
 import type { WrittenMatch, WrittenSide } from '../reading/competition.ts';
 import { type Column, type Player, type RankedRound, readSwiss, type Swiss } from '../reading/ranking.ts';
-import { cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
-import { type Built, bare, element, header, tableOf, unlinked, unread } from '../table/element.ts';
-import { matchesSheet } from '../table/matches.ts';
+import { CELLS, cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
+import { type Built, bare, element, header, TABLE, tableOf, unlinked, unread } from '../table/element.ts';
+import { MATCHES, matchesSheet } from '../table/matches.ts';
 import { KladosRounds } from '../table/rounds/element.ts';
 import { sheets as roundSheets } from '../table/rounds/rounds.ts';
 import { fit, type Widths, widthOf } from './standings/widths.ts';
@@ -58,7 +58,7 @@ const css = `
     overflow-y: hidden; /* a large figure is taller than its line in some fonts: no scrollbar for it */
 }
 table { inline-size: 100%; table-layout: fixed }
-td { position: relative; block-size: var(--klados-row-height, 2.875rem); overflow-wrap: anywhere }
+td { position: relative; block-size: var(--swiss-standings-row-height, 2.875rem); overflow-wrap: anywhere }
 .rank, .name, .record, .points { position: sticky; z-index: 1 }
 tbody tr { background: Canvas }
 tbody :is(.rank, .name, .record, .points) { background: inherit }
@@ -75,17 +75,17 @@ td.large { font-size: 2.5rem; line-height: 1.1 }
     min-block-size: 2.25rem;
     line-height: 1.125rem;
 }
-:where(.stack > *) { background: var(--_fill) }
+:where(.stack > *) { background: var(--swiss-standings-cell-background, light-dark(#eef0f2, #2a2f36)) }
 .wide :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
 :is(.wide, .tiny) :is(img, svg) { margin-inline-end: .125rem }
 .ranked { font-size: inherit }
 .ranked > :has(.rival) { grid-template-columns: 1fr 1fr; column-gap: .25rem; text-align: start }
 .ranked .rival { text-align: end }
 .ranked .narrow { grid-column: 1 / -1; justify-content: center }
-.end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+.end > * { border-block-end: 2px solid var(--swiss-standings-qualified-border-color, light-dark(#1f2328, #e6e8eb)) }
 `;
 
-const sheet = globalThis.CSSStyleSheet && styled(css);
+const sheets = globalThis.CSSStyleSheet ? [settings('swiss-standings', [...TABLE, ...CELLS, ...MATCHES]), styled(css), cellSheet, matchesSheet, ...roundSheets] : [];
 
 /** What a side says, its score and its places left aside. */
 const textOf = (side: HTMLElement): string => bare(side).textContent.trim();
@@ -104,7 +104,7 @@ function face(name: HTMLElement, short: string | undefined): HTMLElement {
 export class KladosSwissStandings extends KladosRounds<Swiss> {
     protected override readonly states: readonly string[] = ['swiss-standings', 'boxed', 'matched'];
     readonly #widths = new CSSStyleSheet();
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, cellSheet, matchesSheet, ...roundSheets, this.#widths];
+    protected override readonly sheets: readonly CSSStyleSheet[] = [...sheets, this.#widths];
 
     protected override read(faults: Set<string>): Swiss {
         return readSwiss(this, faults);

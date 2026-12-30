@@ -387,7 +387,7 @@ test('B12: in the standings a width of the site holds without taking the names, 
     // Figures counted by Klados (no ranking of the site). In a row: rank, name, played, won (the record), drawn, lost.
     const row = page.locator(`${STANDINGS} tbody tr:first-child`);
     for (const [column, at] of Object.entries({ rank: 0, record: 3, stat: 2 })) {
-        await styled(STANDINGS, `--klados-${column}-width: 9rem`);
+        await styled(STANDINGS, `--robin-standings-${column}-column-width: 9rem`);
         for (const width of [360, 540, 900]) {
             await page.setViewportSize({ width, height: 600 });
             const [name, own] = await row.evaluate((row, at) => [1, at].map((index) => row.children[index]?.getBoundingClientRect().width ?? 0), at);
@@ -396,7 +396,7 @@ test('B12: in the standings a width of the site holds without taking the names, 
         }
     }
     for (const tag of [CROSS, STANDINGS]) {
-        await styled(tag, '--klados-row-height: 4rem');
+        await styled(tag, `--${tag.replace('klados-', '')}-row-height: 4rem`);
         const heights = await page.locator(`${tag} tbody tr`).evaluateAll((rows) => rows.map((row) => row.getBoundingClientRect().height));
         expect(Math.min(...heights), tag).toBeGreaterThanOrEqual(63.5);
     }
@@ -407,7 +407,7 @@ test('B13: the cross table gives what a player played to the cell of their row, 
     const one = `<section data-match="1"><ul>${played('Goku', 'white', 'data-winner')}${side('Batman', '1')}</ul></section>`;
     const two = `<section data-match="2"><ul>${played('Pikachu', 'home')}<li data-player="Frieren">Frieren</li></ul></section>`;
     const table = pool(CROSS, ranked('Goku', 'Batman', 'Pikachu', 'Frieren'), [one, two]);
-    await open(page, `<style>${CROSS} { --klados-cell-width: 8rem } ${CROSS}::part(white)::before { content: "W " }</style>${table}`, CROSS);
+    await open(page, `<style>${CROSS} { --robin-crosstable-cell-width: 8rem } ${CROSS}::part(white)::before { content: "W " }</style>${table}`, CROSS);
     const found = await page
         .locator(`${CROSS} [part~="played"]`)
         .evaluateAll((all) => all.map((own) => [own.closest('tr')?.sectionRowIndex, (own.closest('td')?.cellIndex ?? 0) - 1, ...[...own.part].sort()].join(' ')));
@@ -417,7 +417,7 @@ test('B13: the cross table gives what a player played to the cell of their row, 
     const widths = await page.locator(`${CROSS} [part~="cell"]`).evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
     for (const width of widths) expect(Math.abs(width - 128)).toBeLessThanOrEqual(2);
     await page.setViewportSize({ width: 390, height: 600 });
-    await open(page, `<style>${CROSS} { --klados-player-width: 40rem }</style>${table}`, CROSS);
+    await open(page, `<style>${CROSS} { --robin-crosstable-player-column-width: 40rem }</style>${table}`, CROSS);
     const [name, cell, frame] = await Promise.all(
         [`tbody th`, `tbody tr:first-child > :nth-child(3)`, `.frame`].map((part) => page.locator(`${CROSS} ${part}`).first().boundingBox()),
     );
@@ -427,7 +427,7 @@ test('B13: the cross table gives what a player played to the cell of their row, 
 
 test('B14: the cross table shows all the matches of two players who meet twice, none over another', async ({ page }) => {
     const table = pool(CROSS, ranked('Goku', 'Batman', 'Pikachu'), [bout('1', 'Goku', 'Batman'), bout('2', 'Batman', 'Goku')], 'meetings="2"');
-    for (const css of ['', `<style>${CROSS} { --klados-row-height: 1.25rem }</style>`]) {
+    for (const css of ['', `<style>${CROSS} { --robin-crosstable-row-height: 1.25rem }</style>`]) {
         await open(page, `${css}${table}`, CROSS);
         const boxes = await page.locator(`${CROSS} .stack > *`).evaluateAll((all) => all.map((own, id) => ({ ...own.getBoundingClientRect().toJSON(), id: `${id}` })));
         expect([boxes.length, overlaps(boxes)], css).toEqual([12, []]);

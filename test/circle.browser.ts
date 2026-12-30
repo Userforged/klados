@@ -356,13 +356,13 @@ test.describe('C5: scores and the way up', () => {
         ['names', (): Data => scored(rounds(16, { third: true }))],
         ['images', (): Data => flags(scored(rounds(16, { third: true })))],
     ] as const) {
-        test(`C5: no element is upside down unless --klados-flip says so, with ${kind}`, async ({ page }) => {
+        test(`C5: no element is upside down unless --single-circle-upside-down-rotate says so, with ${kind}`, async ({ page }) => {
             await show(page, circle(data()));
             expect(await overturned(page)).toBe(0);
             await press(page, 14);
             expect(await overturned(page)).toBe(0);
 
-            await page.locator(TAG).evaluate((host: HTMLElement) => host.style.setProperty('--klados-flip', '0deg'));
+            await page.locator(TAG).evaluate((host: HTMLElement) => host.style.setProperty('--single-circle-upside-down-rotate', '0deg'));
             await still(page);
             expect(await overturned(page)).toBeGreaterThan(0);
         });

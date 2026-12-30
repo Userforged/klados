@@ -3,7 +3,7 @@
 
 @layer klados {
     :state(double-classic) {
-        --_section-gap: var(--klados-section-gap, 2rem);
+        --_section-gap: var(--double-classic-section-gap, 2rem);
 
         /* Whatever has no place of its own, a match left out included, flows below the rows. */
         :not(:has([data-match]), [data-match] *) {
