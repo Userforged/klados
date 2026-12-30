@@ -35,9 +35,20 @@ form.addEventListener('input', ({ target }) => {
     clearTimeout(pauses.get(target));
     pauses.set(target, setTimeout(target === css ? dress : draw, 200));
 });
+const tell = (theme) => {
+    for (const about of form.querySelectorAll('[data-about]')) about.hidden = about.dataset.about !== theme;
+};
+let isBorrowed = false; // the tournament came with a theme, and leaves with it
 for (const button of form.querySelectorAll('[data-css]')) {
     button.addEventListener('click', async () => {
-        css.value = await (await fetch(button.dataset.css, { cache: 'no-cache' })).text();
+        const [text, tournament] = await Promise.all([button.dataset.css, button.dataset.html].map(async (file) => file && (await fetch(file, { cache: 'no-cache' })).text()));
+        css.value = text;
+        tell(button.dataset.css);
+        if (tournament || isBorrowed) {
+            html.value = tournament ?? html.defaultValue;
+            draw(); // the tag takes its new attributes, read below
+        }
+        isBorrowed = Boolean(tournament);
         const { attribute } = button.dataset;
         // From the comment, where it waits, into the tag.
         if (attribute && !tag.hasAttribute(attribute)) html.value = html.value.replace(`    ${attribute}\n`, '').replace('\n>', `\n  ${attribute}\n>`);
@@ -47,7 +58,11 @@ for (const button of form.querySelectorAll('[data-css]')) {
     });
 }
 form.addEventListener('submit', (event) => event.preventDefault());
-form.addEventListener('reset', () => setTimeout(start)); // the fields get their text back after this event
+form.addEventListener('reset', () => {
+    isBorrowed = false;
+    tell();
+    setTimeout(start); // the fields get their text back after this event
+});
 
 form.reset(); // a browser puts back what was typed before a reload
 start(); // before the first paint

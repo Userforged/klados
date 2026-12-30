@@ -1,0 +1,211 @@
+body {
+    background: light-dark(#fdfcff, #121212);
+}
+
+klados-swiss-standings {
+    color: light-dark(#282828, #fff);
+    background: light-dark(#fdfcff, #121212);
+    --klados-font: "Open Sans", Arial, sans-serif;
+    --klados-cell-win: transparent;
+    --klados-cell-draw: transparent;
+    --klados-cell-loss: transparent;
+    --klados-winner-color: light-dark(#00000014, #ffffff14);
+    --klados-box-line: light-dark(#00000014, #ffffff14);
+    --klados-box-fill: light-dark(#f3f2f5, #1b1b1b);
+    --klados-rank-width: 34px;
+    --klados-player-width: 240px;
+    --klados-record-width: 55px;
+    --klados-round-width: 68px;
+    --klados-row-height: 65px;
+    --klados-player-height: 36px;
+    --klados-match-width: 100%;
+    --klados-match-gap: 0px;
+}
+/* The sum of its columns, or it would share out the rest of the page. */
+klados-swiss-standings::part(table) {
+    max-inline-size: 669px;
+}
+
+/* A colour per group, which the row gives to its rank: 3–0, 3–1, 3–2, then those who leave. */
+klados-swiss-standings::part(seed) {
+    --mark: #0572dd;
+    background: light-dark(#d9ecff, #15385b);
+}
+klados-swiss-standings::part(up) {
+    --mark: #008a00;
+    background: light-dark(#d5f7d5, #053b05);
+}
+klados-swiss-standings::part(stayup) {
+    --mark: #005a00;
+    background: light-dark(#ebffeb, #052f05);
+}
+klados-swiss-standings::part(eliminated) {
+    --mark: #d02626;
+    background: light-dark(#ffe9e9, #3f1212);
+}
+klados-swiss-standings::part(cell) {
+    background: light-dark(#fdfcff, #121212);
+}
+klados-swiss-standings::part(rank) {
+    padding-inline-start: 6px;
+    background-image: linear-gradient(90deg, var(--mark) 6px, transparent 6px);
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+}
+klados-swiss-standings::part(rank)::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 6px;
+    z-index: -1;
+    margin: auto;
+    inline-size: 20px;
+    block-size: 20px;
+    border-radius: 4px;
+    background: var(--mark);
+}
+
+klados-swiss-standings::part(result) {
+    justify-self: center;
+    border-radius: 4px;
+    padding-inline: 4px;
+    font-size: 11px;
+    line-height: 20px;
+}
+klados-swiss-standings::part(winner) {
+    font-weight: 700;
+}
+klados-swiss-standings::part(won) {
+    color: light-dark(#145214, #d6f5d6);
+    background: light-dark(#d6f5d6, #1d7c1d);
+}
+klados-swiss-standings::part(lost) {
+    color: light-dark(#b81414, #fad1d1);
+    background: light-dark(#fdebeb, #8a0f0f);
+}
+
+klados-swiss-standings::part(heading),
+klados-swiss-standings::part(row) {
+    font-size: 15px;
+}
+klados-swiss-standings::part(heading) {
+    font-weight: 700;
+    color: light-dark(#404040, #b3b3b3);
+}
+
+/* A `part` you write inside a name follows it into the table. */
+klados-swiss-standings::part(logo) {
+    block-size: 25px;
+    margin: 0 14px 0 9px;
+    vertical-align: middle;
+}
+klados-swiss-standings::part(name) {
+    color: light-dark(#0d61a4, #a7cdf1);
+}
+/* The crest alone in a cell: screen readers still say the name. */
+klados-swiss-standings::part(opponent) {
+    margin: 3px 0 0 5px; /* the crest has more room on its other side */
+    font-size: 0;
+}
+
+/* The matches are your HTML: the lists of a round side by side, one per record. */
+klados-swiss-standings > section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    gap: 0 34px;
+}
+klados-swiss-standings > section > h3 {
+    inline-size: 100%;
+    margin: 8px 0 12px;
+    font-size: 18px;
+    font-weight: 500;
+    color: light-dark(#145252, #e2e2e6);
+}
+[data-round] {
+    --line: light-dark(#ebeaed, #404040);
+    inline-size: min(100%, 375px);
+    text-align: center;
+}
+[data-round] legend {
+    position: absolute;
+    clip-path: inset(50%); /* each list says its round in its own title */
+}
+[data-round] h4 {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 500;
+    text-align: start;
+    color: light-dark(#145252, #e2e2e6);
+}
+[data-round] summary {
+    position: relative;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 24px;
+    list-style: none;
+    cursor: pointer;
+    background: light-dark(#eaf0f8, #282828);
+
+    &::after {
+        content: "Show" / "";
+        position: absolute;
+        inset: 0 8px 0 auto;
+        box-sizing: border-box;
+        inline-size: 51px;
+        border: 1px solid light-dark(#aaa, #666);
+        border-radius: 4px;
+        font-size: 11px;
+        line-height: 22px;
+    }
+    [open] > &::after {
+        content: "Hide" / "";
+    }
+}
+[data-round] .day {
+    margin: 0;
+    border: 1px solid var(--line);
+    border-block-start: 0;
+    font-weight: 700;
+    font-size: 11.7px;
+    line-height: 19px;
+    background: light-dark(#f1f4fa, #121212);
+}
+[data-match] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border: 1px solid var(--line);
+    border-block-start: 0;
+    border-radius: 0;
+    font-size: 13px;
+    background: none;
+}
+[data-match] li {
+    text-align: end;
+}
+[data-match] li + li {
+    border: 0;
+    text-align: start;
+}
+[data-match] li[data-winner] {
+    background: light-dark(#ddf4dd, #104210);
+}
+[data-match] img {
+    block-size: 25px;
+    margin-inline: 10px;
+    vertical-align: middle;
+}
+[data-match] [data-score] {
+    border-inline: 1px solid var(--line);
+    line-height: 36px;
+    color: inherit;
+    background: light-dark(#fdfcff, #121212);
+}
+[data-match] li + li [data-score] {
+    inset-inline: 0 auto;
+    border-inline-start: 0;
+}
+[data-match] li + li img {
+    margin-inline-start: 40px;
+}

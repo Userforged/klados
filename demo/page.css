@@ -185,6 +185,10 @@ h2 {
     gap: 0.5rem;
     grid-column: 1 / -1;
 }
+[data-about] {
+    grid-column: 1 / -1;
+    margin: 0;
+}
 .panel button {
     padding: 0.5rem 1rem;
     border: 1px solid var(--rule);
@@ -239,22 +243,22 @@ h2 {
     background: none;
 }
 /* Monokai, its light palette a little darker so that each colour reads on its background. */
-::highlight(tag) {
+.editor .tag {
     color: light-dark(#dd2f63, #fa4e8c);
 }
-::highlight(attribute) {
+.editor .attribute {
     color: light-dark(#21865a, #a6e22e);
 }
-::highlight(string) {
+.editor .string {
     color: light-dark(#ab6608, #e6db74);
 }
-::highlight(property) {
+.editor .property {
     color: light-dark(#1a819b, #66d9ef);
 }
-::highlight(number) {
+.editor .number {
     color: light-dark(#7058be, #ae81ff);
 }
-::highlight(comment) {
+.editor .comment {
     color: light-dark(#7c7576, #95917b);
 }
 

@@ -1,6 +1,7 @@
 import { define, styled } from '../element.ts';
-import type { Column, Player, Pool, Standing } from '../reading/ranking.ts';
+import { type Column, type Player, readPool, type Standing } from '../reading/ranking.ts';
 import { type Built, element, header, KladosTable, tableOf } from '../table/element.ts';
+import { matchesSheet } from '../table/matches.ts';
 
 /** The figure that stays: the points, else the wins; in the site's own ranking, the first. */
 function recordOf(columns: readonly Column[]): number {
@@ -35,27 +36,23 @@ const css = `
 .frame { margin-block-end: 1rem }
 table { inline-size: 100%; table-layout: fixed }
 td { block-size: 2.25rem; overflow-wrap: anywhere }
-tr[part] { background: var(--_fill) }
-tr[part] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
+[part~=qualified] { background: var(--_fill) }
+[part~=qualified] > :first-child { box-shadow: inset 3px 0 var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
 .end > * { border-block-end: 2px solid var(--klados-winner-color, light-dark(#1f2328, #e6e8eb)) }
-slot:not(.title) {
-    display: var(--_rest, contents);
-    grid-template-columns: var(--_columns);
-    gap: var(--_match-gap);
-}
-::slotted(:not([data-match])) { grid-column: 1 / -1 }
 `;
 
 const sheet = globalThis.CSSStyleSheet && styled(css);
 
 /** The players from first to last, with their rank and their figures. */
 export class KladosRobinStandings extends KladosTable {
-    protected override readonly states: readonly string[] = ['robin-standings', 'boxed'];
+    protected override readonly states: readonly string[] = ['robin-standings', 'boxed', 'matched'];
     readonly #widths = new CSSStyleSheet();
-    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, this.#widths];
+    protected override readonly sheets: readonly CSSStyleSheet[] = [sheet, matchesSheet, this.#widths];
     protected override readonly tabStop = -1;
 
-    protected override table({ columns, standings }: Pool): Built {
+    protected override draw(faults: Set<string>): Built | undefined {
+        const { players, columns, standings } = readPool(this, faults);
+        if (!players.length) return undefined;
         this.#widths.replaceSync(fit(this.#measure(columns, standings), recordOf(columns)));
         const places = new Map<HTMLElement, HTMLElement>();
         const rows = standings.map((standing, index) => {

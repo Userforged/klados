@@ -3,7 +3,7 @@ import { hide, release } from '../components/place.ts';
 import { entitle } from '../components/title.ts';
 import { Base, styled } from '../element.ts';
 import { report } from '../reading/faults.ts';
-import { type Player, type Pool, readPool } from '../reading/ranking.ts';
+import type { Player } from '../reading/ranking.ts';
 import { Watch } from '../reading/watch.ts';
 import { type Form, WORDS, type Word } from './words.ts';
 
@@ -25,7 +25,7 @@ const css = `
     line-height: 1.2;
     font-variant-numeric: tabular-nums;
 }
-.frame, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
+.frame, .rounds, .pager, slot { font-family: var(--klados-font, ui-monospace, "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace) }
 .frame:focus-visible, a:focus-visible { outline: 2px solid }
 a:focus-visible { outline-offset: -2px }
 table { border-collapse: separate; border-spacing: 0; background: Canvas; color: CanvasText }
@@ -42,13 +42,14 @@ const base = globalThis.CSSStyleSheet && styled(css);
 
 /** What a view makes of a pool. */
 export interface Built {
-    readonly table: HTMLTableElement;
-    /** From an element of the page to where the table shows it. */
-    readonly places: ReadonlyMap<HTMLElement, HTMLElement>;
+    /** Without one, the frame is empty and out of the way. */
+    readonly table?: HTMLTableElement;
+    /** From an element of the page to where the table shows it: with or without a place there, it leaves the page's list. */
+    readonly places: ReadonlyMap<HTMLElement, HTMLElement | undefined>;
 }
 
 export abstract class KladosTable extends Base {
-    /** What the stylesheet of the view waits for: its name, `:state(robin-standings)`, whatever tag wears it; `boxed` if it takes the match box. */
+    /** What the stylesheet of the view waits for: its name, `:state(robin-standings)`, whatever tag wears it; `boxed` if it takes the match box, `matched` if it lays the matches out below. */
     protected abstract readonly states: readonly string[];
     protected abstract readonly sheets: readonly CSSStyleSheet[];
     /** Whether the keyboard stops on the frame by itself: it does where the frame may scroll. */
@@ -56,11 +57,11 @@ export abstract class KladosTable extends Base {
     readonly #warned = new Set<string>();
     readonly #internals = this.attachInternals();
     readonly #watch = new Watch(this, () => this.#draw(), { written: '*', texts: true });
-    readonly #frame: HTMLDivElement = element('div', 'frame');
+    protected readonly frame: HTMLDivElement = element('div', 'frame');
     #places: Built['places'] = new Map();
 
-    /** A fault that only this view can see joins `faults`. */
-    protected abstract table(pool: Pool, faults: Set<string>): Built;
+    /** Reads the page and makes of it what it shows: nothing without players. A fault joins `faults`. */
+    protected abstract draw(faults: Set<string>): Built | undefined;
 
     connectedCallback(): void {
         const isFirst = !this.shadowRoot;
@@ -74,14 +75,20 @@ export abstract class KladosTable extends Base {
         this.#hide(new Map());
     }
 
+    /** Writes on the page between two redraws: what the page has just changed is drawn first, and what is written here redraws nothing. */
+    protected write(act: () => void): void {
+        this.#watch.catchUp();
+        act();
+        this.#watch.forget();
+    }
+
     protected word(word: Word, form: Form): string {
         return this.getAttribute(`${form}-${word}`) ?? WORDS[word][form];
     }
 
     /** The name as the page wrote it, or the short one, in the link the page gave it. */
     protected copy({ id, source, short }: Player, isShort = false): HTMLElement {
-        const name = source.cloneNode(true) as HTMLElement;
-        for (const other of name.querySelectorAll('[data-score], [data-stat], [data-place]')) other.remove();
+        const name = bare(source);
         const shortened = isShort ? short : undefined;
         const words = shortened === undefined ? [...name.childNodes] : [shortened];
         const link = this.#linkAround(source) ?? (shortened === undefined ? null : name.querySelector('a[href]'));
@@ -93,9 +100,7 @@ export abstract class KladosTable extends Base {
     /** A heading in a few letters, named in full for screen readers. */
     protected heading(word: Word, className: string): HTMLTableCellElement {
         const label = this.word(word, 'label');
-        const short = element('span', '', this.word(word, 'short'));
-        short.ariaHidden = 'true';
-        const th = header('col', className, short, element('span', 'sr', label));
+        const th = header('col', className, unread('', this.word(word, 'short')), element('span', 'sr', label));
         th.title = label;
         return th;
     }
@@ -109,8 +114,8 @@ export abstract class KladosTable extends Base {
     #build(): void {
         const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
         root.adoptedStyleSheets = [base, ...this.sheets];
-        this.#frame.tabIndex = this.tabStop;
-        root.append(element('slot', 'title'), this.#frame, element('slot'));
+        this.frame.tabIndex = this.tabStop;
+        root.append(element('slot', 'title'), this.frame, element('slot'));
         this.#internals.role = 'region';
         reach(this, (target) => this.#goTo(target));
     }
@@ -118,28 +123,28 @@ export abstract class KladosTable extends Base {
     #draw(): void {
         entitle(this, this.#internals);
         const faults = new Set<string>();
-        const pool = readPool(this, faults);
-        if (pool.players.length) this.#show(this.table(pool, faults));
+        const built = this.draw(faults);
+        if (built) this.#show(built);
         else this.#clear();
         report(this, faults, this.#warned);
         this.#watch.follow(new Set());
     }
 
     #show({ table, places }: Built): void {
-        const { scrollLeft, scrollTop } = this.#frame;
         const focused = this.shadowRoot?.activeElement as HTMLElement | null;
+        const isLost = focused !== this.frame && this.frame.contains(focused);
         for (const state of ['tabled', ...this.states]) this.#internals.states.add(state);
-        this.#frame.replaceChildren(table);
+        this.frame.replaceChildren(...(table ? [table] : []));
+        this.frame.hidden = !table;
         this.#hide(places);
-        this.#frame.style.scrollPaddingBlockStart = `${table.tHead?.offsetHeight}px`; // or what the keyboard reaches stops under the headings
-        this.#frame.scrollTo({ left: scrollLeft, top: scrollTop, behavior: 'instant' });
-        if (focused && focused !== this.#frame) this.#refocus(focused.dataset.key);
+        this.frame.style.scrollPaddingBlockStart = `${table?.tHead?.offsetHeight ?? 0}px`; // or what the keyboard reaches stops under the headings
+        if (isLost) this.#refocus(focused?.dataset.key);
     }
 
     /** Nothing to draw: the page's HTML shows as it is. */
     #clear(): void {
         this.#internals.states.clear();
-        this.#frame.replaceChildren();
+        this.frame.replaceChildren();
         this.#hide(new Map());
     }
 
@@ -152,8 +157,8 @@ export abstract class KladosTable extends Base {
     }
 
     #refocus(key: string | undefined): void {
-        const again = [...this.#frame.querySelectorAll<HTMLElement>('[data-key]')].find(({ dataset }) => dataset.key === key);
-        (again ?? this.#frame).focus({ preventScroll: true });
+        const again = [...this.frame.querySelectorAll<HTMLElement>('[data-key]')].find(({ dataset }) => dataset.key === key);
+        (again ?? this.frame).focus({ preventScroll: true });
     }
 
     /** The browser's search, a link or the keyboard reached an element of the page: the table shows where it stands. */
@@ -179,20 +184,38 @@ export function element<Tag extends keyof HTMLElementTagNameMap>(tag: Tag, class
     return made;
 }
 
+/** Shows, but is not read aloud: what is stands beside it. */
+export function unread(className: string, ...content: readonly (Node | string)[]): HTMLElement {
+    const made = element('span', className, ...content);
+    made.ariaHidden = 'true';
+    return made;
+}
+
 export function header(scope: 'col' | 'row', className: string, ...content: readonly (Node | string)[]): HTMLTableCellElement {
     const th = element('th', className, ...content);
     th.scope = scope;
+    if (scope === 'col') th.part.add('heading');
     return th;
 }
 
 export function tableOf(headings: readonly HTMLTableCellElement[], rows: readonly HTMLTableRowElement[]): HTMLTableElement {
-    return element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
+    for (const row of rows) row.part.add('row');
+    const table = element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
+    table.part.add('table');
+    return table;
 }
 
 /** For each link copied from the page: it carries what the last draw wrote on the original, and its key finds it again once the table is made anew. */
 export function keyed(link: HTMLElement, ...key: readonly unknown[]): void {
     release(link);
     link.dataset.key = JSON.stringify(key);
+}
+
+/** A copy of a player or a side, without its score, its figures nor its place. */
+export function bare(source: HTMLElement): HTMLElement {
+    const copy = source.cloneNode(true) as HTMLElement;
+    for (const other of copy.querySelectorAll('[data-score], [data-stat], [data-place]')) other.remove();
+    return copy;
 }
 
 function within(link: Element, words: readonly (Node | string)[]): Element {

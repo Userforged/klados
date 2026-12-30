@@ -29,6 +29,7 @@
                 <a href="robin-crosstable.html" aria-current="page">Cross table</a>
             </div>
         </div>
+        <a href="swiss-standings.html">Swiss system</a>
     </nav>
     <label class="scheme">
         <span aria-hidden="true">Light</span>
@@ -57,6 +58,7 @@
     short-drawn="D" label-drawn="Drawn"
     short-lost="L" label-lost="Lost"
     label-open="To play"
+    score-separator="–"
   Move one into the tag above to change it. -->
   <h2>2026 World Cup, group H</h2>
   <section>
@@ -124,9 +126,9 @@
                     <textarea id="css" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off">
 /* What Klados draws or measures itself: its variables. */
 klados-robin-crosstable {
-  --klados-robin-win: light-dark(#cfeeda, #1d4a30);
-  --klados-robin-draw: light-dark(#f3ecc8, #494120);
-  --klados-robin-loss: light-dark(#f9dcdc, #54272a);
+  --klados-cell-win: light-dark(#cfeeda, #1d4a30);
+  --klados-cell-draw: light-dark(#f3ecc8, #494120);
+  --klados-cell-loss: light-dark(#f9dcdc, #54272a);
   --klados-box-line: light-dark(#c4cad1, #4b535c);
   --klados-box-fill: light-dark(#eef0f2, #2a2f36);
 
@@ -139,10 +141,18 @@ klados-robin-crosstable {
                 </div>
             </div>
             <div class="buttons">
-                <button type="reset">Back to the defaults</button>
+                <button type="reset">Default</button>
                 <button type="button" data-css="wikipedia-robin.css">Theme: Wikipedia</button>
                 <button type="button" data-css="liquipedia-robin.css">Theme: Liquipedia</button>
             </div>
+            <p data-about="wikipedia-robin.css" hidden>
+                The look of Wikipedia's tables: the same HTML, another CSS.<br>
+                Compare with the <a href="https://en.wikipedia.org/wiki/2023%E2%80%9324_Premier_League#Results" target="_blank">original</a>.
+            </p>
+            <p data-about="liquipedia-robin.css" hidden>
+                The look of Liquipedia's tables: the same HTML, another CSS.<br>
+                Compare with the <a href="https://liquipedia.net/fighters/Topanga_Championship/3/Group_Stage" target="_blank">original</a>.
+            </p>
         </form>
     </details>
     <klados-robin-crosstable data-demo></klados-robin-crosstable>

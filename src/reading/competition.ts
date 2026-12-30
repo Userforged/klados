@@ -16,6 +16,7 @@ export interface WrittenMatch {
 }
 
 export interface WrittenRound {
+    readonly element: HTMLElement;
     readonly rank: string;
     readonly section: string | undefined;
     /** What stands above its matches; without a match yet, all it says. */
@@ -51,7 +52,7 @@ export function readCompetition(root: HTMLElement): Competition {
     for (const element of root.querySelectorAll<HTMLElement>('[data-round]')) {
         const { round: rank = '', section } = element.dataset;
         const title = element.querySelector('[data-match]') ? element.querySelector<HTMLElement>(TITLE) : element;
-        rounds.set(element, { rank, section, title: title ?? undefined });
+        rounds.set(element, { element, rank, section, title: title ?? undefined });
     }
     const matches = [...root.querySelectorAll<HTMLElement>('[data-match]')].map((element) => readMatch(element, rounds));
     return { rounds: [...rounds.values()], matches };

@@ -15,13 +15,15 @@ export class Watch {
     readonly #content: MutationObserver;
     readonly #resize: ResizeObserver;
     readonly #texts: boolean;
+    readonly #read: (records: readonly MutationRecord[]) => void;
 
     constructor(host: HTMLElement, redraw: () => void, { written, texts }: Follow = { written: `[data-match], [data-round], ${TITLES}`, texts: false }) {
         this.#host = host;
         this.#texts = texts;
-        this.#content = new MutationObserver((records) => {
+        this.#read = (records) => {
             if (records.some((record) => concerns(record, written))) redraw();
-        });
+        };
+        this.#content = new MutationObserver(this.#read);
         this.#resize = new ResizeObserver((entries) => {
             if (entries.some(({ target }) => this.#sizes.get(target) !== size(target))) requestAnimationFrame(redraw);
         });
@@ -40,6 +42,11 @@ export class Watch {
     /** The same, while a movement goes on. */
     forget(): void {
         this.#content.takeRecords();
+    }
+
+    /** Redraws at once if the page has just changed, rather than once its script is over. */
+    catchUp(): void {
+        this.#read(this.#content.takeRecords());
     }
 
     /** Whether what it follows has another size than the last view left. */

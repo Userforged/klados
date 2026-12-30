@@ -1,35 +1,36 @@
 const TOKENS = {
     html: {
+        comment: /<!--[\s\S]*?-->/g,
         tag: /(?<=<\/?)[\w-]+/g,
         attribute: /(?<=<[^<>]*\s)[\w-]+(?=[^<>"]*(?:"[^"]*"[^<>"]*)*>)/g,
         string: /(?<=<[^<>]*=)"[^"]*"/g,
-        comment: /<!--[\s\S]*?-->/g,
     },
     css: {
+        comment: /\/\*[\s\S]*?\*\//g,
+        string: /"[^"]*"/g,
         attribute: /[^{};/]+(?=\{)/g,
         property: /[\w-]+(?=:[^{}]*[;}])/g,
         number: /(?<=:[^;{}]*)(?:#[\da-f]{3,8}|\b\d[\w.%]*)/gi,
-        comment: /\/\*[\s\S]*?\*\//g,
     },
 };
 
 // A field shows one colour only: its own text is clear, and the same text stands behind it, coloured.
+// Elements rather than `CSS.highlights`, which freezes Safari on a few hundred lines.
 export const colour = (fields) => {
-    const highlights = {};
     for (const field of fields) {
-        const behind = field.previousElementSibling;
-        behind.textContent = `${field.value}\n`; // the empty last line takes its height
-        if (!globalThis.Highlight) continue;
-        for (const [kind, pattern] of Object.entries(TOKENS[field.id])) {
-            highlights[kind] ??= new Highlight();
-            for (const { index, 0: token } of field.value.matchAll(pattern)) {
-                const [startContainer, endContainer] = [behind.firstChild, behind.firstChild];
-                highlights[kind].add(new StaticRange({ startContainer, startOffset: index, endContainer, endOffset: index + token.length }));
-            }
+        const text = field.value;
+        const tokens = Object.entries(TOKENS[field.id]).flatMap(([kind, pattern]) => [...text.matchAll(pattern)].map(({ index, 0: token }) => ({ kind, index, token })));
+        tokens.sort((a, b) => a.index - b.index); // what is inside a comment or a string is left to it
+        const pieces = [];
+        let end = 0;
+        for (const { kind, index, token } of tokens) {
+            if (index < end) continue;
+            const piece = document.createElement('span');
+            piece.className = kind;
+            piece.textContent = token;
+            pieces.push(text.slice(end, index), piece);
+            end = index + token.length;
         }
-    }
-    for (const [kind, highlight] of Object.entries(highlights)) {
-        if (kind === 'comment') highlight.priority = 1;
-        CSS.highlights.set(kind, highlight);
+        field.previousElementSibling.replaceChildren(...pieces, `${text.slice(end)}\n`); // the empty last line takes its height
     }
 };

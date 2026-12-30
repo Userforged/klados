@@ -1,4 +1,3 @@
-/* The look of Wikipedia's tables: the same HTML, another CSS. */
 body {
     background: light-dark(#fff, #101418);
 }
@@ -8,9 +7,9 @@ klados-robin-standings {
     color: light-dark(#202122, #eaecf0);
     background: light-dark(#fff, #101418);
     --klados-font: Arial, "Liberation Sans", sans-serif;
-    --klados-robin-win: light-dark(#bbf3ff, #1d3f4a);
-    --klados-robin-draw: light-dark(#ffb, #494120);
-    --klados-robin-loss: light-dark(#fbb, #54272a);
+    --klados-cell-win: light-dark(#bbf3ff, #1d3f4a);
+    --klados-cell-draw: light-dark(#ffb, #494120);
+    --klados-cell-loss: light-dark(#fbb, #54272a);
     --klados-winner-color: light-dark(#a2a9b1, #72777d);
     --klados-box-line: light-dark(#a2a9b1, #72777d);
     --klados-box-fill: light-dark(#eaecf0, #27292d);

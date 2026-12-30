@@ -1,23 +1,23 @@
 # Klados
 
-Tournament brackets and round robins as web components. You write the matches in HTML, the same way for every format; Klados places them and draws the lines between them, or makes a table of them.
+Tournament brackets, round robins and Swiss systems as web components. You write the matches in HTML, the same way for every format; Klados places them and draws the lines between them, or makes a table of them.
 
 *Klados* (κλάδος) is ancient Greek for « branch ».
 
-> **Status: in development.** Five views work in this repository. Three draw a bracket, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Two show a round robin as a table: `<klados-robin-crosstable>`, who beat whom, and `<klados-robin-standings>`, the players from first to last. Nothing is on npm yet.
+> **Status: in development.** Six views work in this repository. Three draw a bracket, with their zoom and their movements: `<klados-single-classic>`, a single elimination read from left to right, `<klados-double-classic>`, a double elimination, and `<klados-single-circle>`, a single elimination as a circle, made for flags and crests. Two show a round robin as a table: `<klados-robin-crosstable>`, who beat whom, and `<klados-robin-standings>`, the players from first to last. One shows a Swiss system: `<klados-swiss-standings>`, the path of each player, round after round. Nothing is on npm yet.
 
-**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html), [cross table](https://userforged.github.io/klados/demo/robin-crosstable.html), [standings](https://userforged.github.io/klados/demo/robin-standings.html). Change the HTML and the CSS of a view, and see it follow. They run the latest code of this repository.
+**Try it**: [single elimination](https://userforged.github.io/klados/demo/single-classic.html), [double elimination](https://userforged.github.io/klados/demo/double-classic.html), [circle](https://userforged.github.io/klados/demo/single-circle.html), [cross table](https://userforged.github.io/klados/demo/robin-crosstable.html), [standings](https://userforged.github.io/klados/demo/robin-standings.html), [Swiss system](https://userforged.github.io/klados/demo/swiss-standings.html). Change the HTML and the CSS of a view, and see it follow. They run the latest code of this repository.
 
 ## The idea
 
-- **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them. The tables of a round robin show copies of them, coloured by custom properties.
+- **Your HTML, your style.** Names, flags, scores, links: Klados never writes them, and your own CSS dresses them. The tables show copies of them, coloured by custom properties.
 - **Only the matches you write.** A whole bracket, a top 8, or two rounds whose winners go on elsewhere: Klados draws what is there and completes nothing. In a cross table, a match still to come shows as an open place.
-- **You mark who won, Klados does the rest.** The lines of a bracket and the ranking of a round robin come from the players and the results you mark; Klados never compares two scores. When your rules part equal players, write your own ranking: it is shown as it is.
-- **Readable without JavaScript.** The page then shows the matches as a list, round by round, and your own ranking of a round robin as another.
-- **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures.
+- **You mark who won, Klados does the rest.** The lines of a bracket and the ranking of a table come from the players and the results you mark; Klados never compares two scores. When your rules part equal players, write your own ranking: it is shown as it is.
+- **Readable without JavaScript.** The page then shows the matches as a list, round by round, and your own ranking, if you write one, as another.
+- **Readable on a phone.** A bracket opens with each match at its own size, on as many rounds as fit, and scrolls from one whole group of matches to the next. In a table, the names stay in sight: the cross table scrolls beside them, the standings drop the least useful figures, and a Swiss system comes down to a win or a loss per round.
 - **Seen from afar or up close.** In a bracket, two buttons or two fingers zoom by whole rounds, down to a single match, arrows lead from match to match, and your own buttons can do the same through four methods, beside those of the view or in their place.
 - **It follows the page.** Change a score or a match in your HTML: Klados draws again by itself, and the visitor stays on the same matches.
-- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 22 kB in all, gzipped, for a bracket, under 12 kB for the circle, under 7 kB for a table, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
+- **You load what you show, and nothing else.** A page downloads one script and one stylesheet, those of the view it shows: under 22 kB in all, gzipped, for a bracket, under 12 kB for the circle, 13 kB for the Swiss system, under 8 kB for a round robin, without any dependency. However many views Klados offers, the others never cost your visitors a byte.
 - **Any stack.** A custom element works in a plain page, a server-rendered one or a framework.
 
 ## The HTML
@@ -52,7 +52,7 @@ Tournament brackets and round robins as web components. You write the matches in
 </klados-single-classic>
 ```
 
-Goku's line starts from the match he won. The other side has no player yet, so it says which match they will come from. A round robin is written the same way: its matches are enough to rank the players.
+Goku's line starts from the match he won. The other side has no player yet, so it says which match they will come from. A round robin and a Swiss system are written the same way: their matches are enough to rank the players. In a Swiss system, `qualified-wins="3"` and `eliminated-losses="3"` on the tag say who is through and who is out.
 
 What each attribute means, the match for third place, a ranking of your own, the wrong cases, live updates, the CSS settings and how to load the files: all of it is in **[the contract](CONTRACT.md)**, the only page you need to write the HTML from any backend.
 
@@ -70,7 +70,7 @@ klados-single-classic {
 
 Any other look of a match in a bracket, its background, its border or its fonts, is ordinary CSS on your own elements.
 
-The buttons and the arrows of a bracket are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
+The arrows of a bracket, its buttons, and the tabs of a Swiss system, are drawn by Klados: `::part()` dresses them, and attributes hide them, all at once with `hide-controls` or block by block.
 
 ```css
 klados-single-classic::part(button) {
@@ -81,7 +81,7 @@ klados-single-classic::part(button) {
 
 ## The demo pages
 
-One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html` and `demo/robin-standings.html`: its HTML and its CSS, to change and see.
+One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html`, `demo/robin-standings.html` and `demo/swiss-standings.html`: its HTML and its CSS, to change and see.
 
 In a clone of this repository, with Node 26 or later:
 
