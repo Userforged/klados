@@ -101,17 +101,29 @@ klados-swiss-standings::part(heading) {
 
 /* A `part` you write inside a name follows it into the table. */
 klados-swiss-standings::part(logo) {
-    block-size: 25px;
     margin: 0 14px 0 9px;
     vertical-align: middle;
 }
 klados-swiss-standings::part(name) {
     color: light-dark(#0d61a4, #a7cdf1);
 }
-/* The crest alone in a cell: screen readers still say the name. */
+/* In a cell, the short name of the opponent is the crest. */
 klados-swiss-standings::part(opponent) {
-    margin: 3px 0 0 5px; /* the crest has more room on its other side */
-    font-size: 0;
+    justify-self: center;
+    margin-block-start: 3px;
+}
+klados-swiss-standings::part(logo),
+klados-swiss-standings::part(opponent) {
+    display: inline-block;
+    border-radius: 0 0 50% 50% / 0 0 45% 45%;
+    padding-block-end: 3px;
+    inline-size: 32px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    color: #fff;
+    background: #5f6b7a;
 }
 
 /* The matches are your HTML: the lists of a round side by side, one per record. */
@@ -197,10 +209,23 @@ klados-swiss-standings > section > h3 {
 [data-match] li[data-winner] {
     background: light-dark(#ddf4dd, #104210);
 }
-[data-match] img {
-    block-size: 25px;
+/* The crest of a side, made of its `data-player`: after the first name, before the second. */
+[data-match] li:first-child::after,
+[data-match] li + li::before {
+    content: attr(data-player) / "";
     margin-inline: 10px;
     vertical-align: middle;
+    text-transform: uppercase;
+    display: inline-block;
+    border-radius: 0 0 50% 50% / 0 0 45% 45%;
+    padding-block-end: 3px;
+    inline-size: 32px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+    color: #fff;
+    background: #5f6b7a;
 }
 [data-match] [data-score] {
     border-inline: 1px solid var(--line);
@@ -212,12 +237,12 @@ klados-swiss-standings > section > h3 {
     inset-inline: 0 auto;
     border-inline-start: 0;
 }
-[data-match] li + li img {
+[data-match] li + li::before {
     margin-inline-start: 40px;
 }
 </style>
 <!-- The table, then the matches of each round, as on the page of Liquipedia.
-  A crest of `demo/themes/crests/` stands where a site puts the logo of a team. The list describes each team
+  A crest with the initials of a team, drawn by the CSS, stands where a site puts its logo. The list describes each team
   for the table, and `data-qualified` names a group there, which the CSS colours.
   The matches are your own HTML: one list per record, two or three of them for the same round,
   and `<details>` folds each one. -->
@@ -233,22 +258,22 @@ klados-swiss-standings > section > h3 {
   <h2>2024 League of Legends World Championship, Swiss stage</h2>
 
   <ol data-standings>
-    <li value="1" data-player="lng" data-short="LNG" data-qualified="seed"><img part="logo" src="themes/crests/lng.svg" alt=""> <span part="name">LNG Esports</span></li>
-    <li value="1" data-player="gen" data-short="GEN" data-qualified="seed"><img part="logo" src="themes/crests/gen.svg" alt=""> <span part="name">Gen.G</span></li>
-    <li value="3" data-player="tes" data-short="TES" data-qualified="up"><img part="logo" src="themes/crests/tes.svg" alt=""> <span part="name">Top Esports</span></li>
-    <li value="3" data-player="hle" data-short="HLE" data-qualified="up"><img part="logo" src="themes/crests/hle.svg" alt=""> <span part="name">Hanwha Life</span></li>
-    <li value="3" data-player="t1" data-short="T1" data-qualified="up"><img part="logo" src="themes/crests/t1.svg" alt=""> <span part="name">T1</span></li>
-    <li value="6" data-player="blg" data-short="BLG" data-qualified="stayup"><img part="logo" src="themes/crests/blg.svg" alt=""> <span part="name">Bilibili Gaming</span></li>
-    <li value="6" data-player="fly" data-short="FLY" data-qualified="stayup"><img part="logo" src="themes/crests/fly.svg" alt=""> <span part="name">FlyQuest</span></li>
-    <li value="6" data-player="wbg" data-short="WBG" data-qualified="stayup"><img part="logo" src="themes/crests/wbg.svg" alt=""> <span part="name">Weibo Gaming</span></li>
-    <li value="9" data-player="g2" data-short="G2"><img part="logo" src="themes/crests/g2.svg" alt=""> <span part="name">G2 Esports</span></li>
-    <li value="9" data-player="dk" data-short="DK"><img part="logo" src="themes/crests/dk.svg" alt=""> <span part="name">Dplus</span></li>
-    <li value="9" data-player="tl" data-short="TL"><img part="logo" src="themes/crests/tl.svg" alt=""> <span part="name">Team Liquid</span></li>
-    <li value="12" data-player="fnc" data-short="FNC"><img part="logo" src="themes/crests/fnc.svg" alt=""> <span part="name">Fnatic</span></li>
-    <li value="12" data-player="gam" data-short="GAM"><img part="logo" src="themes/crests/gam.svg" alt=""> <span part="name">GAM Esports</span></li>
-    <li value="12" data-player="psg" data-short="PSG"><img part="logo" src="themes/crests/psg.svg" alt=""> <span part="name">PSG Talon</span></li>
-    <li value="15" data-player="png" data-short="PNG"><img part="logo" src="themes/crests/png.svg" alt=""> <span part="name">paiN Gaming</span></li>
-    <li value="15" data-player="mdk" data-short="MDK"><img part="logo" src="themes/crests/mdk.svg" alt=""> <span part="name">MAD Lions KOI</span></li>
+    <li value="1" data-player="lng" data-short="LNG" data-qualified="seed"><span part="logo" aria-hidden="true">LNG</span> <span part="name">LNG Esports</span></li>
+    <li value="1" data-player="gen" data-short="GEN" data-qualified="seed"><span part="logo" aria-hidden="true">GEN</span> <span part="name">Gen.G</span></li>
+    <li value="3" data-player="tes" data-short="TES" data-qualified="up"><span part="logo" aria-hidden="true">TES</span> <span part="name">Top Esports</span></li>
+    <li value="3" data-player="hle" data-short="HLE" data-qualified="up"><span part="logo" aria-hidden="true">HLE</span> <span part="name">Hanwha Life</span></li>
+    <li value="3" data-player="t1" data-short="T1" data-qualified="up"><span part="logo" aria-hidden="true">T1</span> <span part="name">T1</span></li>
+    <li value="6" data-player="blg" data-short="BLG" data-qualified="stayup"><span part="logo" aria-hidden="true">BLG</span> <span part="name">Bilibili Gaming</span></li>
+    <li value="6" data-player="fly" data-short="FLY" data-qualified="stayup"><span part="logo" aria-hidden="true">FLY</span> <span part="name">FlyQuest</span></li>
+    <li value="6" data-player="wbg" data-short="WBG" data-qualified="stayup"><span part="logo" aria-hidden="true">WBG</span> <span part="name">Weibo Gaming</span></li>
+    <li value="9" data-player="g2" data-short="G2"><span part="logo" aria-hidden="true">G2</span> <span part="name">G2 Esports</span></li>
+    <li value="9" data-player="dk" data-short="DK"><span part="logo" aria-hidden="true">DK</span> <span part="name">Dplus</span></li>
+    <li value="9" data-player="tl" data-short="TL"><span part="logo" aria-hidden="true">TL</span> <span part="name">Team Liquid</span></li>
+    <li value="12" data-player="fnc" data-short="FNC"><span part="logo" aria-hidden="true">FNC</span> <span part="name">Fnatic</span></li>
+    <li value="12" data-player="gam" data-short="GAM"><span part="logo" aria-hidden="true">GAM</span> <span part="name">GAM Esports</span></li>
+    <li value="12" data-player="psg" data-short="PSG"><span part="logo" aria-hidden="true">PSG</span> <span part="name">PSG Talon</span></li>
+    <li value="15" data-player="png" data-short="PNG"><span part="logo" aria-hidden="true">PNG</span> <span part="name">paiN Gaming</span></li>
+    <li value="15" data-player="mdk" data-short="MDK"><span part="logo" aria-hidden="true">MDK</span> <span part="name">MAD Lions KOI</span></li>
   </ol>
 
   <section>
@@ -260,50 +285,50 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 3</p>
         <section data-match="4">
           <ul>
-            <li data-player="blg" data-winner>BLG <img src="themes/crests/blg.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="mdk"><img src="themes/crests/mdk.svg" alt=""> MDK <span data-score>0</span></li>
+            <li data-player="blg" data-winner>BLG <span data-score>1</span></li>
+            <li data-player="mdk">MDK <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="5">
           <ul>
-            <li data-player="tes" data-winner>TES <img src="themes/crests/tes.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="t1"><img src="themes/crests/t1.svg" alt=""> T1 <span data-score>0</span></li>
+            <li data-player="tes" data-winner>TES <span data-score>1</span></li>
+            <li data-player="t1">T1 <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="8">
           <ul>
-            <li data-player="gen" data-winner>GEN <img src="themes/crests/gen.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="wbg"><img src="themes/crests/wbg.svg" alt=""> WBG <span data-score>0</span></li>
+            <li data-player="gen" data-winner>GEN <span data-score>1</span></li>
+            <li data-player="wbg">WBG <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="7">
           <ul>
-            <li data-player="fnc">FNC <img src="themes/crests/fnc.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="dk" data-winner><img src="themes/crests/dk.svg" alt=""> DK <span data-score>1</span></li>
+            <li data-player="fnc">FNC <span data-score>0</span></li>
+            <li data-player="dk" data-winner>DK <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="6">
           <ul>
-            <li data-player="tl">TL <img src="themes/crests/tl.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="lng" data-winner><img src="themes/crests/lng.svg" alt=""> LNG <span data-score>1</span></li>
+            <li data-player="tl">TL <span data-score>0</span></li>
+            <li data-player="lng" data-winner>LNG <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="1">
           <ul>
-            <li data-player="hle" data-winner>HLE <img src="themes/crests/hle.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="psg"><img src="themes/crests/psg.svg" alt=""> PSG <span data-score>0</span></li>
+            <li data-player="hle" data-winner>HLE <span data-score>1</span></li>
+            <li data-player="psg">PSG <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="2">
           <ul>
-            <li data-player="fly" data-winner>FLY <img src="themes/crests/fly.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="gam"><img src="themes/crests/gam.svg" alt=""> GAM <span data-score>0</span></li>
+            <li data-player="fly" data-winner>FLY <span data-score>1</span></li>
+            <li data-player="gam">GAM <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="3">
           <ul>
-            <li data-player="g2" data-winner>G2 <img src="themes/crests/g2.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="png"><img src="themes/crests/png.svg" alt=""> PNG <span data-score>0</span></li>
+            <li data-player="g2" data-winner>G2 <span data-score>1</span></li>
+            <li data-player="png">PNG <span data-score>0</span></li>
           </ul>
         </section>
       </details>
@@ -319,26 +344,26 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 4</p>
         <section data-match="12">
           <ul>
-            <li data-player="blg">BLG <img src="themes/crests/blg.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="lng" data-winner><img src="themes/crests/lng.svg" alt=""> LNG <span data-score>1</span></li>
+            <li data-player="blg">BLG <span data-score>0</span></li>
+            <li data-player="lng" data-winner>LNG <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="11">
           <ul>
-            <li data-player="gen" data-winner>GEN <img src="themes/crests/gen.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="tes"><img src="themes/crests/tes.svg" alt=""> TES <span data-score>0</span></li>
+            <li data-player="gen" data-winner>GEN <span data-score>1</span></li>
+            <li data-player="tes">TES <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="9">
           <ul>
-            <li data-player="g2">G2 <img src="themes/crests/g2.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="hle" data-winner><img src="themes/crests/hle.svg" alt=""> HLE <span data-score>1</span></li>
+            <li data-player="g2">G2 <span data-score>0</span></li>
+            <li data-player="hle" data-winner>HLE <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="10">
           <ul>
-            <li data-player="dk" data-winner>DK <img src="themes/crests/dk.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="fly"><img src="themes/crests/fly.svg" alt=""> FLY <span data-score>0</span></li>
+            <li data-player="dk" data-winner>DK <span data-score>1</span></li>
+            <li data-player="fly">FLY <span data-score>0</span></li>
           </ul>
         </section>
       </details>
@@ -351,26 +376,26 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 4</p>
         <section data-match="15">
           <ul>
-            <li data-player="wbg" data-winner>WBG <img src="themes/crests/wbg.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="tl"><img src="themes/crests/tl.svg" alt=""> TL <span data-score>0</span></li>
+            <li data-player="wbg" data-winner>WBG <span data-score>1</span></li>
+            <li data-player="tl">TL <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="13">
           <ul>
-            <li data-player="t1" data-winner>T1 <img src="themes/crests/t1.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="png"><img src="themes/crests/png.svg" alt=""> PNG <span data-score>0</span></li>
+            <li data-player="t1" data-winner>T1 <span data-score>1</span></li>
+            <li data-player="png">PNG <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="16">
           <ul>
-            <li data-player="fnc" data-winner>FNC <img src="themes/crests/fnc.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="gam"><img src="themes/crests/gam.svg" alt=""> GAM <span data-score>0</span></li>
+            <li data-player="fnc" data-winner>FNC <span data-score>1</span></li>
+            <li data-player="gam">GAM <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="14">
           <ul>
-            <li data-player="psg" data-winner>PSG <img src="themes/crests/psg.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="mdk"><img src="themes/crests/mdk.svg" alt=""> MDK <span data-score>0</span></li>
+            <li data-player="psg" data-winner>PSG <span data-score>1</span></li>
+            <li data-player="mdk">MDK <span data-score>0</span></li>
           </ul>
         </section>
       </details>
@@ -386,14 +411,14 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 5</p>
         <section data-match="18">
           <ul>
-            <li data-player="dk">DK <img src="themes/crests/dk.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="lng" data-winner><img src="themes/crests/lng.svg" alt=""> LNG <span data-score>2</span></li>
+            <li data-player="dk">DK <span data-score>0</span></li>
+            <li data-player="lng" data-winner>LNG <span data-score>2</span></li>
           </ul>
         </section>
         <section data-match="17">
           <ul>
-            <li data-player="hle">HLE <img src="themes/crests/hle.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="gen" data-winner><img src="themes/crests/gen.svg" alt=""> GEN <span data-score>2</span></li>
+            <li data-player="hle">HLE <span data-score>1</span></li>
+            <li data-player="gen" data-winner>GEN <span data-score>2</span></li>
           </ul>
         </section>
       </details>
@@ -406,26 +431,26 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 6</p>
         <section data-match="21">
           <ul>
-            <li data-player="tes" data-winner>TES <img src="themes/crests/tes.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="fnc"><img src="themes/crests/fnc.svg" alt=""> FNC <span data-score>0</span></li>
+            <li data-player="tes" data-winner>TES <span data-score>1</span></li>
+            <li data-player="fnc">FNC <span data-score>0</span></li>
           </ul>
         </section>
         <section data-match="19">
           <ul>
-            <li data-player="blg">BLG <img src="themes/crests/blg.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="t1" data-winner><img src="themes/crests/t1.svg" alt=""> T1 <span data-score>1</span></li>
+            <li data-player="blg">BLG <span data-score>0</span></li>
+            <li data-player="t1" data-winner>T1 <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="20">
           <ul>
-            <li data-player="psg">PSG <img src="themes/crests/psg.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="fly" data-winner><img src="themes/crests/fly.svg" alt=""> FLY <span data-score>1</span></li>
+            <li data-player="psg">PSG <span data-score>0</span></li>
+            <li data-player="fly" data-winner>FLY <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="22">
           <ul>
-            <li data-player="wbg">WBG <img src="themes/crests/wbg.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="g2" data-winner><img src="themes/crests/g2.svg" alt=""> G2 <span data-score>1</span></li>
+            <li data-player="wbg">WBG <span data-score>0</span></li>
+            <li data-player="g2" data-winner>G2 <span data-score>1</span></li>
           </ul>
         </section>
       </details>
@@ -438,14 +463,14 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 7</p>
         <section data-match="24">
           <ul>
-            <li data-player="mdk">MDK <img src="themes/crests/mdk.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="gam" data-winner><img src="themes/crests/gam.svg" alt=""> GAM <span data-score>2</span></li>
+            <li data-player="mdk">MDK <span data-score>1</span></li>
+            <li data-player="gam" data-winner>GAM <span data-score>2</span></li>
           </ul>
         </section>
         <section data-match="23">
           <ul>
-            <li data-player="png">PNG <img src="themes/crests/png.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="tl" data-winner><img src="themes/crests/tl.svg" alt=""> TL <span data-score>2</span></li>
+            <li data-player="png">PNG <span data-score>0</span></li>
+            <li data-player="tl" data-winner>TL <span data-score>2</span></li>
           </ul>
         </section>
       </details>
@@ -461,21 +486,21 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 10</p>
         <section data-match="25">
           <ul>
-            <li data-player="dk">DK <img src="themes/crests/dk.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="tes" data-winner><img src="themes/crests/tes.svg" alt=""> TES <span data-score>2</span></li>
+            <li data-player="dk">DK <span data-score>0</span></li>
+            <li data-player="tes" data-winner>TES <span data-score>2</span></li>
           </ul>
         </section>
         <section data-match="27">
           <ul>
-            <li data-player="hle" data-winner>HLE <img src="themes/crests/hle.svg" alt=""> <span data-score>2</span></li>
-            <li data-player="fly"><img src="themes/crests/fly.svg" alt=""> FLY <span data-score>1</span></li>
+            <li data-player="hle" data-winner>HLE <span data-score>2</span></li>
+            <li data-player="fly">FLY <span data-score>1</span></li>
           </ul>
         </section>
         <p class="day">October 11</p>
         <section data-match="26">
           <ul>
-            <li data-player="g2">G2 <img src="themes/crests/g2.svg" alt=""> <span data-score>0</span></li>
-            <li data-player="t1" data-winner><img src="themes/crests/t1.svg" alt=""> T1 <span data-score>2</span></li>
+            <li data-player="g2">G2 <span data-score>0</span></li>
+            <li data-player="t1" data-winner>T1 <span data-score>2</span></li>
           </ul>
         </section>
       </details>
@@ -488,21 +513,21 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 11</p>
         <section data-match="30">
           <ul>
-            <li data-player="blg" data-winner>BLG <img src="themes/crests/blg.svg" alt=""> <span data-score>2</span></li>
-            <li data-player="psg"><img src="themes/crests/psg.svg" alt=""> PSG <span data-score>0</span></li>
+            <li data-player="blg" data-winner>BLG <span data-score>2</span></li>
+            <li data-player="psg">PSG <span data-score>0</span></li>
           </ul>
         </section>
         <p class="day">October 12</p>
         <section data-match="29">
           <ul>
-            <li data-player="wbg" data-winner>WBG <img src="themes/crests/wbg.svg" alt=""> <span data-score>2</span></li>
-            <li data-player="fnc"><img src="themes/crests/fnc.svg" alt=""> FNC <span data-score>1</span></li>
+            <li data-player="wbg" data-winner>WBG <span data-score>2</span></li>
+            <li data-player="fnc">FNC <span data-score>1</span></li>
           </ul>
         </section>
         <section data-match="28">
           <ul>
-            <li data-player="tl" data-winner>TL <img src="themes/crests/tl.svg" alt=""> <span data-score>2</span></li>
-            <li data-player="gam"><img src="themes/crests/gam.svg" alt=""> GAM <span data-score>1</span></li>
+            <li data-player="tl" data-winner>TL <span data-score>2</span></li>
+            <li data-player="gam">GAM <span data-score>1</span></li>
           </ul>
         </section>
       </details>
@@ -517,20 +542,20 @@ klados-swiss-standings > section > h3 {
         <p class="day">October 13</p>
         <section data-match="31">
           <ul>
-            <li data-player="dk">DK <img src="themes/crests/dk.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="wbg" data-winner><img src="themes/crests/wbg.svg" alt=""> WBG <span data-score>2</span></li>
+            <li data-player="dk">DK <span data-score>1</span></li>
+            <li data-player="wbg" data-winner>WBG <span data-score>2</span></li>
           </ul>
         </section>
         <section data-match="33">
           <ul>
-            <li data-player="g2">G2 <img src="themes/crests/g2.svg" alt=""> <span data-score>1</span></li>
-            <li data-player="blg" data-winner><img src="themes/crests/blg.svg" alt=""> BLG <span data-score>2</span></li>
+            <li data-player="g2">G2 <span data-score>1</span></li>
+            <li data-player="blg" data-winner>BLG <span data-score>2</span></li>
           </ul>
         </section>
         <section data-match="32">
           <ul>
-            <li data-player="fly" data-winner>FLY <img src="themes/crests/fly.svg" alt=""> <span data-score>2</span></li>
-            <li data-player="tl"><img src="themes/crests/tl.svg" alt=""> TL <span data-score>1</span></li>
+            <li data-player="fly" data-winner>FLY <span data-score>2</span></li>
+            <li data-player="tl">TL <span data-score>1</span></li>
           </ul>
         </section>
       </details>
