@@ -172,8 +172,8 @@ Klados always shows every match it can. In a bracket, one left out of a round it
 ## 6. Changing the page
 
 - **Any change is allowed**: a text, a class, one match, the whole content. Klados draws again by itself: before the next paint when the content changes, at the next frame when only a size does. The settings on the tag are followed too. There is no event to listen to, and no method to call for this: those of § 2 only move the view.
-- **Klados never adds, removes or moves an element of yours.** It writes only two attributes: `style` on matches and titles, `hidden` on matches; in a round robin, both on players and matches; in a Swiss system, both on rounds too. If your tool erases either, Klados writes it again.
-- **In a bracket, `hidden` marks the matches that are off screen**: those of the rounds already passed, those further than the next round, and a match of the next round that finds no room beside the groups on screen. Do not set it on a match, nor on a round of a Swiss system, yourself: Klados removes it. Its value is `until-found`, so the browser's own search still finds these matches, and a link to one (`href="#…"`, the `id` of the match) brings the view to it. A browser that does not know this value hides them plainly. A screen reader reads the rounds on screen and the next one; the others follow as the view scrolls.
+- **Klados never adds, removes or moves an element of yours.** It writes only two attributes: `style` on matches and titles, `hidden` on matches; in a round robin, both on players and matches; under the standings of either format, both on rounds too. If your tool erases either, Klados writes it again.
+- **In a bracket, `hidden` marks the matches that are off screen**: those of the rounds already passed, those further than the next round, and a match of the next round that finds no room beside the groups on screen. Do not set it on a match, nor on a round of either standings, yourself: Klados removes it. Its value is `until-found`, so the browser's own search still finds these matches, and a link to one (`href="#…"`, the `id` of the match) brings the view to it. A browser that does not know this value hides them plainly. A screen reader reads the rounds on screen and the next one; the others follow as the view scrolls.
 - **The visitor stays on the same matches** when the page changes, even when every element is replaced. Klados recognises a match by its `data-match`, and a player by their `data-player`: keep the same identifier for the same one.
 - **The lines and the tables are out of reach**, in the tag's shadow root: a tool that rewrites the page's content does not touch them.
 - In a bracket, positions depend on the attributes and on the size of the matches. Changing a name or a score moves nothing as long as the height stays the same; nor does marking a winner, unless a later match already names one of its two players (§ 3).
@@ -286,12 +286,12 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 
 ## 9. The round robin
 
-Everyone plays everyone. No match leads to another, so nothing of § 4 applies, nor the zoom, the moves and the lines: `<klados-robin-crosstable>` and `<klados-robin-standings>` each show a table. Both read the same HTML, so a page changes view by changing the tag. How many matches and rounds to write, who rests and how equal players are parted: § 12.
+Everyone plays everyone. No match leads to another, so nothing of § 4 applies, nor the lines and the zoom of a bracket: `<klados-robin-crosstable>` and `<klados-robin-standings>` each show a table. Both read the same HTML, so a page changes view by changing the tag. How many matches and rounds to write, who rests and how equal players are parted: § 12.
 
 | Tag | Shows |
 |---|---|
 | `<klados-robin-crosstable>` | the players down the side and across the top, and each match where its two players cross |
-| `<klados-robin-standings>` | the players from first to last, with their rank and their figures, and the matches below, round by round |
+| `<klados-robin-standings>` | the players from first to last, with their rank and their figures, and the matches below, every round or one at a time |
 
 ```html
 <klados-robin-standings points="3 1 0">
@@ -365,10 +365,11 @@ A list of players without `data-standings` says who takes part, and ranks nobody
 | On the tag | For | Says |
 |---|---|---|
 | `points` | the standings | see above |
+| `show`, `open-at`, `per-page`, `label-out`, `hide-zoom-buttons`, `hide-move-buttons`, `hide-controls` | the standings | how the rounds show, as in § 10. With `show="table"`, every match of two sides that names a player leaves the page, and a link to it leads to the row of the first one named |
 | `meetings` | the cross table | how many times two players meet: a whole number, `1` by default and for anything else |
 | `home-away` | the cross table | present, each match shows only in the row of the player written first, the one at home |
 | `score-separator` | the cross table | what stands between the two scores of a cell, `–` by default: `score-separator=":"` shows « 2:1 » |
-| `short-<word>` | both | a heading as it shows. The words: `player`, `rank`, `played`, `won`, `drawn`, `lost`, `points` |
+| `short-<word>` | both | a heading as it shows. The words: `player`, `rank`, `played`, `won`, `drawn`, `lost`, `points`; under the standings, those of the tabs and the pages, `label-round` included, are in § 10 |
 | `label-<word>` | both | the same in full, for screen readers, and under the pointer on a heading; also `label-open`, a match to play, for screen readers only |
 
 They are in English unless you say otherwise, and are read as text, never as HTML. The headings of your own ranking come from `data-stat`.
@@ -376,7 +377,7 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 ### The cross table
 
 - **A match that is a link** gives it to its cells. Until a match is over, its score shows without the look of a result; without a score either, it is still to play.
-- **A cell** holds the full score, the player of its row first, in the direction of the page: « 2–1 » for Goku, « 1–2 » for Batman. A result without a score shows as `short-won`, `short-drawn` or `short-lost`: W, D or L. The score of the side that won is open to your CSS as the part `winner`. A player's own cell is struck.
+- **A cell** holds the full score, the player of its row first, in the direction of the page: « 2–1 » for Goku, « 1–2 » for Batman. A result without a score shows as `short-won`, `short-drawn` or `short-lost`: W, D or L. A player's own cell is struck.
 - **Each match shows in the cells of both players.** Those who meet several times have all their matches there, in the order of the page.
 - **A match still to come shows as an open place**, whether you wrote it or not: as many as `meetings` says, less those written.
 - **With `home-away`**, a row hosts at most half of the meetings, rounded up. An open place shows while the two players have meetings left and the row has hosted fewer than that; a cell that awaits none is blank. When they meet an odd number of times, both cells may await the same match, until you write who is at home. Nothing says that the rows are those at home: say it beside the table.
@@ -386,19 +387,46 @@ They are in English unless you say otherwise, and are read as text, never as HTM
 
 - **The columns**: the rank, the name, then the figures.
 - **When the room is short**, the figures drawn from the results leave one at a time: `lost`, `drawn`, `won`, `played`. The rank and the points stay; so do the wins, in a game without points.
-- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave. In both tables, `table` reaches the table, and `heading` every heading of a column, and `row` every row of a player.
+- **The qualified** stand out, and a line follows each group of them. Two neighbours of different names are of two groups. Each has the same look until you give it yours: a row of the qualified is open to your CSS as the part `qualified`, and under the name you gave.
 
 ```css
 klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) }
 ```
 
 - **The matches** stand below, in the match box of the brackets (§ 3), one round under the other, those of a round side by side as long as there is room. Without `data-round`, they all share one grid. They are your elements: your CSS reaches them, and their order is yours. A score holds three characters there, rather than two. They keep the title of the round above them.
+- **Every round, or one at a time**: a row of tabs right above the matches, the pages of a long round, `showRound()`, `move()` and `zoom()` are those of a Swiss system (§ 10, « The rounds below »). The standings never change. Matches outside a round have no tab and always show; without any round, there is no tab at all.
+
+### Their look
+
+`::part()` reaches, in these two tables:
+
+| Part | For | Is |
+|---|---|---|
+| `table`, `heading`, `row` | both | the table, a heading of a column, the row of a player |
+| `rank` | the standings | the rank in a row |
+| `record` | the standings | the figure that always shows, in bold: the points, else the wins, or the first figure of your own ranking; also `record-qualified` |
+| `qualified`, and the name of the group | the standings | the row of a player who goes through |
+| `rounds`, `pager`, `button` | the standings | the tabs and the pages, as in § 10 |
+| `cell` | the cross table | where two players cross, with all their matches |
+| `result` | the cross table | the result of a match in a cell: its score, or its letter; also `won`, `drawn` or `lost` |
+| `winner` | the cross table | the score of the side that won |
+| `played`, and the words of `data-played` | the cross table | that result, when the player of the row says what they played in that match, as in § 10: `<li data-player="goku" data-played="home">`. A match still to play has it too, beside its open place |
+
+| Custom property | For | Sets | Default |
+|---|---|---|---|
+| `--klados-player-width` | both | the width of the column of the names; in the cross table, some two fifths of the tag at most, or the names would hide the cells of a phone | from the names and the room |
+| `--klados-rank-width`, `--klados-record-width` | the standings | that of the rank, and of the figure in bold | from its texts |
+| `--klados-stat-width` | the standings | that of every other figure | the same |
+| `--klados-cell-width` | the cross table | the least width of a cell | from the names above |
+| `--klados-row-height` | both | the least height of a row | `2.25rem` |
+
+In the standings, a width holds as long as every column shows: one value serves a desktop and a phone. When they ask for more than the room, the names keep theirs and the table scrolls sideways.
 
 ### What a table changes to the rules above
 
 - **The table is made of copies**, in the tag's shadow root. Your CSS does not reach them, nor do your scripts: a listener set on a match does not hear a press on its cell. An image inside a name follows, as high as the text, when it is an `<img>` or an SVG complete in itself; one that borrows its drawing from the page (`<use href="#fr">`) or that a class draws does not.
 - **What the table shows leaves your list**: Klados writes `hidden` and `style` on the players and the matches that have their place in it. An element of yours that holds players or matches, all of them gone, goes too, with all it holds: put the title of a list in the same element as the list, and what must stay readable outside of it. Leave out a list that is still empty, or its title stays alone.
-- **A direct link** to a match (`href="#…"`, its `id`) leads to its cell, in the row of the player written first; one to a player leads to their row.
+- **A direct link** to a match (`href="#…"`, its `id`) leads to its cell in the cross table, in the row of the player written first; under the standings, to the match itself. One to a player leads to their row.
 - **Any change** of your HTML shows at once, without a movement. The scroll and the keyboard stay where they were.
 
 | Custom property | For | Sets | Default |
@@ -423,6 +451,7 @@ Each fault gives one warning in the console, never repeated.
 | Two matches with the same identifier | both show |
 | More meetings than `meetings` says | all of them show |
 | No player at all | nothing drawn, no error |
+| Under the standings, a `data-round` that is no whole number from 1 | that round has no tab, and always shows |
 
 ## 10. The Swiss system
 
@@ -540,7 +569,7 @@ Klados says what is true, your CSS how it shows. `::part()` reaches:
 | `played`, and the words of `data-played` | that result, when the player of the row says what they played in that match. It carries the attribute too, for `content: attr(data-played)`, which Safari shows empty until [its fix](https://github.com/WebKit/WebKit/pull/76287) reaches everyone: until then, one rule per word |
 | `rounds` | the row of the tabs |
 | `pager` | the row of the pages; in it, `shown`, « 1–8 of 22 », and `sizes`, the numbers offered |
-| `button` | every tab and every button; also `out`, the tab of every round, `round`, `size`, `up` or `down`; also `current`, the tab or the size that shows, or `disabled`, when it leads nowhere |
+| `button` | every tab and every button; also `out`, the tab of every round, `round`, `size`, `up` or `down`; also `current`, the tab or the size that shows, or `disabled`, when it leads nowhere. An `outline` on a tab goes inwards (`outline-offset: -3px`): the row scrolls, and cuts what stands outside it |
 
 **What a player played** is a word of your game, on their side of the match: `data-played="white"`, `data-played="ryu"`, `data-played="home"`. Klados shows nothing of it and gives it to the cell, where your CSS draws it by its name, in one rule per word:
 
