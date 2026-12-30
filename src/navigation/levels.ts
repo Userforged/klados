@@ -90,10 +90,9 @@ export class Levels {
         const { width } = this.#parts.columns; // only now: the line above may change it
         const { paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd } = getComputedStyle(probe);
         const settings = [paddingBlockStart, paddingBlockEnd, marginInlineEnd, marginBlockEnd].map((size) => Math.round(Number.parseFloat(size))); // Safari gives 31.99 for 32 once zoomed
-        const dressed = Number.parseFloat(getComputedStyle((reading.matches[0] as Match).element).minInlineSize) > 0; // by the view's own stylesheet
         const links = reading.matches.map(({ column, sides }) => [column, ...sides.map(({ from, lost }) => from && `${lost} ${from.element.dataset.match}`)]); // a page may add them to matches already there
         const around = Math.round(this.#parts.around); // a late stylesheet may make the buttons taller
-        const reason = [this.#least, this.#most, around, room, ...reading.sides, links, width, ...settings, dressed].join();
+        const reason = [this.#least, this.#most, around, room, ...reading.sides, links, width, ...settings, isDressed(reading.matches[0])].join();
         const again = reason !== this.#reason || host.clientHeight !== this.#tag;
         if (!again && !stale) return;
         const { places } = this.#lay(crop(reading, { ...NEAREST, count: reading.columns }, 0)); // all rounds, names in full
@@ -231,6 +230,9 @@ export class Levels {
         return count < this.#natural.count || (alone && !this.#natural.alone) ? this.#most : 1;
     }
 }
+
+/** Whether the view's own stylesheet has arrived: it gives a match its least width. */
+export const isDressed = (match: Match | undefined): boolean => match !== undefined && Number.parseFloat(getComputedStyle(match.element).minInlineSize) > 0;
 
 /** How many matches a level shows at once: those of one side, on average, until everything holds. */
 const onScreen = ({ seen, whole, tiers }: Step): number => seen.size / (whole ? 1 : tiers.length);
