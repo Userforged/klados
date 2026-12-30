@@ -48,7 +48,7 @@ const tell = (theme) => {
 const offer = async (name) => {
     const { default: theme } = await import(`./themes/${name}.js`);
     const settings = theme.settings.map((setting) => `  ${setting}\n`).join('');
-    const [look, written] = await Promise.all([read(`themes/${theme.css}`), fill(`<${tag.localName}\n${settings}>\n</${tag.localName}>\n`, theme.tournament)]);
+    const [look, written] = await Promise.all([read(`styles/${theme.css}`), fill(`<${tag.localName}\n${settings}>\n</${tag.localName}>\n`, theme.tournament)]);
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: theme.label });
     const about = Object.assign(document.createElement('p'), { hidden: true });
     const original = Object.assign(document.createElement('a'), { href: theme.original, target: '_blank', textContent: 'original' });
