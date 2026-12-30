@@ -21,6 +21,12 @@ const draw = () => {
     }
     tag.innerHTML = (written ?? template).innerHTML; // without the tag, the whole text is its content
 };
+const read = async (file) => (await fetch(file, { cache: 'no-cache' })).text();
+// The page or the theme writes the tag and its settings, a file of `tournaments/` what the tag holds.
+const fill = async (written, name) => {
+    const tournament = await read(`tournaments/${name}.html`);
+    return written.replace('</klados-', () => `${tournament}</klados-`);
+};
 const dress = () => sheet.replaceSync(css.value);
 const start = () => {
     colour([html, css]);
@@ -39,18 +45,19 @@ const themes = form.querySelector('[data-themes]');
 const tell = (theme) => {
     for (const about of form.querySelectorAll('.buttons ~ p')) about.hidden = about !== theme;
 };
-// A file of `themes/`: the button, the text below it, the CSS, then the HTML.
+// A file of `themes/`: the button, which names its tournament, the text below it, the CSS, then the tag.
 const offer = async (name) => {
-    const text = await (await fetch(`themes/${name}.html`, { cache: 'no-cache' })).text();
+    const text = await read(`themes/${name}.html`);
     // Cut as a text: a parser would lose the line breaks between the attributes.
-    const [, head, look, tournament] = text.match(/^(.*?)<style>\n(.*?)<\/style>\n(.*)$/s);
+    const [, head, look, written] = text.match(/^(.*?)<style>\n(.*?)<\/style>\n(.*)$/s);
     const template = document.createElement('template');
     template.innerHTML = head;
     const [button, about] = template.content.children;
     about.hidden = true;
+    const filled = await fill(written, button.dataset.tournament);
     button.addEventListener('click', () => {
         css.value = look;
-        html.value = tournament;
+        html.value = filled;
         tell(about);
         start();
     });
@@ -74,5 +81,6 @@ form.addEventListener('reset', () => {
     setTimeout(start); // the fields get their text back after this event
 });
 
+html.defaultValue = await fill(html.defaultValue, html.dataset.tournament);
 form.reset(); // a browser puts back what was typed before a reload
-start(); // before the first paint
+start();
