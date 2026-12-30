@@ -1,14 +1,9 @@
-<button type="button" data-tournament="roland-garros-2020">Theme: Liquipedia</button>
-<p>
-    The look of Liquipedia's brackets: the same HTML, another CSS.<br>
-    Compare with the <a href="https://liquipedia.net/counterstrike/StarLadder/2025/Major#Playoffs" target="_blank">original</a>.
-</p>
-<style>
 body {
     background: light-dark(#fdfcff, #121212);
 }
 
-klados-single-classic {
+klados-single-classic,
+klados-double-classic {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#fdfcff, #121212);
     --klados-font: "Open Sans", Arial, sans-serif;
@@ -20,6 +15,14 @@ klados-single-classic {
     --klados-section-gap: 10px;
     --klados-line-color: #aaa;
     --klados-line-width: 2px;
+}
+
+/* Both sides at once, as in the original, where the window has room for eight rounds. */
+@media (width >= 1420px) {
+    klados-double-classic {
+        margin-inline: -75px;
+        block-size: 1280px;
+    }
 }
 
 /* The rest is your HTML: any rule of yours reaches it. */
@@ -49,10 +52,3 @@ klados-single-classic {
 [data-place="left"] img {
     inline-size: 18px;
 }
-</style>
-<klados-single-classic
-  min-zoom="0.1"
-  max-zoom="3"
-  hide-controls
->
-</klados-single-classic>

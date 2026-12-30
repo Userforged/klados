@@ -1,9 +1,4 @@
-<button type="button" data-tournament="evo-2014-top-32">Theme: jQuery Bracket</button>
-<p>
-    The look of jQuery Bracket (Teijo Laine, MIT licence): the same HTML, another CSS.<br>
-    Compare with the <a href="https://www.aropupu.fi/bracket/" target="_blank">original</a>.
-</p>
-<style>
+klados-single-classic,
 klados-double-classic {
     --klados-font: Arial, "Liberation Sans", sans-serif;
     --klados-player-height: 22px;
@@ -53,10 +48,3 @@ klados-double-classic {
 [data-match] [data-winner] [data-score] {
     color: #060;
 }
-</style>
-<klados-double-classic
-  min-zoom="0.1"
-  max-zoom="3"
-  hide-controls
->
-</klados-double-classic>

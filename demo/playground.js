@@ -24,7 +24,7 @@ const draw = () => {
 const read = async (file) => (await fetch(file, { cache: 'no-cache' })).text();
 // The page or the theme writes the tag and its settings, a file of `tournaments/` what the tag holds.
 const fill = async (written, name) => {
-    const tournament = await read(`tournaments/${name}.html`);
+    const tournament = await read(`tournaments/${name}`);
     return written.replace('</klados-', () => `${tournament}</klados-`);
 };
 const dress = () => sheet.replaceSync(css.value);
@@ -45,19 +45,17 @@ const themes = form.querySelector('[data-themes]');
 const tell = (theme) => {
     for (const about of form.querySelectorAll('.buttons ~ p')) about.hidden = about !== theme;
 };
-// A file of `themes/`: the button, which names its tournament, the text below it, the CSS, then the tag.
 const offer = async (name) => {
-    const text = await read(`themes/${name}.html`);
-    // Cut as a text: a parser would lose the line breaks between the attributes.
-    const [, head, look, written] = text.match(/^(.*?)<style>\n(.*?)<\/style>\n(.*)$/s);
-    const template = document.createElement('template');
-    template.innerHTML = head;
-    const [button, about] = template.content.children;
-    about.hidden = true;
-    const filled = await fill(written, button.dataset.tournament);
+    const { default: theme } = await import(`./themes/${name}.js`);
+    const settings = theme.settings.map((setting) => `  ${setting}\n`).join('');
+    const [look, written] = await Promise.all([read(`themes/${theme.css}`), fill(`<${tag.localName}\n${settings}>\n</${tag.localName}>\n`, theme.tournament)]);
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: theme.label });
+    const about = Object.assign(document.createElement('p'), { hidden: true });
+    const original = Object.assign(document.createElement('a'), { href: theme.original, target: '_blank', textContent: 'original' });
+    about.append(theme.text, document.createElement('br'), 'Compare with the ', original, '.');
     button.addEventListener('click', () => {
         css.value = look;
-        html.value = filled;
+        html.value = written;
         tell(about);
         start();
     });

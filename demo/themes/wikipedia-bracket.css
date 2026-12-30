@@ -1,13 +1,8 @@
-<button type="button" data-tournament="evo-2014-top-32">Theme: Wikipedia</button>
-<p>
-    The look of Wikipedia's brackets: the same HTML, another CSS.<br>
-    Compare with the <a href="https://en.wikipedia.org/wiki/2024_Little_League_World_Series#United_States_bracket" target="_blank">original</a>.
-</p>
-<style>
 body {
     background: light-dark(#fff, #101418);
 }
 
+klados-single-classic,
 klados-double-classic {
     color: light-dark(#202122, #eaecf0);
     background: light-dark(#fff, #101418);
@@ -56,10 +51,3 @@ klados-double-classic {
     color: light-dark(#202122, #eaecf0);
     background: none;
 }
-</style>
-<klados-double-classic
-  min-zoom="0.1"
-  max-zoom="3"
-  hide-controls
->
-</klados-double-classic>

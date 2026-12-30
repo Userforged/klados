@@ -1,9 +1,3 @@
-<button type="button" data-tournament="world-rapid-2026">Theme: World Chess</button>
-<p>
-    The look of World Chess, always dark, and the tournament of its page: the same players, the same results.<br>
-    Compare with the <a href="https://worldchess.com/watch/fide-world-rapid-championship-2026" target="_blank">original</a>.
-</p>
-<style>
 /* Theirs, Gerbera, is sold by Brownfox. Outfit, the closest free one, is a little smaller. */
 @font-face {
     font-family: Outfit;
@@ -203,23 +197,3 @@ klados-swiss-standings::part(size current) {
 [data-match] li[data-played="white"] {
     order: 1;
 }
-</style>
-<!-- The first 25 of 228 players, as on the page of World Chess, and their thirteen rounds.
-  An opponent who is not in the table gives their rank, `data-rank`.
-  Each side says which colour it played, and the CSS draws the square.
-  An empty board, `<i class="board">`, stands where a site puts its picture of the last position. -->
-<klados-swiss-standings
-  show="rounds table"
-  open-at="255"
-  hide-zoom-buttons
-  per-page="8 4"
-  short-size="Show boards"
-  large-record
-  opponent="rank"
-  short-rank=""
-  short-player="Player"
-  short-won="1"
-  short-drawn="½"
-  short-lost="0"
->
-</klados-swiss-standings>

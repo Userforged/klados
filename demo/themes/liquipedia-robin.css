@@ -1,17 +1,15 @@
-<button type="button" data-tournament="world-cup-2026-group-h">Theme: Liquipedia</button>
-<p>
-    The look of Liquipedia's tables: the same HTML, another CSS.<br>
-    Compare with the <a href="https://liquipedia.net/fighters/Topanga_Championship/3/Group_Stage" target="_blank">original</a>.
-</p>
-<style>
 body {
     background: light-dark(#fdfcff, #121212);
 }
 
+klados-robin-crosstable,
 klados-robin-standings {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#fdfcff, #121212);
     --klados-font: "Open Sans", Arial, sans-serif;
+    --klados-cell-win: light-dark(#d6f5d6, #104210);
+    --klados-cell-draw: light-dark(#ffc, #330);
+    --klados-cell-loss: light-dark(#fad1d1, #4a0808);
     --klados-winner-color: light-dark(#00000014, #404040);
     --klados-box-line: light-dark(#00000014, #404040);
     --klados-box-fill: light-dark(#eaf0f8, #282828);
@@ -44,9 +42,3 @@ klados-robin-standings::part(qualified) {
     color: light-dark(#1b1b1b, #e2e2e6);
     background: light-dark(#ebebeb, #282828);
 }
-</style>
-<klados-robin-standings
-  points="3 1 0"
-  hide-controls
->
-</klados-robin-standings>

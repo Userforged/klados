@@ -1,0 +1,21 @@
+export default {
+    label: 'Theme: World Chess',
+    text: 'The look of World Chess, always dark, and the tournament of its page: the same players, the same results.',
+    original: 'https://worldchess.com/watch/fide-world-rapid-championship-2026',
+    css: 'world-chess-swiss.css',
+    tournament: 'world-rapid-2026.html',
+    settings: [
+        'show="rounds table"',
+        'open-at="255"',
+        'hide-zoom-buttons',
+        'per-page="8 4"',
+        'short-size="Show boards"',
+        'large-record',
+        'opponent="rank"',
+        'short-rank=""',
+        'short-player="Player"',
+        'short-won="1"',
+        'short-drawn="½"',
+        'short-lost="0"',
+    ],
+};

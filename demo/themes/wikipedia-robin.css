@@ -1,17 +1,15 @@
-<button type="button" data-tournament="world-cup-2026-group-h">Theme: Wikipedia</button>
-<p>
-    The look of Wikipedia's tables: the same HTML, another CSS.<br>
-    Compare with the <a href="https://en.wikipedia.org/wiki/2026_FIFA_World_Cup_Group_H#Standings" target="_blank">original</a>.
-</p>
-<style>
 body {
     background: light-dark(#fff, #101418);
 }
 
+klados-robin-crosstable,
 klados-robin-standings {
     color: light-dark(#202122, #eaecf0);
     background: light-dark(#fff, #101418);
     --klados-font: Arial, "Liberation Sans", sans-serif;
+    --klados-cell-win: light-dark(#bbf3ff, #1d3f4a);
+    --klados-cell-draw: light-dark(#ffb, #494120);
+    --klados-cell-loss: light-dark(#fbb, #54272a);
     --klados-winner-color: light-dark(#a2a9b1, #72777d);
     --klados-box-line: light-dark(#a2a9b1, #72777d);
     --klados-box-fill: light-dark(#eaecf0, #27292d);
@@ -44,9 +42,3 @@ klados-robin-standings::part(qualified) {
     color: light-dark(#202122, #eaecf0);
     background: none;
 }
-</style>
-<klados-robin-standings
-  points="3 1 0"
-  hide-controls
->
-</klados-robin-standings>

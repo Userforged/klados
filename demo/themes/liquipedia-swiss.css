@@ -1,9 +1,3 @@
-<button type="button" data-tournament="lol-worlds-2024-swiss-by-record">Theme: Liquipedia</button>
-<p>
-    The look of Liquipedia's tables, and the same tournament. A crest stands for each logo.<br>
-    Compare with the <a href="https://liquipedia.net/leagueoflegends/World_Championship/2024/Swiss_Stage" target="_blank">original</a>.
-</p>
-<style>
 body {
     background: light-dark(#fdfcff, #121212);
 }
@@ -240,19 +234,3 @@ klados-swiss-standings > section > h3 {
 [data-match] li + li::before {
     margin-inline-start: 40px;
 }
-</style>
-<!-- The table, then the matches of each round, as on the page of Liquipedia.
-  A crest with the initials of a team, drawn by the CSS, stands where a site puts its logo. The list describes each team
-  for the table, and `data-qualified` names a group there, which the CSS colours.
-  The matches are your own HTML: one list per record, two or three of them for the same round,
-  and `<details>` folds each one. -->
-<klados-swiss-standings
-  show="table rounds"
-  hide-controls
-  eliminated-losses="3"
-  short-rank="#"
-  short-player="Participant"
-  short-record="Match"
-  score-separator=":"
->
-</klados-swiss-standings>
