@@ -362,11 +362,12 @@ Klados draws it from the results you mark:
 |---|---|---|
 | `data-standings` | the list | its order is the ranking |
 | `value` | a player of that list | their rank, a whole number, as HTML has it on an `<li>` of an `<ol>`. Without it, one more than the player before, as the browser counts: after two players of rank 1, write `value="3"` |
-| `data-stat` | an element inside a player of that list | a figure, shown as you write it, as plain text. The value is its heading, as it shows, in your language; without JavaScript, the stylesheet writes it before the figure. A word written beside it would join the name |
+| `data-stat` | an element inside a player of that list | a figure, shown as you write it, with its images and its links: make it a link, or write the links inside. One element per heading: the last five results are five links in one figure. The value is its heading, as it shows, in your language; without JavaScript, the stylesheet writes it before the figure. A word written beside it would join the name |
 | `data-qualified` | a player of that list | they go through. A value names the group they belong to: `data-qualified="europa"` |
 | `data-short` | a player | a shorter name, which heads the column in the cross table |
+| `part` | a player, or a figure of that list | the name by which your CSS reaches their row, or the whole column (« Their look ») |
 
-- **The first figure is the record** of the player: it always shows. When the room is short, the last ones leave first. The columns follow the order in which you first write their headings. Past some fifteen characters, a heading or a figure goes on several lines.
+- **The first figure is the record** of the player: it always shows. When the room is short, the last ones leave first. The columns follow the order in which you first write their headings. Past some fifteen characters, a heading or a figure goes on several lines; an image counts as two.
 - **A player whom only your matches name** comes after those of your ranking, without a rank nor figures.
 
 A list of players without `data-standings` says who takes part, and ranks nobody: those who have not played yet then show too, and so does a player it forgets whom a match names. Any element outside the matches with a `data-player` belongs to it.
@@ -422,8 +423,11 @@ klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) 
 
 | Part | For | Is |
 |---|---|---|
-| `table`, `heading`, `row` | both | the table, a heading of a column, the row of a player |
+| `table`, `heading` | both | the table, a heading of a column |
+| `row` | both | the row of a player; also `even`, one in two from the second, and the `part` you write on the player |
 | `rank` | the standings | the rank in a row |
+| `figure` | the standings | a figure in a row |
+| `played`, `won`, `drawn`, `lost`, `points`, or the `part` you write on your own figure | the standings | its whole column, heading included |
 | `record` | the standings | the figure that always shows, in bold: the points, else the wins, or the first figure of your own ranking; also `record-qualified` |
 | `qualified`, and the name of the group | the standings | the row of a player who goes through |
 | `rounds`, `pager`, `button` | the standings | the tabs and the pages, as in § 10 |
@@ -431,6 +435,30 @@ klados-robin-standings::part(europa) { background: light-dark(#fff1d6, #4a3510) 
 | `result` | the cross table | the result of a match in a cell: its score, or its letter; also `won`, `drawn` or `lost` |
 | `winner` | the cross table | the score of the side that won |
 | `played`, and the words of `data-played` | the cross table | that result, when the player of the row says what they played in that match, as in § 10: `<li data-player="goku" data-played="home">`. A match still to play has it too, beside its open place |
+
+**You name a row or a column, your CSS does the rest.** The name is free, and Klados gives it no look. Write a player's where you describe them (« The ranking »), for the cross table too. A column takes the first one you write on a figure under its heading, and every row follows, even one without that figure: a name for some figures alone goes inside them, `<b part="best">9</b>`, as in § 10.
+
+```html
+<li data-player="yamcha" part="relegated">Yamcha <span data-stat="Points">6</span> <span data-stat="Goals" part="goals">9</span>
+  <span data-stat="Form" part="form"><a href="/match/98"><img src="/lost.svg" alt="Lost"></a> <a href="/match/91"><img src="/won.svg" alt="Won"></a></span></li>
+```
+```css
+klados-robin-standings::part(even) { background: light-dark(#f6f7f8, #1d2126) }
+klados-robin-standings::part(relegated) { background: light-dark(#f9d5d5, #5a2529) }
+klados-robin-standings::part(form) { inline-size: 6rem }
+klados-robin-standings::part(form figure) { font-size: 1.25rem } /* an image is as high as the text */
+```
+
+A colour on `even` also covers that of the qualified: write `::part(qualified)` after it.
+
+**Your CSS also says which columns stay when the room is short**: `display: table-cell` keeps one, `display: none` takes one away. A column you keep takes its room from the names: take another one away, or give the table a least width, and it scrolls.
+
+```css
+@media (width < 30rem) {
+  klados-robin-standings::part(form) { display: table-cell }
+  klados-robin-standings::part(goals) { display: none }
+}
+```
 
 The custom properties, named as § 7 says, `--robin-crosstable-…` or `--robin-standings-…`:
 
@@ -456,7 +484,7 @@ In the standings, a width holds as long as every column shows: one value serves 
 
 ### What a table changes to the rules above
 
-- **The table is made of copies**, in the tag's shadow root. Your CSS does not reach them, nor do your scripts: a listener set on a match does not hear a press on its cell. An image inside a name follows, as high as the text, when it is an `<img>` or an SVG complete in itself; one that borrows its drawing from the page (`<use href="#fr">`) or that a class draws does not.
+- **The table is made of copies**, in the tag's shadow root. Your CSS does not reach them, nor do your scripts: a listener set on a match does not hear a press on its cell. An image inside a name or a figure follows, as high as the text, when it is an `<img>` or an SVG complete in itself; one that borrows its drawing from the page (`<use href="#fr">`) or that a class draws does not.
 - **What the table shows leaves your list**: Klados writes `hidden` and `style` on the players and the matches that have their place in it. An element of yours that holds players or matches, all of them gone, goes too, with all it holds: put the title of a list in the same element as the list, and what must stay readable outside of it. Leave out a list that is still empty, or its title stays alone.
 - **A direct link** to a match (`href="#…"`, its `id`) leads to its cell in the cross table, in the row of the player written first; under the standings, to the match itself. One to a player leads to their row.
 - **Any change** of your HTML shows at once, without a movement. The scroll and the keyboard stay where they were.
@@ -569,7 +597,7 @@ Three methods, whether the tabs are hidden or not. A way that leads nowhere does
 The table follows its own width, not that of the window:
 
 1. The name of each player gives way to their `data-short`, and the rounds to « R1 », « R2 ».
-2. The figures after the rounds leave, the last one first.
+2. The figures after the rounds leave, the last one first. Your CSS may keep one, as in § 9; with many rounds nothing else can make room for it, so give the table a least width too, some 18rem and 2rem per round: `klados-swiss-standings::part(table) { min-inline-size: 36rem }` for nine.
 3. Each cell keeps its result alone: `short-won`, `short-drawn` or `short-lost`; « – » when the other side names nobody and you marked nothing; a ring for a match that is not over.
 4. Then the rounds scroll sideways, and the names stay in sight.
 
@@ -583,9 +611,11 @@ Klados says what is true, your CSS how it shows. `::part()` reaches:
 |---|---|
 | `table` | the table: a `max-inline-size` keeps it narrower than the rounds below |
 | `heading` | a heading of the table |
-| `row` | the row of a player; also `qualified`, with the name of the group, or `eliminated` |
+| `row` | the row of a player; also `qualified`, with the name of the group, or `eliminated`; also `even`, one in two from the second, and the `part` you write on the player (§ 9) |
 | `rank` | the rank in a row |
 | `record` | the record in a row; also `record-qualified` or `record-eliminated` |
+| `figure` | a figure in a row |
+| `points`, or the `part` you write on your own figure | its whole column, heading included, as in § 9 |
 | `cell` | a round in a row, empty or not |
 | `result` | the result in a cell: its score, or its letter when the room is short; also `won`, `drawn` or `lost` |
 | `winner` | in a cell, the score of the side that won |
@@ -615,7 +645,7 @@ klados-swiss-standings::part(qualified) { --mark: green }
 klados-swiss-standings::part(rank) { border-inline-start: 6px solid var(--mark, transparent) }
 ```
 
-A `part` that you write inside a name, on a photo or on a second line, follows it into the table, and one inside the title of a round into its tab: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
+A `part` that you write inside a name or a figure, on a photo or on a second line, follows it into the table, and one inside the title of a round into its tab: `<small part="about">Kame House</small>` obeys `klados-swiss-standings::part(about)`. Its text counts as part of the name; with a `data-short`, the short form leaves it out.
 
 The custom properties, after `--swiss-standings-`, are those of the standings of a round robin (§ 9), but the qualified have no background: colour their rows by `::part()`, with an opaque colour, since the rounds pass behind the name; `qualified-border-color` is the line after them alone. To them add `won-cell-background`, `drawn-cell-background` and `lost-cell-background`, those of the cross table, and:
 
