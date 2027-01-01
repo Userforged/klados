@@ -1,6 +1,6 @@
 import { define, settings, styled } from '../element.ts';
 import { type Column, type Player, readStandings, type Standing, type Standings } from '../reading/ranking.ts';
-import { type Built, element, header, TABLE, tableOf } from '../table/element.ts';
+import { addParts, type Built, element, figureCell, header, lettersOf, playerRow, TABLE, tableOf } from '../table/element.ts';
 import { MATCHES, matchesSheet } from '../table/matches.ts';
 import { KladosRounds } from '../table/rounds/element.ts';
 import { sheets as roundSheets } from '../table/rounds/rounds.ts';
@@ -70,37 +70,38 @@ export class KladosRobinStandings extends KladosRounds<Standings> {
         const record = recordOf(columns);
         this.#widths.replaceSync(fit(this.#measure(columns, standings), record));
         const places = new Map<HTMLElement, HTMLElement>();
-        const rowOf = new Map<string, HTMLTableRowElement>();
+        const nameOf = new Map<string, HTMLTableCellElement>();
         const rows = standings.map((standing, index) => {
-            const row = this.#row(standing, record, standings[index + 1]?.player);
-            for (const listed of standing.player.elements) places.set(listed, row);
-            rowOf.set(standing.player.id, row);
-            return row;
+            const { player } = standing;
+            const name = header('row', 'name', this.copy(player));
+            for (const listed of player.elements) places.set(listed, name);
+            nameOf.set(player.id, name);
+            return this.#row(standing, name, columns, record, standings[index + 1]?.player);
         });
         for (const { element, sides } of isAlone ? matches : []) {
-            const row = rowOf.get(sides.find(({ player }) => player)?.player ?? '');
-            if (row) places.set(element, row);
+            const name = nameOf.get(sides.find(({ player }) => player)?.player ?? '');
+            if (name) places.set(element, name);
         }
-        const headings = columns.map(({ figure, heading }) => (figure ? this.heading(figure, '') : header('col', '', heading)));
+        const headings = columns.map(({ figure, heading, part }) => addParts(figure ? this.heading(figure, '') : header('col', '', heading), part));
         return { table: tableOf([this.heading('rank', ''), this.heading('player', 'name'), ...headings], rows), places };
     }
 
     #measure(columns: readonly Column[], standings: readonly Standing[]): readonly number[] {
         const ranks = [this.word('rank', 'short'), ...standings.map(({ rank }) => String(rank ?? ''))];
         const figures = columns.map(({ figure, heading }, index) =>
-            widthOf([figure ? this.word(figure, 'short') : heading, ...standings.map((standing) => standing.figures[index] ?? '')]),
+            widthOf([figure ? this.word(figure, 'short') : heading, ...standings.map((standing) => lettersOf(standing.figures[index] ?? ''))]),
         );
         return [widthOf(ranks), ...figures];
     }
 
-    #row({ player, rank, figures }: Standing, record: number, next: Player | undefined): HTMLTableRowElement {
-        const cells = figures.map((value) => element('td', '', value));
+    #row({ player, rank, figures }: Standing, name: HTMLTableCellElement, columns: readonly Column[], record: number, next: Player | undefined): HTMLTableRowElement {
+        const cells = columns.map((column, index) => figureCell(figures[index] ?? '', column, player));
         cells[record]?.part.add('record', ...(player.group === undefined ? [] : ['record-qualified']));
         const first = element('td', '', String(rank ?? ''));
         first.part.add('rank');
-        const row = element('tr', '', first, header('row', 'name', this.copy(player)), ...cells);
+        const row = playerRow(player, first, name, ...cells);
         if (player.group === undefined) return row;
-        row.setAttribute('part', `qualified ${player.group}`.trim()); // open to the site's CSS
+        addParts(row, `qualified ${player.group}`);
         if (next?.group !== player.group) row.className = 'end';
         return row;
     }

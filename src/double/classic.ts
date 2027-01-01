@@ -119,6 +119,7 @@ const classic: Look = {
     justify-self: start;
     inline-size: auto;
     padding-inline: 14px;
+    font-family: inherit;
     font-size: .9375rem;
     &[aria-disabled=true] { visibility: hidden }
 }

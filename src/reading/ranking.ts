@@ -29,13 +29,18 @@ export interface Column {
     /** A word of ours; without it, the heading is the page's own. */
     readonly figure?: Figure;
     readonly heading: string;
+    /** What the site's CSS calls it: our word, or the first `part` the page wrote on one of its figures. */
+    readonly part: string;
 }
+
+/** A count of ours, or what the page wrote. */
+export type Value = string | HTMLElement;
 
 export interface Standing {
     readonly player: Player;
     readonly rank: number | undefined;
     /** One per column. */
-    readonly figures: readonly string[];
+    readonly figures: readonly Value[];
 }
 
 export interface Pool {
@@ -226,7 +231,7 @@ export function rank(players: readonly Player[], matches: readonly WrittenMatch[
     const figures: readonly Figure[] = worth ? ['played', 'won', 'drawn', 'lost', 'points'] : ['played', 'won', 'drawn', 'lost'];
     const ordered = tallies.toSorted(compare);
     return {
-        columns: figures.map((figure) => ({ figure, heading: figure })),
+        columns: figures.map((figure) => ({ figure, heading: figure, part: figure })),
         standings: ordered.map((tally) => ({
             player: tally.player,
             rank: ordered.findIndex((other) => compare(other, tally) === 0) + 1,
@@ -239,9 +244,10 @@ export function rank(players: readonly Player[], matches: readonly WrittenMatch[
 function asWritten(players: readonly Player[], ranked: Lists['ranked']): Pick<Pool, 'columns' | 'standings'> {
     const stats = new Map([...ranked].map(([id, entry]) => [id, readStats(entry)]));
     const headings = [...new Set([...stats.values()].flatMap((own) => [...own.keys()]))];
+    const partOf = (heading: string): string => [...stats.values()].map((own) => own.get(heading)?.part.value).find(Boolean) ?? '';
     let place = 0;
     return {
-        columns: headings.map((heading) => ({ heading })),
+        columns: headings.map((heading) => ({ heading, part: partOf(heading) })),
         standings: players.map((player) => {
             const value = ranked.get(player.id)?.getAttribute('value') ?? '';
             if (ranked.has(player.id)) place = /^\d+$/.test(value) ? Number(value) : place + 1;
@@ -254,7 +260,7 @@ function asWritten(players: readonly Player[], ranked: Lists['ranked']): Pick<Po
     };
 }
 
-/** Read as text: never compared, never counted. */
-function readStats(entry: HTMLElement): ReadonlyMap<string, string> {
-    return new Map([...entry.querySelectorAll<HTMLElement>('[data-stat]')].map((element) => [element.dataset.stat ?? '', element.textContent.trim()]));
+/** Never compared, never counted. */
+function readStats(entry: HTMLElement): ReadonlyMap<string, HTMLElement> {
+    return new Map([...entry.querySelectorAll<HTMLElement>('[data-stat]')].map((element) => [element.dataset.stat ?? '', element]));
 }

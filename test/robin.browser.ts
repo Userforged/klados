@@ -108,7 +108,7 @@ test('B3: markup, quotes and braces in a name, a heading or a group show as writ
     const [usual, marked] = [await swiss(plain, 'Round 1', 'bye'), await swiss(players, escapeHtml(markup('title')), escapeHtml(markup('bye')))];
     for (const word of ['name', 'title', 'bye']) expect(marked.text).toContain(markup(word));
     expect([marked.made, marked.ran, marked.rules.map((rules) => rules.length)]).toEqual([0, undefined, usual.rules.map((rules) => rules.length)]);
-    expect(standings.parts).toEqual([`qualified ${group} row`, 'row']);
+    expect(standings.parts).toEqual([`qualified ${group} row`, 'row even']);
     expect([cross.made, standings.made]).toEqual([0, 0]);
     expect([cross.ran, standings.ran]).toEqual([undefined, undefined]);
     expect([cross.rules, standings.rules]).toEqual([plainCross.rules, plainStandings.rules]);
@@ -431,5 +431,38 @@ test('B14: the cross table shows all the matches of two players who meet twice, 
         await open(page, `${css}${table}`, CROSS);
         const boxes = await page.locator(`${CROSS} .stack > *`).evaluateAll((all) => all.map((own, id) => ({ ...own.getBoundingClientRect().toJSON(), id: `${id}` })));
         expect([boxes.length, overlaps(boxes)], css).toEqual([12, []]);
+    }
+});
+
+test('B15: a figure keeps its images and its links, its name reaches its whole column, and that of a player their row', async ({ page }) => {
+    const result = (match: string): string => `<a href="#${match}"><svg viewBox="0 0 2 2"><rect width="2" height="2" /></svg></a>`;
+    const figures = (attribute = ''): string =>
+        ` <i data-stat="Points">9</i> <i data-stat="Form" ${attribute}>${result('one')} ${result('two')}</i> <a data-stat="Replay" href="#replay">Watch</a>`;
+    // Named by the last one alone, and the one before has no form: all three follow.
+    const players = [player('goku', 'Goku', '', figures()), player('yamcha', 'Yamcha', 'part="relegated"'), player('batman', 'Batman', '', figures('part="form"'))];
+    for (const tag of [CROSS, STANDINGS, 'klados-swiss-standings']) {
+        await page.setViewportSize({ width: 200, height: 600 }); // too little for the last figure
+        await open(page, `<style>${tag}::part(form) { display: table-cell }</style>${pool(tag, players, [])}`, tag);
+        const shown = await page.locator(tag).evaluate((host) => {
+            const rows = [...(host.shadowRoot?.querySelectorAll('tr') ?? [])];
+            const figures = rows.map((row) => [...row.cells].slice(-2));
+            return {
+                rows: rows.slice(1).map((row) => row.getAttribute('part')),
+                visible: figures.map((cells) => cells.map((cell) => cell.checkVisibility())),
+                links: figures[1]?.flatMap((cells) => [...cells.querySelectorAll('a')].map((link) => `${link.hash} ${link.querySelectorAll('svg').length}`)),
+            };
+        });
+        expect(shown.rows, tag).toEqual(['row', 'relegated row even', 'row']);
+        if (tag === CROSS) continue;
+        expect(shown.visible, tag).toEqual([0, 1, 2, 3].map(() => [true, false]));
+        expect(shown.links, tag).toEqual(['#one 1', '#two 1', '#replay 0']);
+        const second = page.locator(`${tag} table a[href="#two"]`).first();
+        await second.focus();
+        await page
+            .locator(`${tag} [data-stat="Points"]`)
+            .first()
+            .evaluate((points) => points.replaceChildren('12'));
+        await rest(page, tag);
+        await expect(second).toBeFocused();
     }
 });

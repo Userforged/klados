@@ -1,7 +1,7 @@
 import { define, settings, styled } from '../element.ts';
 import { type Meeting, type Player, type Pool, readPool } from '../reading/ranking.ts';
 import { CELLS, cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
-import { type Built, element, header, KladosTable, TABLE, tableOf } from '../table/element.ts';
+import { type Built, element, header, KladosTable, playerRow, TABLE, tableOf } from '../table/element.ts';
 
 export interface Cell {
     readonly meetings: readonly Meeting[];
@@ -79,7 +79,7 @@ export class KladosRobinCrosstable extends KladosTable {
             const name = header('row', 'name', this.copy(player));
             for (const listed of player.elements) places.set(listed, name);
             const others = pool.players.map((column) => this.#cell(player, own.get(column), places));
-            return element('tr', '', name, ...others);
+            return playerRow(player, name, ...others);
         });
         return { table: tableOf(headings, rows), places };
     }
