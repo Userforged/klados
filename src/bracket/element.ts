@@ -43,6 +43,8 @@ const SETTINGS = [
 
 const shared = globalThis.CSSStyleSheet && styled(frame + buttons + arrows + lines);
 
+const linkOf = (side: HTMLElement, way: 'previous' | 'next'): HTMLElement | null => side.querySelector(`:scope > [data-place=${way}]`);
+
 export abstract class KladosBracket extends Base {
     /** The name of the view, for its stylesheet: `:state(single-classic)`, whatever tag wears it. */
     protected abstract readonly view: string;
@@ -467,26 +469,48 @@ export abstract class KladosBracket extends Base {
         return () => (side < 0 ? this.#visit(across[0]) : this.#groups.scroll.glide(this.#groups.stepOf(side, 0)));
     }
 
-    /** Beside each player who comes from a round off screen, an arrow to that match; beside each match whose next one is off screen, an arrow to it. */
+    /**
+     * Beside each player who comes from a round off screen, an arrow to that match; beside each match whose next one is off screen, an arrow to it.
+     * Beside each player whom the page links to another phase, that link, in place of the arrow that would stand there.
+     */
     #arrowed(): readonly Arrow[] {
-        const { matches, first, count } = this.#screen;
+        const { matches, first, count, sides: columns, end: laid } = this.#screen;
         const end = first + count;
+        const isReadable = this.#fit.scale >= READABLE;
         const isOff = (own: Match, { column, round }: Match): boolean => column < first || column >= end || (!this.#fit.together && round.section !== own.round.section);
         return matches.flatMap((own): Arrow[] => {
             const { element, column, sides, next } = own;
             if (element.hidden || column >= end) return [];
             const area = element.style.gridArea;
             const { match = '' } = element.dataset;
-            const back = sides.flatMap(({ element: side, from, lost }, index): Arrow[] =>
-                from && !lost && isOff(own, from) ? [{ way: 'back', match, number: index + 1, beside: side, area, shift: aside(side, element) }] : [],
+            const isLast = laid === end && columns.get(own.round.section) === column + 1;
+            const free = { previous: column === first ? 0 : undefined, next: isLast ? end - 1 - column : undefined };
+            const row = (side: HTMLElement, index: number) => ({ match, number: index + 1, beside: side, area, shift: aside(side, element) });
+            const links = sides.flatMap(({ element: side, from, lost }, index) =>
+                (['previous', 'next'] as const).flatMap((way): Arrow[] => {
+                    const link = linkOf(side, way);
+                    if (!link) return [];
+                    const isCrossed = way === 'previous' && from && !lost; // by the line of this player
+                    const isShared =
+                        way === 'next'
+                            ? !!next?.sides.some((other) => linkOf(other.element, 'previous'))
+                            : sides.some((other) => other.from?.sides.some(({ element: fed }) => linkOf(fed, 'next')));
+                    return [{ ...row(side, index), way, link, free: isReadable && !isCrossed ? free[way] : undefined, isShared }];
+                }),
             );
-            return next && isOff(own, next) ? [...back, { way: 'forward', match, number: 1, beside: element, area, shift: 0 }] : back;
+            const back = sides.flatMap(({ element: side, from, lost }, index): Arrow[] => {
+                const isTaken = links.some(({ way, beside }) => way === 'previous' && beside === side);
+                return from && !lost && isOff(own, from) && !isTaken ? [{ ...row(side, index), way: 'back' }] : [];
+            });
+            const onward = links.find(({ way }) => way === 'next');
+            const shift = onward ? -onward.shift : 0; // level with the other player, when one leaves and the other goes on here
+            return [...links, ...back, ...(next && isOff(own, next) ? [{ way: 'forward' as const, match, number: 1, beside: element, area, shift }] : [])];
         });
     }
 
     /** Not `hashchange`: silent when the same link is followed again, it also comes with the Back button, which puts the page back by itself. */
-    readonly #followLink = ({ target }: MouseEvent): void => {
-        const link = (target as Element).closest<HTMLAnchorElement>('a[href*="#"]');
+    readonly #followLink = (event: MouseEvent): void => {
+        const link = (event.composedPath()[0] as Element).closest<HTMLAnchorElement>('a[href*="#"]');
         if (!link) return;
         setTimeout(() => {
             if (link.href === location.href) this.#goTo(this.querySelector(':target'));
@@ -528,6 +552,7 @@ export abstract class KladosBracket extends Base {
             'min-zoom',
             'max-zoom',
             'aria-label',
+            'href',
             ...HIDING,
             ...READ,
             ...labels(this.#buttons.words),

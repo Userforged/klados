@@ -27,6 +27,7 @@ First version, not on npm yet.
 - `open-at` opens these two on the round of a match, and on its side in a double elimination: on the day of the semi-finals, visitors land on them.
 - A zoom of these two by whole rounds, on round sizes, from the whole bracket, when the frame can hold it, to a single match, with two buttons or two fingers. `min-zoom` sets how far back it goes, `max-zoom` how large matches grow.
 - Arrows beside their matches lead to those off screen: the one a player comes from, the one the winner plays next.
+- A link of yours in the side of a player, `data-place="previous"` or `"next"`, leads to them in another phase, from a top 8 back to their pool: it shows as an arrow of another colour, with its text where there is room.
 - Four methods for your own buttons, in the brackets: `zoom()`, `move()`, `back()` and `forward()`; the circle has no `move()`.
 - In the brackets and both standings, `hide-zoom-buttons` and `hide-move-buttons` hide the buttons block by block, `hide-arrows` the arrows of a bracket, `hide-controls` all of them. Fingers, wheel, keyboard and methods act as before.
 - The buttons and the arrows are open to your CSS with `::part()`.
