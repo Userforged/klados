@@ -83,11 +83,14 @@ export abstract class KladosBracket extends Base {
         if (!known) this.#build();
         this.#draw();
         addEventListener('click', this.#followLink);
+        if (document.fonts.status === 'loading') this.#awaitFonts();
+        document.fonts.addEventListener('loading', this.#awaitFonts);
         if (!known) this.#goTo(this.querySelector(':target')); // the browser followed it before the view moved everything; moved in its page, the tag keeps the visitor where they are
     }
 
     disconnectedCallback(): void {
         removeEventListener('click', this.#followLink);
+        document.fonts.removeEventListener('loading', this.#awaitFonts);
         this.#screen = NOTHING; // asked to move from now on, it does nothing
         this.#rounds.clear();
         this.#camera.stop();
@@ -488,6 +491,13 @@ export abstract class KladosBracket extends Base {
         setTimeout(() => {
             if (link.href === location.href) this.#goTo(this.querySelector(':target'));
         });
+    };
+
+    /** Not `loadingdone`: Safari never sends it. */
+    readonly #awaitFonts = async (): Promise<void> => {
+        await document.fonts.ready;
+        this.#levels.forget();
+        this.#draw();
     };
 
     /** The browser's search, a link or the keyboard reached a match. Left alone, the browser may rest on the group beside it. */

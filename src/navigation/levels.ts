@@ -38,7 +38,7 @@ export class Levels {
     readonly #lay: (screen: Screen) => Laid;
     /** From the closest to the furthest: one match, then more and more rounds, then the furthest level, when it shows more. */
     #levels: readonly Step[] = [];
-    /** What the opening was found for: a result never changes it; another width, a setting, a late stylesheet or other rounds do. */
+    /** What the opening was found for: a result never changes it; another width, a setting, a late stylesheet, a late font or other rounds do. */
     #reason = '';
     #search = 0;
     /** The height and the place of every match and title, whatever the visitor sees. */
@@ -81,6 +81,11 @@ export class Levels {
         const weight = asked.search === this.#search ? 1000 : 0.01;
         const off = (step: Step): number => Math.abs(onScreen(step) - onScreen(asked)) + Math.abs(step.count - asked.count) * weight;
         return this.#levels.includes(asked) ? asked : (this.#levels.toSorted((a, b) => off(a) - off(b))[0] as Step);
+    }
+
+    /** The next redraw finds the opening again: a font that arrives changes heights alone, as a result does. */
+    forget(): void {
+        this.#reason = '';
     }
 
     /** Finds the levels again when the page changed. `stale`: a match may have another size than before, or has been replaced. */

@@ -1668,6 +1668,31 @@ test.describe('B12: faults that must not come back', () => {
 
             expect(await drawn(page)).toEqual(expected);
         });
+
+        test('B12c: a font of the site arrives after the script', async ({ page }) => {
+            const font = Promise.withResolvers<void>();
+            const style = '@font-face { font-family: Late; src: url(/late.ttf); size-adjust: 10% } legend { font: 100px Late }';
+            await page.route('**/late.ttf', async (route) => {
+                await font.promise;
+                await route.fulfill({ path: '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf' });
+            });
+            await serve(page, write(rounds(16)));
+            await page.addStyleTag({ content: style });
+            await draw(page);
+            const before = await drawn(page);
+
+            font.resolve();
+            await page.evaluate(() => document.fonts.ready);
+            await rest(page);
+            const after = await drawn(page);
+
+            await serve(page, write(rounds(16)));
+            await page.addStyleTag({ content: style });
+            await page.evaluate(() => document.fonts.load('100px Late'));
+            await draw(page);
+            expect(after).toEqual(await drawn(page));
+            expect(after).not.toEqual(before);
+        });
     });
 
     test("B12d: a site's text-wrap neither wraps nor cuts a name", async ({ page }) => {
