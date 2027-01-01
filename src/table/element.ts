@@ -3,7 +3,7 @@ import { hide, release } from '../components/place.ts';
 import { entitle } from '../components/title.ts';
 import { Base, styled } from '../element.ts';
 import { report } from '../reading/faults.ts';
-import type { Player } from '../reading/ranking.ts';
+import type { Column, Player, Value } from '../reading/ranking.ts';
 import { Watch } from '../reading/watch.ts';
 import { type Form, WORDS, type Word } from './words.ts';
 
@@ -33,7 +33,7 @@ th, td { box-sizing: border-box; padding: 0; border: 0 solid var(--_border); bor
 thead th { padding: .25rem .1875rem; background: var(--_heading); block-size: 2rem; overflow-wrap: anywhere; hyphens: auto }
 .name { padding: .25rem .625rem; text-align: start; overflow-wrap: anywhere }
 .label { display: block }
-.label :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
+:is(.label, [part~=figure]) :is(img, svg) { block-size: 1em; inline-size: auto; vertical-align: -.125em }
 a { color: inherit; text-decoration: none }
 .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%) }
 `;
@@ -199,8 +199,39 @@ export function header(scope: 'col' | 'row', className: string, ...content: read
     return th;
 }
 
+/** Opens an element to the site's CSS under these names too, a space between two. */
+export function addParts<Made extends HTMLElement>(made: Made, names: string): Made {
+    made.setAttribute('part', `${made.part} ${names}`.trim());
+    return made;
+}
+
+export function playerRow({ source }: Player, ...cells: readonly HTMLTableCellElement[]): HTMLTableRowElement {
+    return addParts(element('tr', '', ...cells), source.part.value);
+}
+
+export function figureCell(value: Value, { heading, part }: Column, { id }: Player, className = ''): HTMLTableCellElement {
+    const cell = addParts(element('td', className), `figure ${part}`);
+    if (typeof value === 'string') {
+        cell.append(value);
+        return cell;
+    }
+    const copy = value.cloneNode(true) as HTMLElement;
+    copy.removeAttribute('part'); // its column has it
+    cell.append(...(copy.matches('a, img, svg') ? [copy] : copy.childNodes));
+    for (const [index, link] of cell.querySelectorAll('a').entries()) keyed(link, 'figure', id, heading, index);
+    return cell;
+}
+
+/** What a figure takes on its line: an image, as high as the text, counts as two letters. */
+export function lettersOf(value: Value): string {
+    if (typeof value === 'string') return value;
+    const copy = element('span', '', value.cloneNode(true)); // the figure may itself be an image
+    for (const image of copy.querySelectorAll('img, svg')) image.replaceWith('xx');
+    return copy.textContent.trim().replace(/\s+/g, ' ');
+}
+
 export function tableOf(headings: readonly HTMLTableCellElement[], rows: readonly HTMLTableRowElement[]): HTMLTableElement {
-    for (const row of rows) row.part.add('row');
+    for (const [index, row] of rows.entries()) row.part.add('row', ...(index % 2 ? ['even'] : []));
     const table = element('table', '', element('thead', '', element('tr', '', ...headings)), element('tbody', '', ...rows));
     table.part.add('table');
     return table;

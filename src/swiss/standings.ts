@@ -1,8 +1,8 @@
 import { define, settings, styled } from '../element.ts';
 import type { WrittenMatch, WrittenSide } from '../reading/competition.ts';
-import { type Column, type Player, type RankedRound, readSwiss, type Swiss } from '../reading/ranking.ts';
+import { type Column, type Player, type RankedRound, readSwiss, type Swiss, type Value } from '../reading/ranking.ts';
 import { CELLS, cellSheet, filled, matchBox, type Result, said, scoreOf, separatorOf, showing } from '../table/cells.ts';
-import { type Built, bare, element, header, TABLE, tableOf, unlinked, unread } from '../table/element.ts';
+import { addParts, type Built, bare, element, figureCell, header, lettersOf, playerRow, TABLE, tableOf, unlinked, unread } from '../table/element.ts';
 import { MATCHES, matchesSheet } from '../table/matches.ts';
 import { KladosRounds } from '../table/rounds/element.ts';
 import { sheets as roundSheets } from '../table/rounds/rounds.ts';
@@ -46,9 +46,9 @@ function bothWays(match: WrittenMatch): readonly Played[] {
 interface Line {
     readonly player: Player;
     readonly rank: string;
-    readonly record: string;
+    readonly record: Value;
     readonly points: string | undefined;
-    readonly figures: readonly string[];
+    readonly figures: readonly Value[];
     readonly fate: Fate | undefined;
 }
 
@@ -115,21 +115,22 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
         const played = cells(swiss);
         const lines = this.#lines(swiss);
         // The site's first figure takes the place of the record counted.
-        const [record, ...figures] = swiss.columns.filter(isWritten);
+        const written = swiss.columns.filter(isWritten);
+        const [record, ...figures] = written;
         const hasPoints = lines.some(({ points }) => points !== undefined);
         const places = new Map<HTMLElement, HTMLElement>();
         const ranks = this.getAttribute('opponent') === 'rank' ? new Map(lines.map(({ player, rank }) => [player.id, rank])) : undefined;
 
         const name = this.heading('player', 'name');
         const main = record
-            ? header('col', 'record', record.heading)
+            ? addParts(header('col', 'record', record.heading), record.part)
             : this.heading(this.#isLarge && swiss.columns.some(({ figure }) => figure === 'points') ? 'points' : 'record', 'record');
         const headings = [
             this.heading('rank', 'rank'),
             ...(this.#isLarge ? [main, name] : [name, main]),
-            ...(hasPoints ? [this.heading('points', 'points')] : []),
+            ...(hasPoints ? [addParts(this.heading('points', 'points'), 'points')] : []),
             ...swiss.rounds.map((round, index) => this.#roundHeading(round, index)),
-            ...figures.map(({ heading }, index) => header('col', `f${index}`, heading)),
+            ...figures.map(({ heading, part }, index) => addParts(header('col', `f${index}`, heading), part)),
         ];
         const rows = lines.map((line, index) => {
             const { player } = line;
@@ -146,7 +147,7 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
                 cell.part.add('cell');
                 return cell;
             });
-            return this.#row(line, name, rounds, lines[index + 1]);
+            return this.#row(line, name, rounds, written, lines[index + 1]);
         });
 
         this.#widths.replaceSync(fit(this.#measure(swiss, lines, played, record, figures, ranks)));
@@ -167,7 +168,7 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
             else if (won >= wins) fate = 'qualified';
             else if (lost >= losses) fate = 'eliminated';
             const counted = [won, lost, ...(hasDraws ? [drawn] : [])].join('–');
-            const sum = points < 0 ? undefined : figures[points];
+            const sum = points < 0 ? undefined : String(figures[points]);
             return {
                 player,
                 rank: String(rank ?? ''),
@@ -234,23 +235,30 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
         );
     }
 
-    #row({ player, rank, record, points, figures, fate }: Line, name: HTMLElement, rounds: readonly HTMLElement[], next: Line | undefined): HTMLTableRowElement {
-        const main = element('td', this.#isLarge ? 'record large' : 'record', record, ...(fate ? [said(this.word(fate, 'label'))] : []));
+    #row(
+        { player, rank, record, points, figures, fate }: Line,
+        name: HTMLTableCellElement,
+        rounds: readonly HTMLTableCellElement[],
+        [written, ...columns]: readonly Column[],
+        next: Line | undefined,
+    ): HTMLTableRowElement {
+        const size = this.#isLarge ? 'record large' : 'record';
+        const main = written ? figureCell(record, written, player, size) : element('td', size, record);
+        if (fate) main.append(said(this.word(fate, 'label')));
         main.part.add('record', ...(fate ? [`record-${fate}`] : []));
         const first = element('td', 'rank', rank);
         first.part.add('rank');
-        const row = element(
-            'tr',
-            '',
+        const row = playerRow(
+            player,
             first,
             ...(this.#isLarge ? [main, name] : [name, main]),
-            ...(points === undefined ? [] : [element('td', 'points', points)]),
+            ...(points === undefined ? [] : [addParts(element('td', 'points', points), 'figure points')]),
             ...rounds,
-            ...figures.map((value, index) => element('td', `f${index}`, value)),
+            ...columns.map((column, index) => figureCell(figures[index] ?? '', column, player, `f${index}`)),
         );
-        if (fate === 'eliminated') row.setAttribute('part', fate);
+        if (fate) row.part.add(fate);
         if (fate !== 'qualified') return row;
-        row.setAttribute('part', `qualified ${player.group ?? ''}`.trim()); // open to the site's CSS
+        addParts(row, player.group ?? '');
         if (next?.fate !== fate || (next.player.group ?? '') !== (player.group ?? '')) row.className = 'end';
         return row;
     }
@@ -287,7 +295,7 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
         const inRivals = [...played.values()].flat(2).map(({ other }) => rankOf(other, ranks) ?? '');
         const half = Math.max(widthOf(inRivals, 1, 0.25), widthOf(inRanked, 1, 0.75));
         const cell = Math.max(result, ranks ? Math.max(2 * half, widthOf(unranked, 1, 0.5 + smallImage, 5)) : widthOf(inCells, 2.25, 0.5 + smallImage, 5, 0.47));
-        const records = lines.map(({ record }) => record);
+        const records = lines.map(({ record }) => lettersOf(record));
         const points = lines.flatMap(({ points }) => points ?? []);
         return {
             rank: widthOf([this.word('rank', 'short'), ...lines.map(({ rank }) => rank)], 1.75),
@@ -300,7 +308,7 @@ export class KladosSwissStandings extends KladosRounds<Swiss> {
             titled: rounds.map((round) => Math.max(cell, widthOf([hasLongTitle(round) ? this.titleOf(round) : this.#shortTitle(round)], 4.5))),
             cell,
             result,
-            figures: figures.map(({ heading }, index) => widthOf([heading, ...lines.map((line) => line.figures[index] ?? '')], 3.25)),
+            figures: figures.map(({ heading }, index) => widthOf([heading, ...lines.map((line) => lettersOf(line.figures[index] ?? ''))], 3.25)),
         };
     }
 }
