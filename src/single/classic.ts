@@ -94,6 +94,8 @@ function arrange({ matches, first, count }: Scene, least: number): Rows & { read
 }
 
 const arrow = '<svg viewBox="0 0 12 20"><path d="M11 1.5 1.5 10l9.5 8.5z" /></svg>';
+/** Out of the bracket: a bar stands against it, for those who do not see its colour. */
+const exit = '<svg viewBox="0 0 14 20"><path d="M0 0h2.5v20H0zM14 0v20L4 10z" /></svg>';
 
 /** Small points that lead where a line or a group goes on, and the two buttons of the zoom. */
 const classic: Look = {
@@ -103,6 +105,8 @@ const classic: Look = {
     arrows: {
         back: `<button aria-label="Previous match, player">${arrow}</button>`,
         forward: `<button aria-label="Next match">${arrow}</button>`,
+        previous: exit,
+        next: exit,
         reach: 10,
     },
     css: `
@@ -122,6 +126,18 @@ button:hover { fill: currentColor }
 .back, .forward { inline-size: 24px; block-size: 40px }
 .back svg { translate: 3px }
 .forward svg { translate: -3px; scale: -1 1 }
+.previous, .next {
+    block-size: 28px;
+    color: light-dark(#0b4fd6, #8db4ff);
+    font-size: .8125rem;
+    font-weight: 600;
+    line-height: 28px;
+    text-decoration: none;
+    svg { flex: none; inline-size: var(--_arrow); block-size: 20px; margin-block: 4px; fill: currentColor }
+    &:hover { color: inherit }
+    &:focus-visible { outline: none; svg { outline: auto } }
+}
+.next svg { scale: -1 1 }
 [data-move=up], [data-move=down] {
     flex: none;
     margin-inline: auto;

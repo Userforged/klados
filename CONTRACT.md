@@ -40,7 +40,7 @@ A **group** is a match that leads to no other on screen, with all those on scree
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
 - `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
 - `open-at` on the tag: the identifier of a match. The view opens on its round, first on screen, with that match in sight, and on its side in a double elimination, instead of the first round; when fewer rounds are left than the frame holds, those before it show too. It counts for the opening only, so write that match before the tag is drawn: the visitor then stays where they are, whatever the page changes, `open-at` included. A link to a match in the address of the page wins, unless the tag is still hidden then. Not in `<klados-single-circle>`, which opens on the whole bracket.
-- `hide-zoom-buttons`, `hide-move-buttons`, `hide-arrows`, on the tag, without a value: hides « − » and « + »; the buttons further up, further down and, in `<klados-double-classic>`, towards the other side; the arrows beside the matches. `hide-controls` hides them all. As with any boolean attribute of HTML, a value changes nothing: take the attribute away to show them. Hiding takes nothing else away: fingers, wheel, keyboard, links and the methods below act as before. On a computer, only the buttons zoom, but for a press in the furthest step (§ 7).
+- `hide-zoom-buttons`, `hide-move-buttons`, `hide-arrows`, on the tag, without a value: hides « − » and « + »; the buttons further up, further down and, in `<klados-double-classic>`, towards the other side; the arrows beside the matches, but for your links to another phase (§ 3). `hide-controls` hides them all. As with any boolean attribute of HTML, a value changes nothing: take the attribute away to show them. Hiding takes nothing else away: fingers, wheel, keyboard, links and the methods below act as before. On a computer, only the buttons zoom, but for a press in the furthest step (§ 7).
 - `label-in`, `label-out`, `label-up`, `label-down`, `label-left`, `label-right`, `label-back`, `label-forward`: what a screen reader calls the buttons and the arrows, in English unless you say otherwise. They are read as text, never as HTML. `label-winners`, `label-losers`: the words shown on the button of `<klados-double-classic>` that leads to that side, « Winners » and « Losers » by default. `label-back`, the arrow towards the match a player comes from, is followed by the number of that player: write it as « Previous match, player ».
 
 ### The moves
@@ -115,6 +115,7 @@ A competition is a `<section>`: a title, its players, its groups. A group is a `
 | `data-score` | an element directly inside a side | their score |
 | `data-place="left"` | the same | a flag, a rank, a country, beside the name |
 | `data-place="above"` | the same, written before the name | a line above the name, such as a team |
+| `data-place="previous"`, `"next"` | a link directly inside a side | the phase this player comes from, the one they go to |
 | `data-place="left"`, `"right"` | a direct child of the match | one place shared by both sides: three lines of two characters at most |
 
 - **The sides of a match** are the elements beside the first one that names a player or an origin, itself included. When none does, they are the items of the list (`<ul>`, `<ol>`) the match holds. There are two of them: a match holds nothing else, but for a `data-place`. The attributes go on the whole side, not on the name inside it.
@@ -137,6 +138,23 @@ In the match box, that of the two `classic` and of the standings:
 - **The score and the left place** hold two characters or a flag; anything longer is cut, whatever your page sends: the whole text stays in your HTML, for screen readers and for the list without JavaScript. With a font of your own (`font-family`, § 7), in Chinese, Japanese and Korean, or when the match is alone on screen, a third character may still show. Set `lang` on pages in these languages: the places widen to fit.
 - **Above** holds a longer text, such as a team; it is cut when it does not fit, and so is a name. With a single match on screen, both show in full.
 - **Score and places are optional.** One missing on both sides takes no room, so leave it out rather than empty. One missing on a single side keeps its room, and the names stay aligned.
+
+**From one phase to another**, in the two brackets made of boxes: when a tournament goes on in another bracket, a pool then a top 8, a link in the side of a player leads to them there.
+
+```html
+<!-- on the page of the top 8 -->
+<li data-player="goku"><a data-place="previous" href="/pools/12?match=31">Pool 12</a> Goku <span data-score>2</span></li>
+
+<!-- on the page of pool 12 -->
+<li data-player="goku" data-winner>Goku <span data-score>2</span> <a data-place="next" href="/top-8?match=1">Top 8</a></li>
+```
+
+- **Write `previous` in the first match the player has here, `next` in the last one**, for the loser too when they go on.
+- **The link and its text are yours**: Klados shows them, and never checks where they lead. For the other page to open on the right match, its server writes `open-at` on the tag (§ 2).
+- **It shows as an arrow beside the match**, level with its player, of another colour than those of the view and with a bar against it. Its text stands beside the arrow where the zoom leaves it room, before the first round on screen and after the last one of that side. Elsewhere the arrow stands alone; a screen reader says the text all the same, and so does a pointer that rests on it. No match grows nor moves for it. In the furthest level, once matches show at less than half of their size, no text shows, and a finger or a mouse zooms in on it instead.
+- **The arrow is a copy of your link**, in the tag's shadow root: your CSS reaches it through `::part()` only (§ 7), and a listener set on the link does not hear a press on it. To change its text, replace the link: a text edited in place shows at the next change of the page only.
+- **The other views leave it out**: it stays in your HTML.
+- HTML allows no link inside another: in a match that is a link as a whole, as below, put the link to the match on the names instead.
 
 **A match that opens a page** is a link that carries `data-match` itself: `<a data-match="5" href="/match/5"><ul>…</ul></a>`. The whole box can be pressed, with the keyboard too; in a bracket, where a press in the furthest level zooms back in (§ 7), and once matches show at less than half of their size, a finger or a mouse zooms in on it instead.
 
@@ -263,6 +281,8 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 |---|---|
 | `button` | every button, the arrows left out |
 | `arrow` | every arrow beside a match |
+| `previous`, `next` | the arrow of a link to another phase (§ 3), which is no `arrow` |
+| `label` | its text |
 | `in`, `out`, `up`, `down`, `side`, `back`, `forward` | one of them: `side` leads to the other side of a double elimination, `back` and `forward` are arrows |
 | `zoom` | the row that holds « − » and « + », and `side` with them |
 | `disabled` | a button that leads nowhere for now |
@@ -270,7 +290,7 @@ klados-single-classic::part(zoom) { order: 1 } /* « − » and « + » go below
 - Put `:hover`, `:active` or `:focus-visible` after a part. An attribute selector there matches nothing, hence `disabled`.
 - **Above or below**: `order: 1` on `zoom`, `up` or `down` puts it under the view, `order: -1` above, under the title of the tag. In the circle, only `zoom` stands there.
 - **Hide a button that leads nowhere with `visibility`**, not `display`: the frame would change height during a scroll, and the zoom with it. The settings of § 2 hide a whole block, and win over your `display`.
-- **The points drawn in `up`, `down` and the arrows** take their colour from `fill`, and keep their size.
+- **The points drawn in `up`, `down` and the arrows** take their colour from `fill`, and keep their size. A link to another phase takes its own from `color`, arrow and text. `::part(label) { display: none }` leaves the arrow alone everywhere.
 - **An arrow stands in the 24 pixels beside the view**: wider, it is cut. Taller than a player, it covers the arrow of the other one. Its place belongs to Klados: `position`, `inset`, `margin`, `translate`, `justify-self`, `align-self`, its cell in the grid.
 
 ## 8. The circle

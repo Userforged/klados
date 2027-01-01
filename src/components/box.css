@@ -62,6 +62,11 @@
                     white-space: normal;
                 }
 
+                /* Links to another phase: a bracket shows a copy beside the box, which would cut them. */
+                > :is([data-place="previous"], [data-place="next"]) {
+                    display: none !important;
+                }
+
                 /* One match on screen: its names in full. */
                 :state(alone) & {
                     max-block-size: none;

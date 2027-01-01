@@ -55,7 +55,7 @@ export const css: string = `
     overscroll-behavior-x: none;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    clip-path: inset(0 var(--_margin));
+    clip-path: inset(0 var(--_right, var(--_margin)) 0 var(--_left, var(--_margin)));
 }
 
 .down {
@@ -92,7 +92,8 @@ export const css: string = `
     position: sticky;
     inset-block-start: 0;
     z-index: 1;
-    margin: 0 -${EDGE}px ${BAND}px;
+    margin: 0 0 ${BAND}px;
+    margin-inline: calc(-1 * var(--_edge) / var(--_scale)); /* as far as the name of a link to another phase */
     background: inherit;
 }
 .head ~ .head { z-index: 3 } /* over the titles above it */

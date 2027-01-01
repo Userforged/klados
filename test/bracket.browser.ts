@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { double, list, rounds, write } from './brackets.js';
+import { double, list, play, rounds, write } from './brackets.js';
 import {
     arrow,
     ask,
@@ -2085,5 +2085,106 @@ test.describe('#32: what a site chooses', () => {
         expect(drawn, 'the view drew again').toBeGreaterThan(0);
         await page.waitForTimeout(600);
         expect(await redraws(), 'and then left itself alone').toBe(drawn);
+    });
+});
+
+test.describe('#57: links to another phase', () => {
+    test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+    /** Draws a bracket where both players of each of these matches have a link that way. */
+    async function linked(page: Page, body: string, places: readonly (readonly ['previous' | 'next', string, string])[], tag = TAG): Promise<void> {
+        await serve(page, body, tag);
+        for (const [way, match, name] of places)
+            await page.locator(`[data-match="${match}"] li`).evaluateAll(
+                (sides, [way, name]) => {
+                    for (const side of sides) side.insertAdjacentHTML('beforeend', `<a data-place="${way}" href="/${name}">${name} <b>&amp;</b></a>`);
+                },
+                [way, name],
+            );
+        await draw(page, tag);
+    }
+
+    /** Each link as it shows: its name when the pointer finds both ends of it, and whether it stands beside its player, over no match nor link. */
+    const seen = (page: Page, tag = TAG): Promise<string[]> =>
+        page.locator(tag).evaluate((host) => {
+            const root = host.shadowRoot as ShadowRoot;
+            const boxes = [...host.querySelectorAll('[data-match]:not([hidden])')].map((match) => match.getBoundingClientRect());
+            const others = [...root.querySelectorAll<HTMLAnchorElement>('.previous, .next')];
+            return others.map((link) => {
+                const beside = link.ariaLabelledByElements?.[1]?.getBoundingClientRect() as DOMRect;
+                const { left, right, top, bottom } = link.getBoundingClientRect();
+                const label = link.querySelector('[part=label]')?.getBoundingClientRect() as DOMRect;
+                const ends = [label.left + 1, label.right - 1].filter((x) => root.elementFromPoint(x, (label.top + label.bottom) / 2)?.closest('a') === link);
+                const name = ['alone', 'cut', link.textContent][ends.length];
+                const apart = link.matches('.previous') ? beside.left - right : left - beside.right;
+                const isLevel = Math.abs(top + bottom - beside.top - beside.bottom) < 4 && Math.abs(apart) < 4;
+                const isOver = [...boxes, ...others.filter((other) => other !== link).map((other) => other.getBoundingClientRect())].some(
+                    (box) => left < box.right - 2 && right > box.left + 2 && top < box.bottom - 2 && bottom > box.top + 2,
+                );
+                return [link.getAttribute('href'), name, ...(isLevel ? [] : ['not level']), ...(isOver ? ['over another'] : [])].join(' ');
+            });
+        });
+    const four = (): ReturnType<typeof rounds> => {
+        const data = rounds(4);
+        for (const id of ['1', '2', '3']) play(data, id);
+        return data;
+    };
+
+    test('#57: each one stands beside its player, its name only where nothing else may stand', async ({ page }) => {
+        const previous = [1, 2].map((match) => ['previous', `${match}`, 'Pool'] as const);
+        const twice = <T>(...all: T[]): T[] => all.flatMap((one) => [one, one]);
+        await page.setViewportSize({ width: 900, height: 700 });
+        await linked(page, write(four()), [...previous, ['next', '3', 'Main stage, top 8 of Europe']]);
+        expect(await seen(page)).toEqual(twice('/Pool Pool &', '/Pool Pool &', '/Main stage, top 8 of Europe Main stage, top 8 of Europe &'));
+        expect(await page.locator('li a').filter({ visible: true }).count(), "the site's own links").toBe(0);
+
+        await page.setViewportSize({ width: 500, height: 700 });
+        await rest(page);
+        expect(await seen(page), 'no room beside two rounds').toEqual(twice('/Pool alone', '/Pool alone', '/Main stage, top 8 of Europe alone'));
+
+        await page.setViewportSize({ width: 420, height: 700 });
+        await linked(page, write(rounds(6)), [
+            ['next', '1', 'Losers'],
+            ['previous', '3', 'Pool'],
+        ]);
+        expect(await seen(page), 'two links in a gap of 24 pixels').toEqual(twice('/Losers alone', '/Pool alone'));
+
+        await page.setViewportSize({ width: 1400, height: 1300 });
+        await linked(
+            page,
+            write(double(16), '', DOUBLE),
+            [
+                ['previous', '9', 'Bye'],
+                ['next', '15', 'Top'],
+                ['next', '30', 'Top'],
+            ],
+            DOUBLE,
+        );
+        expect(await seen(page, DOUBLE), 'a second round and a last but one have a round beside them').toEqual(twice('/Bye alone', '/Top alone', '/Top Top &'));
+
+        await page.setViewportSize({ width: 768, height: 700 });
+        await linked(page, write(four()), previous);
+        while (!(await off(page, 'in'))) await press(page, 'in');
+        await press(page, 'down');
+        expect(await seen(page), 'the first match is under the titles').toEqual(twice('/Pool alone', '/Pool Pool &'));
+        const stops = (): Promise<number[]> => page.locator(`${TAG} .previous`).evaluateAll((links) => (links as HTMLElement[]).map(({ tabIndex }) => tabIndex));
+        await expect.poll(stops, 'and so is the keyboard kept from it').toEqual(twice(-1, 0));
+    });
+
+    test('#57: hide-arrows leaves them, a change of the page reaches them, the keyboard stays on them', async ({ page }) => {
+        await page.setViewportSize({ width: 300, height: 700 });
+        await linked(page, write(four(), 'hide-arrows'), [['next', '1', 'Losers']]);
+        const arrows = (): Promise<number> => page.locator(`${TAG} .forward`).count();
+        expect([await arrows(), (await seen(page)).length]).toEqual([0, 2]);
+
+        await page.locator(`${TAG} .next`).first().focus();
+        await page
+            .locator('li a')
+            .first()
+            .evaluate((link) => link.setAttribute('href', '/elsewhere'));
+        await rest(page);
+        expect((await seen(page))[0]).toBe('/elsewhere alone');
+        await page.keyboard.press('Enter');
+        await page.waitForURL('**/elsewhere');
     });
 });
