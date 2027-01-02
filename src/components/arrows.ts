@@ -5,8 +5,9 @@ import { EDGE, type Parts } from './frame.ts';
 /* .previous, .next: one line high, by the look. A name that does not hold beside the arrow goes to the next line, which is cut. */
 export const css: string = `
 .back, .forward, .previous, .next { position: relative !important; align-self: center !important; margin: -99px 0 !important } /* no row grows for them, wherever the last view left them */
-.back, .previous { inset: auto 100% auto auto !important; justify-self: end !important }
-.forward, .next { inset: auto auto auto 100% !important; justify-self: start !important }
+.back, .previous { inset: auto !important; inset-inline-end: 100% !important; justify-self: end !important }
+.forward, .next { inset: auto !important; inset-inline-start: 100% !important; justify-self: start !important }
+.frame:dir(rtl) :is(.back, .forward, .previous, .next) svg { transform: scaleX(-1) } /* a look draws them from left to right */
 .moving :is(.back, .forward, .previous, .next) { opacity: 0 !important; pointer-events: none !important }
 .previous, .next {
     --_arrow: min(${EDGE}px, var(--_gap));
@@ -24,8 +25,8 @@ export const css: string = `
 .clear { --_arrow: ${EDGE}px; max-inline-size: calc(var(--_edge) / var(--_scale) + var(--_free) * (var(--_width) + var(--_gap))) }
 .frame:not(.moving) {
     :is(.previous, .next) > * { pointer-events: auto }
-    > .across:has(.previous.clear) { --_left: 0px }
-    > .across:has(.next.clear) { --_right: 0px }
+    > .across:has(.previous.clear) { --_start: 0px }
+    > .across:has(.next.clear) { --_end: 0px }
 }
 `;
 
@@ -96,7 +97,7 @@ export class Arrows {
         return this.#hidden ? 0 : (this.#html?.reach ?? 0);
     }
 
-    /** One per player on the left, with their number: two players not known yet read the same. One per match on the right. One per link of the page, whatever the site hides. The keyboard stays on its arrow, or goes on to that of the match just reached. */
+    /** One per player towards the round before, with their number: two players not known yet read the same. One per match towards the next. One per link of the page, whatever the site hides. The keyboard stays on its arrow, or goes on to that of the match just reached. */
     point(reached: string | undefined): void {
         if (!this.#html) return;
         const html = this.#html;
@@ -146,6 +147,7 @@ function copied(link: HTMLElement, arrow: string): HTMLElement {
     const copy = link.cloneNode() as HTMLElement;
     const name = link.textContent.trim();
     copy.className = '';
+    copy.removeAttribute('dir'); // it stands on the side of the bracket, whatever its name reads
     copy.innerHTML = `${arrow}<span part="label" dir="auto"></span>`;
     (copy.lastElementChild as HTMLElement).textContent = name;
     copy.ariaLabel ||= name;

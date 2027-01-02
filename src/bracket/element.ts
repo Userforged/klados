@@ -3,7 +3,7 @@ import { reach } from '../accessibility/reach.ts';
 import { Camera } from '../animation/camera.ts';
 import type { Kind } from '../animation/motion.ts';
 import { type Arrow, Arrows, css as arrows } from '../components/arrows.ts';
-import { Buttons, css as buttons, HIDING, type Way, type Zoom } from '../components/buttons.ts';
+import { Buttons, css as buttons, HIDING, isAcross, type Way, type Zoom } from '../components/buttons.ts';
 import { css as frame, marks, Parts, tall } from '../components/frame.ts';
 import { aside, type Line, css as lines, trace } from '../components/lines.ts';
 import { hide, release, reveal, setPlace, write } from '../components/place.ts';
@@ -169,7 +169,7 @@ export abstract class KladosBracket extends Base {
         reach(this, (target) => this.#goTo(target));
         this.#gestures = new Gestures(this.#parts, {
             drawn: () => this.#screen !== NOTHING,
-            hasMoreRounds: (way) => this.#rounds.hasMore(way),
+            hasMoreRounds: (way) => isAcross(way) && this.#rounds.hasMore(this.#step(way)),
             wheelStarts: () => {
                 this.#wheelFrom = { first: this.#screen.first, group: this.#groups.group(this.#groups.scroll.aim) };
             },
@@ -195,6 +195,11 @@ export abstract class KladosBracket extends Base {
         this.#placed = written;
         if (!reading.matches.length) this.#clear();
         else if (this.#parts.room > 0) {
+            const dir = this.getAttribute('direction') === 'rtl' ? 'rtl' : 'ltr';
+            if (this.#parts.frame.dir !== dir) {
+                this.#parts.frame.dir = dir;
+                this.#rounds.clear(); // turned around, the scroll no longer says how far it was
+            }
             if (!reading.sides.has(this.#visitor.section)) this.#visitor.reset(reading.matches[0]?.round.section);
             const { section: side, rank: least } = this.#visitor;
             const here = Math.min(reading.columns, ...reading.rounds.filter(({ rank, section }) => section === side && rank >= least).map(({ column: own }) => own));
@@ -226,6 +231,7 @@ export abstract class KladosBracket extends Base {
         this.#rounds.clear();
         for (const title of this.#placed) release(title);
         for (const own of [this.#parts.frame, this.#parts.down, this.#parts.board]) own.removeAttribute('style');
+        this.#parts.frame.removeAttribute('dir');
     }
 
     #show(screen: Screen, id: string | undefined, here: number): void {
@@ -289,13 +295,19 @@ export abstract class KladosBracket extends Base {
         return layout;
     }
 
+    /** Towards the next round or group (1), or the one before (-1). */
+    #step(way: Way): number {
+        const by = way === 'left' || way === 'up' ? -1 : 1;
+        return isAcross(way) ? by * this.#parts.way : by;
+    }
+
     /** Chromium brings a small turn of the wheel back to where it began: a turn always leads one step further. */
     #finishTurn(way: Way): void {
         const { first, group } = this.#wheelFrom;
         const sameRound = this.#screen.first === first;
-        const sign = way === 'left' || way === 'up' ? -1 : 1;
-        if (way === 'up' || way === 'down') this.#groups.settle(sign, (sameRound ? group : this.#groups.group()) + sign);
-        else if (sameRound) this.#rounds.slide(sign);
+        const step = this.#step(way);
+        if (!isAcross(way)) this.#groups.settle(step, (sameRound ? group : this.#groups.group()) + step);
+        else if (sameRound) this.#rounds.slide(step);
     }
 
     #drawLines(): void {
@@ -410,8 +422,8 @@ export abstract class KladosBracket extends Base {
     /** The move that way, from where the view is going: asked twice in a row, it moves by two. None when it leads nowhere. */
     protected lead(way: Way): (() => void) | undefined {
         if (this.#screen === NOTHING) return;
-        const by = way === 'left' || way === 'up' ? -1 : 1;
-        if (way === 'left' || way === 'right') return this.#rounds.hasMore(way) ? () => this.#rounds.turnTo(this.#screen.first + by) : undefined;
+        const by = this.#step(way);
+        if (isAcross(way)) return this.#rounds.hasMore(by) ? () => this.#rounds.turnTo(this.#screen.first + by) : undefined;
         if (way !== 'up' && way !== 'down') return;
         const stop = this.#groups.beside(by);
         return stop === undefined ? stop : () => this.#groups.scroll.glide(stop);
@@ -551,6 +563,7 @@ export abstract class KladosBracket extends Base {
         this.#watch.follow(new Set([this, this.#parts.probe, this.#parts.frame, ...titles, ...shown]), [
             'min-zoom',
             'max-zoom',
+            'direction',
             'aria-label',
             'href',
             ...HIDING,

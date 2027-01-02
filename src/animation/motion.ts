@@ -35,16 +35,16 @@ export class Motion {
         return this.#moves.length > 0;
     }
 
-    /** `laid` is what the page holds once laid out, `to` where the movement leads: elsewhere only for what leaves, or under two fingers. */
-    play(kind: Kind, from: Spots, to: Spots, laid: Spots): void {
+    /** `laid` is what the page holds once laid out, `to` where the movement leads: elsewhere only for what leaves, or under two fingers. `way` is that of the next round: 1 to the right, -1 to the left. */
+    play(kind: Kind, from: Spots, to: Spots, laid: Spots, way: number): void {
         this.stop();
         for (const [element, end] of to) {
             const start = from.get(element);
             const { x, y, scale } = laid.get(element) ?? end;
             const at = (spot: Point, size: number): Keyframe => ({
-                translate: `${(spot.x - x) / scale}px ${(spot.y - y) / scale}px`,
+                translate: `${(way * (spot.x - x)) / scale}px ${(spot.y - y) / scale}px`,
                 scale: size / scale,
-                transformOrigin: '0 50%',
+                transformOrigin: way > 0 ? '0 50%' : '100% 50%',
             });
             if (!start) this.#play(element, [{ opacity: 0 }, { opacity: 1 }], PHASES.camera);
             else if (kind === 'round' && start.x !== end.x) {

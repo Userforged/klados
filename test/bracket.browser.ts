@@ -324,6 +324,34 @@ test.describe('B2: gestures and keys', () => {
         });
     });
 
+    test('B2: a round that the scroll brings never steps back on its way', async ({ page }) => {
+        await open(page, write(rounds(64)));
+        await ask(page, 'right');
+        await ask(page, 'right'); // from the third round on, the scroll no longer begins with the board
+        await page.locator(`${TAG} .down`).focus();
+        const path = page
+            .locator('[data-round="4"] [data-match]')
+            .first()
+            .evaluate(
+                (match: HTMLElement) =>
+                    new Promise<number[]>((done) => {
+                        const lefts: number[] = [];
+                        const since = performance.now();
+                        const tick = (): void => {
+                            if (!match.hidden) lefts.push(match.getBoundingClientRect().left);
+                            if (performance.now() - since < 1200) requestAnimationFrame(tick);
+                            else done(lefts);
+                        };
+                        tick();
+                    }),
+            );
+        await page.keyboard.press('ArrowRight');
+
+        const lefts = await path;
+        expect(await first(page)).toBe('4');
+        expect(lefts.filter((left, step) => left > (lefts[step - 1] ?? left) + 1)).toEqual([]);
+    });
+
     test('B2: the focus that comes back with the window moves nothing', async ({ page }) => {
         await open(page, `${write(rounds(32)).replace('data-match="1"', 'data-match="1" tabindex="0"')}<div style="height: 3000px"></div>`);
         await page.evaluate(() => scrollTo(0, 1500));
@@ -2088,21 +2116,21 @@ test.describe('#32: what a site chooses', () => {
     });
 });
 
+/** Draws a bracket where both players of each of these matches have a link that way. */
+async function openLinked(page: Page, body: string, places: readonly (readonly ['previous' | 'next', string, string])[], tag = TAG): Promise<void> {
+    await serve(page, body, tag);
+    for (const [way, match, name] of places)
+        await page.locator(`[data-match="${match}"] li`).evaluateAll(
+            (sides, [way, name]) => {
+                for (const side of sides) side.insertAdjacentHTML('beforeend', `<a data-place="${way}" href="/${name}">${name} <b>&amp;</b></a>`);
+            },
+            [way, name],
+        );
+    await draw(page, tag);
+}
+
 test.describe('#57: links to another phase', () => {
     test.beforeEach(({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
-
-    /** Draws a bracket where both players of each of these matches have a link that way. */
-    async function linked(page: Page, body: string, places: readonly (readonly ['previous' | 'next', string, string])[], tag = TAG): Promise<void> {
-        await serve(page, body, tag);
-        for (const [way, match, name] of places)
-            await page.locator(`[data-match="${match}"] li`).evaluateAll(
-                (sides, [way, name]) => {
-                    for (const side of sides) side.insertAdjacentHTML('beforeend', `<a data-place="${way}" href="/${name}">${name} <b>&amp;</b></a>`);
-                },
-                [way, name],
-            );
-        await draw(page, tag);
-    }
 
     /** Each link as it shows: its name when the pointer finds both ends of it, and whether it stands beside its player, over no match nor link. */
     const seen = (page: Page, tag = TAG): Promise<string[]> =>
@@ -2134,7 +2162,7 @@ test.describe('#57: links to another phase', () => {
         const previous = [1, 2].map((match) => ['previous', `${match}`, 'Pool'] as const);
         const twice = <T>(...all: T[]): T[] => all.flatMap((one) => [one, one]);
         await page.setViewportSize({ width: 900, height: 700 });
-        await linked(page, write(four()), [...previous, ['next', '3', 'Main stage, top 8 of Europe']]);
+        await openLinked(page, write(four()), [...previous, ['next', '3', 'Main stage, top 8 of Europe']]);
         expect(await seen(page)).toEqual(twice('/Pool Pool &', '/Pool Pool &', '/Main stage, top 8 of Europe Main stage, top 8 of Europe &'));
         expect(await page.locator('li a').filter({ visible: true }).count(), "the site's own links").toBe(0);
 
@@ -2143,14 +2171,14 @@ test.describe('#57: links to another phase', () => {
         expect(await seen(page), 'no room beside two rounds').toEqual(twice('/Pool alone', '/Pool alone', '/Main stage, top 8 of Europe alone'));
 
         await page.setViewportSize({ width: 420, height: 700 });
-        await linked(page, write(rounds(6)), [
+        await openLinked(page, write(rounds(6)), [
             ['next', '1', 'Losers'],
             ['previous', '3', 'Pool'],
         ]);
         expect(await seen(page), 'two links in a gap of 24 pixels').toEqual(twice('/Losers alone', '/Pool alone'));
 
         await page.setViewportSize({ width: 1400, height: 1300 });
-        await linked(
+        await openLinked(
             page,
             write(double(16), '', DOUBLE),
             [
@@ -2163,7 +2191,7 @@ test.describe('#57: links to another phase', () => {
         expect(await seen(page, DOUBLE), 'a second round and a last but one have a round beside them').toEqual(twice('/Bye alone', '/Top alone', '/Top Top &'));
 
         await page.setViewportSize({ width: 768, height: 700 });
-        await linked(page, write(four()), previous);
+        await openLinked(page, write(four()), previous);
         while (!(await off(page, 'in'))) await press(page, 'in');
         await press(page, 'down');
         expect(await seen(page), 'the first match is under the titles').toEqual(twice('/Pool alone', '/Pool Pool &'));
@@ -2173,7 +2201,7 @@ test.describe('#57: links to another phase', () => {
 
     test('#57: hide-arrows leaves them, a change of the page reaches them, the keyboard stays on them', async ({ page }) => {
         await page.setViewportSize({ width: 300, height: 700 });
-        await linked(page, write(four(), 'hide-arrows'), [['next', '1', 'Losers']]);
+        await openLinked(page, write(four(), 'hide-arrows'), [['next', '1', 'Losers']]);
         const arrows = (): Promise<number> => page.locator(`${TAG} .forward`).count();
         expect([await arrows(), (await seen(page)).length]).toEqual([0, 2]);
 
@@ -2186,5 +2214,172 @@ test.describe('#57: links to another phase', () => {
         expect((await seen(page))[0]).toBe('/elsewhere alone');
         await page.keyboard.press('Enter');
         await page.waitForURL('**/elsewhere');
+    });
+});
+
+/** Everything drawn, as `[left, right, top, bottom]` in the tag; from right to left, as a mirror shows it. An arrow also gives the first point of its drawing: its box does not say where it points. */
+const picture = async (page: Page, tag: string): Promise<Record<string, number[]>> => {
+    const { lines } = await measure(page, tag);
+    return page.locator(tag).evaluate((host, lines) => {
+        const tagBox = host.getBoundingClientRect();
+        const rtl = host.getAttribute('direction') === 'rtl';
+        const place = ({ left, right, top, bottom }: Box): number[] => [
+            ...(rtl ? [tagBox.right - right, tagBox.right - left] : [left - tagBox.left, right - tagBox.left]),
+            top - tagBox.top,
+            bottom - tagBox.top,
+        ];
+        const all: Record<string, number[]> = {};
+        const add = (name: string, element: Element): void => {
+            if (element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) all[name] = place(element.getBoundingClientRect());
+        };
+        for (const [index, line] of lines.entries()) all[`line ${index}`] = place(line);
+        for (const match of host.querySelectorAll<HTMLElement>('[data-match]:not([hidden])')) add(`match ${match.dataset.match}`, match);
+        for (const [index, title] of host.querySelectorAll('h3').entries()) add(`title ${index}`, title);
+        (host.shadowRoot as ShadowRoot).querySelectorAll('.back, .forward, .previous, .next').forEach((arrow, index) => {
+            const name = `arrow ${index} ${arrow.className}`;
+            add(name, arrow);
+            const text = arrow.querySelector('[part=label]');
+            if (text) add(`${name}, its text`, text);
+            const path = arrow.querySelector('path') as SVGPathElement;
+            const { x, y } = path.getPointAtLength(0).matrixTransform(path.getScreenCTM() as DOMMatrix);
+            if (all[name]) all[`${name}, its first point`] = place({ left: x, right: x, top: y, bottom: y });
+        });
+        return all;
+    }, lines);
+};
+
+const unlike = (a: Record<string, number[]>, b: Record<string, number[]>): string[] =>
+    Object.keys({ ...a, ...b }).filter((name) => !a[name]?.every((edge, index) => Math.abs(edge - (b[name]?.[index] ?? Number.NaN)) <= 1.5));
+
+test.describe('#59: from right to left', () => {
+    const views = [
+        {
+            tag: TAG,
+            data: rounds(16, { third: true }),
+            links: [
+                ['previous', '1', 'top'],
+                ['next', '15', 'top'],
+            ],
+        },
+        {
+            tag: DOUBLE,
+            data: double(16),
+            links: [
+                ['previous', '9', 'top'],
+                ['next', '30', 'top'],
+            ],
+        },
+    ] as const;
+
+    test('#59: a bracket is the mirror image of the same one from left to right', async ({ page }) => {
+        test.slow(); // eight views
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (const width of [390, 1280]) {
+            await page.setViewportSize({ width, height: 800 });
+            for (const { tag, data, links } of views) {
+                const seen = async (direction: 'ltr' | 'rtl'): Promise<Record<string, number[]>[]> => {
+                    await openLinked(page, write(data, `direction="${direction}"`, tag), links, tag);
+                    const opening = await picture(page, tag);
+                    await ask(page, direction === 'rtl' ? 'left' : 'right', tag);
+                    const moved = await picture(page, tag);
+                    await ask(page, 'min', tag);
+                    return [opening, moved, await picture(page, tag)];
+                };
+                const expected = await seen('ltr');
+                const mirrored = await seen('rtl');
+
+                expected.forEach((scene, step) => {
+                    expect(unlike(scene, mirrored[step] ?? {}), `${tag} at ${width} px, step ${step}`).toEqual([]);
+                });
+            }
+        }
+    });
+
+    test('#59: halfway through a movement, matches and lines are mirrored too', async ({ page }) => {
+        await page.setViewportSize({ width: 900, height: 700 });
+        const halfway = async (direction: 'ltr' | 'rtl'): Promise<Record<string, number[]>> => {
+            await open(page, write(rounds(16), `direction="${direction}"`));
+            await page.locator(TAG).evaluate(
+                (host) =>
+                    new Promise<void>((done) => {
+                        (host as unknown as { zoom: (way: string) => void }).zoom('out');
+                        const look = (): void => {
+                            const moves = document.getAnimations();
+                            if (!moves.length) return void requestAnimationFrame(look);
+                            for (const move of moves) {
+                                move.pause();
+                                move.currentTime = Number(move.effect?.getComputedTiming().endTime) / 2;
+                            }
+                            done();
+                        };
+                        look();
+                    }),
+            );
+            await rest(page); // the scroll may still be ending
+            return picture(page, TAG);
+        };
+
+        expect(unlike(await halfway('ltr'), await halfway('rtl'))).toEqual([]);
+    });
+
+    test('#59: the arrow keys reach round after round', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        const first = async (): Promise<number> => (await look(page)).lowest;
+        const start = async (direction: 'ltr' | 'rtl'): Promise<void> => {
+            await open(page, write(rounds(64), `direction="${direction}"`));
+            await page.locator(`${TAG} .down`).focus();
+        };
+
+        await start('rtl');
+        await page.keyboard.press('ArrowRight');
+        await expect(page.locator(`${TAG} .frame`)).toHaveAttribute('data-edge', 'right'); // nothing that way
+        for (const round of [2, 3, 4]) {
+            await page.keyboard.press('ArrowLeft');
+            await rest(page);
+            expect(await first()).toBe(round);
+        }
+
+        for (const [direction, key] of [
+            ['ltr', 'ArrowRight'],
+            ['rtl', 'ArrowLeft'],
+        ] as const) {
+            await start(direction);
+            for (let times = 0; times < 3; times++) {
+                await page.keyboard.press(key);
+                await page.waitForTimeout(150);
+            }
+            await rest(page);
+            expect(await first(), `${direction}, presses close together`).toBeGreaterThan(1);
+        }
+    });
+
+    test('#59: the attribute turns the bracket around on the same rounds, and not its names', async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        const state = async (): Promise<unknown> => {
+            const { matches } = await measure(page);
+            const left = (id: string): number => matches.find((match) => match.id === id)?.left ?? 0;
+            // Matches 49 and 57 open the third round and the fourth one.
+            return {
+                on: (await look(page)).on,
+                finalSide: left('57') > left('49') ? 'right' : 'left',
+                names: await page
+                    .locator('li')
+                    .first()
+                    .evaluate((name) => getComputedStyle(name).direction),
+            };
+        };
+
+        for (const dir of ['ltr', 'rtl']) {
+            await open(page, `<div dir="${dir}">${write(rounds(64))}</div>`);
+            await ask(page, 'right');
+            await ask(page, 'right');
+            const before = (await state()) as { on: string[] };
+            expect(before.on).toContain('49');
+            expect(before).toMatchObject({ finalSide: 'right', names: dir });
+
+            await page.locator(TAG).evaluate((tag) => tag.setAttribute('direction', 'rtl'));
+            await rest(page);
+            expect(await state()).toEqual({ ...before, finalSide: 'left' });
+        }
     });
 });

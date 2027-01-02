@@ -3,6 +3,8 @@ import type { Parts } from './frame.ts';
 
 export type Way = 'left' | 'right' | 'up' | 'down';
 
+export const isAcross = (way: Way): boolean => way === 'left' || way === 'right';
+
 export type Zoom = 'in' | 'out' | 'min' | 'max';
 
 const BLOCKS = ['hide-zoom-buttons', 'hide-move-buttons', 'hide-arrows'] as const;

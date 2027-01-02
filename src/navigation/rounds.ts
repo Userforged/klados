@@ -1,6 +1,5 @@
-import type { Way } from '../components/buttons.ts';
 import { marks, type Parts, SLACK } from '../components/frame.ts';
-import { NOTHING, type Screen } from './screen.ts';
+import type { Screen } from './screen.ts';
 import { CLOSE, Scroll } from './scroll.ts';
 
 interface Answers {
@@ -33,6 +32,8 @@ export class Rounds {
     #still = true;
     /** The width of the scroll, as last laid out. */
     #room = 0;
+    /** Where the scroll rests on each round it holds. */
+    #stops: readonly number[] = [];
 
     constructor(parts: Parts, answers: Answers) {
         this.#parts = parts;
@@ -56,15 +57,15 @@ export class Rounds {
         return this.#parts.across.clientWidth !== this.#room;
     }
 
-    hasMore(way: Way): boolean {
+    /** Further on (1), or back (-1). */
+    hasMore(way: number): boolean {
         const { first, count, columns } = this.#answers.screen();
-        return (way === 'left' && first > 0) || (way === 'right' && first + count < columns);
+        return way < 0 ? first > 0 : first + count < columns;
     }
 
     /** Asked before the next screen is laid out, which moves the scroll: how far from its round it is, or is going. */
     leave(sameRound: boolean): number {
-        const screen = this.#answers.screen();
-        const moved = sameRound && screen !== NOTHING && !this.#isOutdated ? this.#scroll.goal - this.#stop(screen.first) : 0;
+        const moved = sameRound && !this.#isOutdated ? this.#scroll.goal - this.#stop(this.#answers.screen().first) : 0;
         if (!this.#landing) this.#scroll.loosen();
         return moved;
     }
@@ -80,10 +81,11 @@ export class Rounds {
         this.#still = this.#column() === first;
     }
 
-    /** Nothing is drawn any more. */
+    /** What the scroll says is worth nothing until the next redraw. */
     clear(): void {
         this.#landing = false;
         this.#still = true;
+        this.#room = 0;
     }
 
     /** At once, whatever scroll is under way. */
@@ -96,7 +98,7 @@ export class Rounds {
     slide(way: number): void {
         const { first } = this.#answers.screen();
         const column = way * (this.#scroll.position - this.#stop(first)) >= 0 ? first + way : first;
-        this.#scroll.glide(this.#stop(this.hasMore(way > 0 ? 'right' : 'left') ? column : first));
+        this.#scroll.glide(this.#stop(this.hasMore(way) ? column : first));
     }
 
     /** The finger is up, or the wheel has stopped. */
@@ -123,29 +125,29 @@ export class Rounds {
         const { first, count, columns, end } = this.#answers.screen();
         const { across, down, board } = this.#parts;
         const { width, gap } = this.#parts.columns;
-        const left = (column: number): number => column * (width + gap) * this.#scale;
+        const at = (column: number): number => column * (width + gap) * this.#scale;
         if (!this.#landing) this.#before = Math.max(0, first - 1);
-        const start = left(this.#before);
-        down.style.inlineSize = `${left(end - 1) + width * this.#scale - start}px`;
-        board.style.marginInlineStart = `${-start / this.#scale}px`;
-
-        if (this.#landing) return;
-        const places = [first - 1, first, first + 1].filter((column) => column >= 0 && column <= columns - count).map((column) => ({ left: `${left(column) - start}px` }));
-        marks(across, 'stop', places);
-    }
-
-    get #stops(): readonly HTMLElement[] {
-        return [...this.#parts.across.querySelectorAll<HTMLElement>('.stop')];
+        const start = at(this.#before);
+        board.style.marginInlineStart = `${-start / this.#scale}px`; // each layout erases it
+        if (this.#landing) return; // the browser still moves that scroll, and loses its way in one that changes width
+        down.style.inlineSize = `${at(end - 1) + width * this.#scale - start}px`;
+        const places = [first - 1, first, first + 1].filter((column) => column >= 0 && column <= columns - count).map((column) => at(column) - start);
+        this.#stops = places.map(Math.round);
+        marks(
+            across,
+            'stop',
+            places.map((place) => ({ 'inset-inline-start': `${place}px` })),
+        );
     }
 
     /** Where the scroll rests with this column first. */
     #stop(column: number): number {
-        return this.#stops[column - this.#before]?.offsetLeft ?? 0;
+        return this.#stops[column - this.#before] ?? 0;
     }
 
     /** The column the scroll is on, unless it is between two. */
     #column(position = this.#scroll.position): number | undefined {
-        const index = this.#stops.findIndex(({ offsetLeft }) => Math.abs(offsetLeft - position) < SLACK + CLOSE);
+        const index = this.#stops.findIndex((stop) => Math.abs(stop - position) < SLACK + CLOSE);
         return index < 0 ? undefined : this.#before + index;
     }
 
@@ -159,7 +161,8 @@ export class Rounds {
 
     /** Close to its stop and still nearing it, the scroll is as good as over: its last pixels are its slowest. */
     #nears(): void {
-        const far = this.#stops.map(({ offsetLeft }) => Math.abs(offsetLeft - this.#scroll.position));
+        const { position } = this.#scroll;
+        const far = this.#stops.map((stop) => Math.abs(stop - position));
         const least = Math.min(...far);
         const remaining = least / (this.#parts.columns.width * this.#scale);
         const nearing = remaining < this.#remaining;

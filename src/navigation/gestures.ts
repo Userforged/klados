@@ -1,4 +1,4 @@
-import type { Way } from '../components/buttons.ts';
+import { isAcross, type Way } from '../components/buttons.ts';
 import { SLACK } from '../components/frame.ts';
 
 interface Boxes {
@@ -43,7 +43,6 @@ const KEYS: Readonly<Record<string, Way>> = {
 const SHIFTED: typeof KEYS = { ' ': 'up' };
 
 const passive = { passive: true };
-const isVertical = (way: Way): boolean => way === 'up' || way === 'down';
 const direction = (x: number, y: number): Way => {
     if (Math.abs(x) > Math.abs(y)) return x < 0 ? 'left' : 'right';
     return y < 0 ? 'up' : 'down';
@@ -126,7 +125,7 @@ export class Gestures {
         // Browsers keep an arrow key inside a scroll that snaps, even at its end.
         event.preventDefault();
         const by = way === 'left' || way === 'up' ? -ARROW : ARROW;
-        this.#around(way)?.scrollBy(isVertical(way) ? { top: by } : { left: by });
+        this.#around(way)?.scrollBy(isAcross(way) ? { left: by } : { top: by });
     }
 
     #touchStart({ target, touches: [one, two], changedTouches }: TouchEvent): void {
@@ -156,7 +155,7 @@ export class Gestures {
     /** Past the end or not. What holds the view can still scroll that way: the edge only marks the limit. Nothing can: it is a wall. */
     #push(way: Way): boolean {
         const { frame, across, down } = this.#boxes;
-        if (this.#answers.hasMoreRounds(way) || remaining(isVertical(way) ? down : across, way) >= SLACK) return false;
+        if (this.#answers.hasMoreRounds(way) || remaining(isAcross(way) ? across : down, way) >= SLACK) return false;
         frame.dataset.edge = way;
         frame.classList.add('lit');
         frame.classList.toggle('wall', !this.#around(way));
@@ -171,7 +170,7 @@ export class Gestures {
 
     /** What holds the view and can still scroll that way. */
     #around(way: Way): Element | null {
-        const axis = isVertical(way) ? 'overflowY' : 'overflowX';
+        const axis = isAcross(way) ? 'overflowX' : 'overflowY';
         for (let element = parent(this.#boxes.frame); element; element = parent(element)) {
             const scrolls = element === document.scrollingElement || /auto|scroll/.test(getComputedStyle(element)[axis]);
             if (scrolls && remaining(element, way) > AROUND) return element;

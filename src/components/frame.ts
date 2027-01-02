@@ -36,13 +36,13 @@ export const css: string = `
 }
 .whole { max-block-size: inherit }
 .under { overflow: auto } /* in a tag of fixed height, it leaves room to the frame */
-:host(:dir(rtl)) slot { direction: rtl }
+.frame slot { direction: ltr }
+:host(:dir(rtl)) slot { direction: rtl } /* names read as the page does, whatever the direction of the bracket */
 .frame {
     position: relative;
     flex: 1 1 auto;
     min-block-size: 0;
     --_margin: calc(var(--_edge) - ${EDGE}px * var(--_scale) + 1px); /* the next round may begin right there: its border would show */
-    direction: ltr;
     background: inherit;
     touch-action: pan-x pan-y;
 }
@@ -55,8 +55,9 @@ export const css: string = `
     overscroll-behavior-x: none;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    clip-path: inset(0 var(--_right, var(--_margin)) 0 var(--_left, var(--_margin)));
+    clip-path: inset(0 var(--_end, var(--_margin)) 0 var(--_start, var(--_margin)));
 }
+.frame:dir(rtl) > .across { clip-path: inset(0 var(--_start, var(--_margin)) 0 var(--_end, var(--_margin))) } /* it knows left and right only */
 
 .down {
     inline-size: max-content;
@@ -212,6 +213,11 @@ export class Parts {
         this.path = find('path');
     }
 
+    /** 1 when the next round stands to the right, -1 when it stands to the left. */
+    get way(): number {
+        return this.frame.dir === 'rtl' ? -1 : 1;
+    }
+
     /** The width of the tag, its padding left out. */
     get room(): number {
         const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(this.host);
@@ -259,7 +265,7 @@ export class Parts {
         return Number.parseFloat(getComputedStyle(this.probe).width);
     }
 
-    /** The top left corner of the board. */
+    /** The top corner of the board, on the side of the first round: whatever is across counts from that side. */
     get origin(): Spot {
         const { x, y, scale } = this.where(this.board);
         return { x, y: y - this.board.getBoundingClientRect().height / 2, scale };
@@ -267,16 +273,20 @@ export class Parts {
 
     /** Where the frame begins, on the screen. */
     get corner(): Point {
-        return { x: this.host.getBoundingClientRect().x, y: this.frame.getBoundingClientRect().y };
+        return { x: this.#start(this.host.getBoundingClientRect()), y: this.frame.getBoundingClientRect().y };
     }
 
-    /** The left end of something, halfway up, from that corner. */
+    #start({ left, right }: DOMRect): number {
+        return this.way > 0 ? left : -right;
+    }
+
+    /** The end of something towards the first round, halfway up, from that corner. */
     where(element: HTMLElement, corner: Point = this.corner): Spot {
-        const { x, y, width, height } = element.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
         return {
-            x: x - corner.x,
-            y: y + height / 2 - corner.y,
-            scale: width / Number.parseFloat(getComputedStyle(element).width),
+            x: this.#start(box) - corner.x,
+            y: box.y + box.height / 2 - corner.y,
+            scale: box.width / Number.parseFloat(getComputedStyle(element).width),
         };
     }
 

@@ -4,7 +4,7 @@ interface Answers {
     /** A finger or a wheel holds it: it answers once released. */
     readonly held: () => boolean;
     readonly moves: () => void;
-    /** Told which way it was going: 1 to the right or down, -1 to the left or up. */
+    /** Told which way it was going: 1 towards the next round or down, -1 towards the one before or up. */
     readonly rests: (way: number) => void;
 }
 
@@ -66,7 +66,12 @@ export class Scroll {
     }
 
     get position(): number {
-        return this.#side === 'left' ? this.#box.scrollLeft : this.#box.scrollTop;
+        return this.#sign * (this.#side === 'left' ? this.#box.scrollLeft : this.#box.scrollTop);
+    }
+
+    /** From right to left, browsers count down from 0. */
+    get #sign(): number {
+        return this.#side === 'left' && this.#box.matches(':dir(rtl)') ? -1 : 1;
     }
 
     /** Followed by a rest even when it is already there. A scroll still under way ends first: a second one beside it would stop both. */
@@ -84,7 +89,7 @@ export class Scroll {
     glide(position: number): void {
         this.#way = Math.sign(position - this.position) || this.#way;
         const went = this.#go(position, true);
-        if (this.#sent && !went) this.#box.scrollTo({ [this.#side]: position, behavior: 'instant' }); // called back before it left
+        if (this.#sent && !went) this.#box.scrollTo({ [this.#side]: this.#sign * position, behavior: 'instant' }); // called back before it left
         this.#sent ||= went;
         this.#answers.moves(); // where it goes has changed: the page may be replaced before the first pixel
     }
@@ -106,7 +111,7 @@ export class Scroll {
         this.#aim = position;
         if (Math.abs(position - this.position) <= ROUNDED) return false;
         this.#resting = false;
-        this.#box.scrollTo({ [this.#side]: position, behavior });
+        this.#box.scrollTo({ [this.#side]: this.#sign * position, behavior });
         this.#last = this.position; // a jump is no direction
         if (behavior === 'instant') this.#aim = this.#last; // a stop may hold it beside
         this.#wait();

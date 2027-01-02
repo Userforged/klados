@@ -124,8 +124,8 @@ button { fill: color-mix(in srgb, currentColor 50%, Canvas) }
 button:hover { fill: currentColor }
 .zoom button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 10%, transparent) }
 .back, .forward { inline-size: 24px; block-size: 40px }
-.back svg { translate: 3px }
-.forward svg { translate: -3px; scale: -1 1 }
+.back svg { margin-inline-end: 3px }
+.forward svg { margin-inline-start: 3px; scale: -1 1 }
 .previous, .next {
     block-size: 28px;
     color: light-dark(#0b4fd6, #8db4ff);

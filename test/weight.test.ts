@@ -19,8 +19,8 @@ test('B1: the only scripts of the package are the views, each without any import
 });
 
 const ceilings: Record<string, number> = {
-    'single/classic.js': 21100,
-    'double/classic.js': 21600,
+    'single/classic.js': 21300,
+    'double/classic.js': 21800,
     'single/circle.js': 11100,
     'robin/crosstable.js': 6900,
     'robin/standings.js': 9500,

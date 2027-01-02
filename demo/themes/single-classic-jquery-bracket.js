@@ -4,5 +4,5 @@ export default {
     original: 'https://www.aropupu.fi/bracket/',
     css: 'jquery-bracket.css',
     tournament: 'roland-garros-2020.html',
-    settings: ['min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
+    settings: ['direction="ltr"', 'min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
 };
