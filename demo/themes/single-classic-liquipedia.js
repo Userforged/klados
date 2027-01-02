@@ -4,5 +4,5 @@ export default {
     original: 'https://liquipedia.net/counterstrike/StarLadder/2025/Major#Playoffs',
     css: 'liquipedia-bracket.css',
     tournament: 'roland-garros-2020.html',
-    settings: ['direction="ltr"', 'min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
+    settings: ['direction="right"', 'min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
 };

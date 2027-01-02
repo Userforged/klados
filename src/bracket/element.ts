@@ -195,7 +195,7 @@ export abstract class KladosBracket extends Base {
         this.#placed = written;
         if (!reading.matches.length) this.#clear();
         else if (this.#parts.room > 0) {
-            const dir = this.getAttribute('direction') === 'rtl' ? 'rtl' : 'ltr';
+            const dir = this.getAttribute('direction') === 'left' ? 'rtl' : 'ltr';
             if (this.#parts.frame.dir !== dir) {
                 this.#parts.frame.dir = dir;
                 this.#rounds.clear(); // turned around, the scroll no longer says how far it was

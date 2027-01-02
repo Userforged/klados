@@ -37,7 +37,7 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 **A heading directly inside the tag is its title**: it shows above the view, and names the tag for screen readers; when its text alone changes, the name of a bracket or a circle follows at the next change of something else. Without one, or for another name, give the tag an `aria-label`, which wins. Klados sets the role that goes with it. The settings below and the moves are those of the brackets; § 9 gives those of the round robin, § 10 those of the Swiss system.
 
-- `direction="rtl"` on the tag: the bracket goes from right to left, the first round at the right, the final at the far left. Everything else turns with it: lines, arrows, scroll, the links to another phase (§ 3). `ltr`, the default, or anything else: from left to right, whatever the direction of the page. The text does not turn: a name, a score, the places of a match stand as they do in the other direction. Not in `<klados-single-circle>`.
+- `direction="left"` on the tag: the bracket goes from right to left, the first round at the right, the final at the far left. Everything else turns with it: lines, arrows, scroll, the links to another phase (§ 3). `right`, the default, or anything else: from left to right, whatever the direction of the page. The text does not turn: a name, a score, the places of a match stand as they do in the other direction. Not in `<klados-single-circle>`.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
 - `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
 - `open-at` on the tag: the identifier of a match. The view opens on its round, first on screen, with that match in sight, and on its side in a double elimination, instead of the first round; when fewer rounds are left than the frame holds, those before it show too. It counts for the opening only, so write that match before the tag is drawn: the visitor then stays where they are, whatever the page changes, `open-at` included. A link to a match in the address of the page wins, unless the tag is still hidden then. Not in `<klados-single-circle>`, which opens on the whole bracket.
@@ -51,7 +51,7 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 | Method | Does |
 |---|---|
 | `zoom(way)` | `'in'`, `'out'`: one step closer, one step further; `'max'`, `'min'`: the closest and the furthest step, those that repeated presses on « + » and « − » would reach |
-| `move(way)` | `'left'`, `'right'`: one round that way, the round before then the round after, or the contrary with `direction="rtl"`; `'up'`, `'down'`: the group of matches above, below; not in `<klados-single-circle>` |
+| `move(way)` | `'left'`, `'right'`: one round that way, the round before then the round after, or the contrary with `direction="left"`; `'up'`, `'down'`: the group of matches above, below; not in `<klados-single-circle>` |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
