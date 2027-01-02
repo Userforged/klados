@@ -28,7 +28,9 @@
         "*.css"
     ],
     "files": [
-        "dist"
+        "dist",
+        "skills",
+        "CONTRACT.md"
     ],
     "publishConfig": {
         "access": "public"

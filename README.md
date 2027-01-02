@@ -79,6 +79,16 @@ klados-single-classic::part(button) {
 }
 ```
 
+## With a coding agent
+
+A skill teaches your agent to write the HTML, load the files and check the result:
+
+```sh
+npx skills add Userforged/klados
+```
+
+It is one file, [skills/klados/SKILL.md](skills/klados/SKILL.md), in the open [Agent Skills](https://agentskills.io) format. The npm package holds it too, with the contract: `npx skills sync` then gives your agent those of the version you installed.
+
 ## The demo pages
 
 One page per view, `demo/single-classic.html`, `demo/double-classic.html`, `demo/single-circle.html`, `demo/robin-crosstable.html`, `demo/robin-standings.html` and `demo/swiss-standings.html`: its HTML and its CSS, to change and see.

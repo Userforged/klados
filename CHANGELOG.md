@@ -38,4 +38,5 @@ First version, not on npm yet.
 - The browser's own search and links reach the matches off screen, in a bracket or in a round of a Swiss system, where the browser knows `hidden="until-found"`.
 - Wrong HTML never loses a match, nor a player of a table: the console says what is wrong.
 - One script and one stylesheet per view, each complete: nothing else to load.
+- A skill for coding agents, `skills/klados/SKILL.md`: which view to take, the HTML to write, how to check it. The package holds it, and the contract with it.
 - Nineteen custom properties for the colours, the lines, the gaps, the width of a match, the height of a player and the font. The contract says which view each one is for.
