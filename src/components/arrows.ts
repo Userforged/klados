@@ -7,7 +7,7 @@ export const css: string = `
 .back, .forward, .previous, .next { position: relative !important; align-self: center !important; margin: -99px 0 !important } /* no row grows for them, wherever the last view left them */
 .back, .previous { inset: auto !important; inset-inline-end: 100% !important; justify-self: end !important }
 .forward, .next { inset: auto !important; inset-inline-start: 100% !important; justify-self: start !important }
-.frame:dir(rtl) :is(.back, .forward, .previous, .next) svg { transform: scaleX(-1) } /* a look draws them from left to right */
+.frame:dir(rtl) :is(.back, .forward, .previous, .next) svg { scale: -1 1 } /* a look draws them from left to right, with transform only: this turns the whole */
 .moving :is(.back, .forward, .previous, .next) { opacity: 0 !important; pointer-events: none !important }
 .previous, .next {
     --_arrow: min(${EDGE}px, var(--_gap));
