@@ -16,7 +16,7 @@ function random(seed: number): (below: number) => number {
 }
 
 /** Each pair meets from no time to two times more than said, at either home, in any order of the page. */
-function pool(next: (below: number) => number, times: number): Pick<Pool, 'players' | 'meetings'> {
+function pool(next: (below: number) => number, times: number): Pool {
     const players = NAMES.slice(0, 2 + next(NAMES.length - 1)).map((id) => ({ id }) as Player);
     const meetings: Meeting[] = [];
     for (const [index, one] of players.entries()) {

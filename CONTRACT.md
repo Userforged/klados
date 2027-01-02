@@ -520,7 +520,7 @@ Each fault gives one warning in the console, never repeated.
 | A match does not have two sides, or has the same player twice | it counts for nothing, has no cell, and stays readable below the table |
 | A player is twice in one list | the first is kept, the other stays readable below the table |
 | Two lists carry `data-standings` | the first one ranks, the second is a list of players |
-| `points` does not hold three numbers | as without it |
+| In the standings, `points` does not hold three numbers | as without it |
 | Two matches with the same identifier | both show |
 | More meetings than `meetings` says | all of them show |
 | No player at all | nothing drawn, no error |

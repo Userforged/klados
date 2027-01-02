@@ -47,6 +47,9 @@ export interface Pool {
     /** In the order of the cross table. */
     readonly players: readonly Player[];
     readonly meetings: readonly Meeting[];
+}
+
+export interface Ranking {
     readonly columns: readonly Column[];
     /** First to last. */
     readonly standings: readonly Standing[];
@@ -69,7 +72,7 @@ export interface RankedRound {
     readonly matches: readonly WrittenMatch[];
 }
 
-export interface Standings extends Pick<Pool, 'players' | 'columns' | 'standings'> {
+export interface Standings extends Pick<Pool, 'players'>, Ranking {
     readonly rounds: readonly RankedRound[];
     /** Those that count, outside the rounds too. */
     readonly matches: readonly WrittenMatch[];
@@ -87,14 +90,19 @@ interface Lists {
 
 /** Reads a round robin as it is written. What it cannot use, it leaves out, and says so in `faults`. */
 export function readPool(root: HTMLElement, faults: Set<string>): Pool {
-    const { counted, players, ranking } = readRanking(root, readCompetition(root).matches, faults);
-    return { players, meetings: readMeetings(counted, players), ...ranking };
+    const { matches } = readCompetition(root);
+    const players = readPlayers(readLists(root, faults), matches);
+    return { players, meetings: readMeetings(usable(matches, faults), players) };
 }
 
 /** Reads a ranking and the rounds behind it. */
 export function readStandings(root: HTMLElement, faults: Set<string>): Standings {
     const { rounds, matches } = readCompetition(root);
-    const { counted, players, ranking } = readRanking(root, matches, faults);
+    const lists = readLists(root, faults);
+    const players = readPlayers(lists, matches);
+    const counted = usable(matches, faults);
+    const worth = readWorth(root, faults);
+    const ranking = lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth);
     return { players, rounds: readRounds(rounds, counted, faults), matches: counted, ...ranking };
 }
 
@@ -104,15 +112,6 @@ export function readSwiss(root: HTMLElement, faults: Set<string>): Swiss {
     const { players, matches } = standings;
     for (const { id, round } of matches) if (!round) faults.add(`match "${id}" is outside the rounds, it has no cell`);
     return { ...standings, tallies: count(players, matches, undefined) };
-}
-
-/** What both formats share: the players, the matches that count, and the ranking, the site's or ours. */
-function readRanking(root: HTMLElement, matches: readonly WrittenMatch[], faults: Set<string>) {
-    const lists = readLists(root, faults);
-    const players = readPlayers(lists, matches);
-    const counted = usable(matches, faults);
-    const worth = readWorth(root, faults);
-    return { counted, players, ranking: lists.ranked.size ? asWritten(players, lists.ranked) : rank(players, counted, worth) };
 }
 
 function readRounds(written: readonly WrittenRound[], matches: readonly WrittenMatch[], faults: Set<string>): readonly RankedRound[] {
@@ -223,7 +222,7 @@ function count(players: readonly Player[], matches: readonly WrittenMatch[], wor
 }
 
 /** The ranking the results give: by points when they are worth some, else by wins, then losses. */
-export function rank(players: readonly Player[], matches: readonly WrittenMatch[], worth: readonly [number, number, number] | undefined): Pick<Pool, 'columns' | 'standings'> {
+export function rank(players: readonly Player[], matches: readonly WrittenMatch[], worth: readonly [number, number, number] | undefined): Ranking {
     const counted = count(players, matches, worth);
     const tallies = players.map((player) => ({ player, ...(counted.get(player.id) as Tally) }));
     type Entry = (typeof tallies)[number];
@@ -241,7 +240,7 @@ export function rank(players: readonly Player[], matches: readonly WrittenMatch[
 }
 
 /** The site's own ranking, in the order of its list; who only the matches name comes after, without rank. */
-function asWritten(players: readonly Player[], ranked: Lists['ranked']): Pick<Pool, 'columns' | 'standings'> {
+function asWritten(players: readonly Player[], ranked: Lists['ranked']): Ranking {
     const stats = new Map([...ranked].map(([id, entry]) => [id, readStats(entry)]));
     const headings = [...new Set([...stats.values()].flatMap((own) => [...own.keys()]))];
     const partOf = (heading: string): string => [...stats.values()].map((own) => own.get(heading)?.part.value).find(Boolean) ?? '';
