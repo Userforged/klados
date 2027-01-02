@@ -10,7 +10,7 @@ export interface Cell {
 }
 
 /** Of each player, their cell against each of the others. With `isHome`, a match stands in the row of the player written first only. */
-export function cells({ players, meetings }: Pick<Pool, 'players' | 'meetings'>, times: number, isHome: boolean): ReadonlyMap<Player, ReadonlyMap<Player, Cell>> {
+export function cells({ players, meetings }: Pool, times: number, isHome: boolean): ReadonlyMap<Player, ReadonlyMap<Player, Cell>> {
     const between = byPair(meetings);
     const cell = (row: Player, column: Player): Cell => {
         const all = between.get(pair(row, column)) ?? [];
