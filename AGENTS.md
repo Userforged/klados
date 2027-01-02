@@ -1,10 +1,11 @@
 # Klados: instructions for coding agents
 
-Klados places the matches of a tournament and draws the lines between them, or makes a table of them, from HTML the page already holds. Three files, each with its own job:
+Klados places the matches of a tournament and draws the lines between them, or makes a table of them, from HTML the page already holds. Four files, each with its own job:
 
 - `CONTRACT.md`: what a page writes and what it may count on. It wins over the README, this file and the code. Read it before any work, and never change a behaviour without changing it in the same pull request. A case it does not settle: ask the maintainers, write the answer there, then code.
 - `AGENTS.md`: what the code must do to keep that contract, and how to work here.
 - `DECISIONS.md`: what was decided, why, and what was discarded. Read it before proposing another approach; add a dated line when a decision is taken.
+- `skills/klados/SKILL.md`: what an agent that builds a site with Klados reads, not you. It says the usual case of the contract and sends to its sections for the rest: a pull request that changes in `CONTRACT.md` what it says, or the number of a section, changes it too. A line stays there only if an agent does worse without it.
 
 ## Where the project stands
 
@@ -232,7 +233,7 @@ Known limits:
 ### Adding a view
 
 1. `src/<format>/<view>.ts`, which starts from a copy of the closest view if one helps, and extends `KladosTable` for a table: export the class, and the function that places the matches there or from the view's own folder, declare the tag in `HTMLElementTagNameMap`, call `define()`, which does nothing when the name is taken.
-2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its line in `test/views.browser.ts`, its page to try, its tag in `CONTRACT.md` and `README.md`, a line in `CHANGELOG.md`.
+2. Its `.css`, its geometry and browser tests, its weight in `test/weight.test.ts`, its line in `test/views.browser.ts`, its page to try, its tag in `CONTRACT.md`, `README.md` and `skills/klados/SKILL.md`, a line in `CHANGELOG.md`.
 
 **Its page to try** starts from a copy of `demo/single-classic.html`; add it to the header of the others, under its format: a format with several views opens a menu.
 
@@ -302,6 +303,7 @@ docker run --rm -v "$PWD":/work -w /work mcr.microsoft.com/playwright:v1.66.1-no
 1. A pull request bumps the version (`npm version <level> --no-git-tag-version`) and `CHANGELOG.md`. It is squashed: tag the commit on `main`, `v` plus the version.
 2. The tag runs the checks, then CI sends the package to npm's staging area. A maintainer approves it with two-factor authentication.
 
+- With the first version, take « Not on npm yet » out of `skills/klados/SKILL.md`, `README.md` and `CONTRACT.md`.
 - The very first version is published by hand: npm accepts a trusted publisher only for a package that exists. The trust names the file `ci.yml` and the environment `npm`: renaming either breaks releases. It expires without a successful release within 48 hours.
 - Create the `npm` environment on GitHub, with a required reviewer, before the first tag: GitHub creates a missing one without any protection. Never tag the version published by hand, CI would send it again.
 - The job that holds the publishing identity installs no dependency, and actions are pinned by commit hash. Keep both.
