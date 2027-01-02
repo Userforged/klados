@@ -142,8 +142,8 @@ button { fill: color-mix(in srgb, currentColor 50%, Canvas) }
 button:hover { fill: currentColor }
 .zoom button:not([aria-disabled=true]):hover { background: color-mix(in srgb, currentColor 10%, transparent) }
 .back, .forward { inline-size: 24px; block-size: 40px }
-.back svg { translate: 3px }
-.forward svg { translate: -3px; scale: -1 1 }
+.back svg { transform: translateX(3px) }
+.forward svg { transform: translateX(-3px) scaleX(-1) }
 .previous, .next {
     block-size: 28px;
     color: light-dark(#0b4fd6, #8db4ff);
@@ -155,7 +155,7 @@ button:hover { fill: currentColor }
     &:hover { color: inherit }
     &:focus-visible { outline: none; svg { outline: auto } }
 }
-.next svg { scale: -1 1 }
+.next svg { transform: scaleX(-1) }
 [data-move=up], [data-move=down] {
     flex: none;
     margin-inline: auto;

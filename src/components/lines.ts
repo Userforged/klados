@@ -9,6 +9,7 @@ export const css: string = `
     overflow: visible;
     pointer-events: none;
 }
+.board:dir(rtl) > svg { scale: -1 1 }
 .board > svg > path {
     fill: none;
     stroke: var(--_site-line-color, currentColor);

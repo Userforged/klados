@@ -66,7 +66,7 @@ export class Camera {
         const by = a && b ? { x: a.x - b.x, y: a.y - b.y } : { x: 0, y: 0 };
         const spots = new Map(visible.map(([element, { x, y, scale }]) => [element, { x: x + by.x, y: element.dataset.match ? y + by.y : y, scale }]));
         this.#parts.frame.classList.add('moving');
-        this.#motion.play(kind, from, spots, laid);
+        this.#motion.play(kind, from, spots, laid, this.#parts.way);
         this.#stage.starts();
         return a && b ? b.scale / a.scale : 1;
     }

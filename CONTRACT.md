@@ -28,8 +28,8 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 | Tag | State |
 |---|---|
-| `<klados-single-classic>` | now: single elimination, from left to right |
-| `<klados-double-classic>` | now: double elimination, winners above, losers below, from left to right |
+| `<klados-single-classic>` | now: single elimination, from left to right, or the other way with `direction` |
+| `<klados-double-classic>` | now: double elimination, winners above, losers below, from left to right, or the other way with `direction` |
 | `<klados-single-circle>` | now: single elimination, the first round outside, the final in the middle (§ 8) |
 | `<klados-robin-crosstable>` | now: round robin, each match where its two players cross (§ 9) |
 | `<klados-robin-standings>` | now: round robin, the players from first to last with their figures (§ 9) |
@@ -37,6 +37,7 @@ A **group** is a match that leads to no other on screen, with all those on scree
 
 **A heading directly inside the tag is its title**: it shows above the view, and names the tag for screen readers; when its text alone changes, the name of a bracket or a circle follows at the next change of something else. Without one, or for another name, give the tag an `aria-label`, which wins. Klados sets the role that goes with it. The settings below and the moves are those of the brackets; § 9 gives those of the round robin, § 10 those of the Swiss system.
 
+- `direction="left"` on the tag: the bracket goes from right to left, the first round at the right, the final at the far left. Everything else turns with it: lines, arrows, scroll, the links to another phase (§ 3). `right`, the default, or anything else: from left to right, whatever the direction of the page. The text does not turn: a name, a score, the places of a match stand as they do in the other direction. Not in `<klados-single-circle>`.
 - `min-zoom` on the tag: the lowest zoom, as a share of the size you gave your matches, from `0.1`, the default, to `1`.
 - `max-zoom` on the tag: the highest zoom, as the same share, from `1`, never larger than the size you gave, to `3`, the default. At `3`, the closest step is always one match. Below, the zoom stops where matches would no longer grow, even with several still on screen.
 - `open-at` on the tag: the identifier of a match. The view opens on its round, first on screen, with that match in sight, and on its side in a double elimination, instead of the first round; when fewer rounds are left than the frame holds, those before it show too. It counts for the opening only, so write that match before the tag is drawn: the visitor then stays where they are, whatever the page changes, `open-at` included. A link to a match in the address of the page wins, unless the tag is still hidden then. Not in `<klados-single-circle>`, which opens on the whole bracket.
@@ -50,7 +51,7 @@ Whatever a visitor can do with a button or an arrow, a script can ask the tag fo
 | Method | Does |
 |---|---|
 | `zoom(way)` | `'in'`, `'out'`: one step closer, one step further; `'max'`, `'min'`: the closest and the furthest step, those that repeated presses on « + » and « − » would reach |
-| `move(way)` | `'left'`, `'right'`: the round before, the round after; `'up'`, `'down'`: the group of matches above, below; not in `<klados-single-circle>` |
+| `move(way)` | `'left'`, `'right'`: one round that way, the round before then the round after, or the contrary with `direction="left"`; `'up'`, `'down'`: the group of matches above, below; not in `<klados-single-circle>` |
 | `back(match, player = 1)` | shows the match that this player comes from |
 | `forward(match, place = 1)` | shows the next match of whoever took this place in this one: `1` the winner, `2` the loser |
 
@@ -166,7 +167,7 @@ In the match box, that of the two `classic` and of the standings:
 4. **A match that is not played is not written** (a bye), and it leaves no trace: the player shows in the next match they play. While they are not known there, that side carries the origin they had before the bye: someone who lost match 3, then has no opponent, is `data-loser-of="3"`. A bye you do write is a match like any other, its winner marked.
 5. **Any shape is accepted, and only what you write is drawn.** A number of players that is no power of two, players entering late, a bracket that starts after its first round (a top 8) or stops before its final: a round of 16, then four quarter-finals whose winners go to the next phase. Klados never completes a bracket, and draws no line towards a match you did not write.
 6. **Third place, fifth place…** A match of the winners' side whose two sides both come from a defeat stands apart, in the column of its rank and below its title; so does a match whose two sides both come from such matches: third place under the final, fifth place and beyond under the bracket. Give it a round element of its own, with the rank of the round it is played with: the final's, for third place.
-7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands right after that final, on the same row, even when the losers' side goes further right; each side starts at the left edge. A possible second match is one more round, one rank higher, whose two sides come from the first. Write it only when you want it drawn. Nothing marks the grand final. Klados takes the matches of a player in this order: on the winners' side up to their first defeat, then on the losers' side, then what remains on the winners' side. One who enters by the losers' side, wins its last match, then shows on the winners' side for the grand final, also comes from the losers' side, when their opponent there is known and has played on the winners' side before; in a bracket that starts later than that, write `data-winner-of`. A bracket may have no winners' side.
+7. **Double elimination.** The grand final belongs to the winners' side, as the round after its final. It stands right after that final, on the same row, even when the losers' side goes further; both sides start at the same edge. A possible second match is one more round, one rank higher, whose two sides come from the first. Write it only when you want it drawn. Nothing marks the grand final. Klados takes the matches of a player in this order: on the winners' side up to their first defeat, then on the losers' side, then what remains on the winners' side. One who enters by the losers' side, wins its last match, then shows on the winners' side for the grand final, also comes from the losers' side, when their opponent there is known and has played on the winners' side before; in a bracket that starts later than that, write `data-winner-of`. A bracket may have no winners' side.
 
 ## 5. When the HTML is wrong
 
@@ -258,13 +259,13 @@ The rest of this section is about the brackets.
 - **The frame keeps its height** at every zoom and in every round. Give it yours with plain CSS: `height` on the tag, or anything that sets one (`max-height`, a grid row, `flex`); the buttons take their share of it. Without one, it is that of the rounds that hold at 100 %, on the taller side of a double elimination, never more than the window shows, or than 300 pixels in a window shorter than that. A whole bracket of hundreds of players, a lowest zoom and a fixed height do not go together: the view scrolls.
 - `display` on the tag may be `block`, `flex` or `none`: the view is the same, or hidden. `hidden` on the tag hides it too.
 - The view scrolls inside the tag, with the keyboard too, and rests on whole groups: sideways one round at a time, up and down by one group or more. At its end, the page around it scrolls on if it can.
-- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further right.
+- **A double elimination shows one side at a time**, until the whole bracket holds in the frame: then both show together, `section-gap` apart. Until then, the scroll goes down from the last group of the winners to the first of the losers. Sideways, each side ends at its own last round, so the losers' side may go further.
 - Beside the view, in what the frame leaves empty, the wheel moves the page only. The tag's own `scrollLeft` stays at zero.
 - `scrollIntoView()` reaches the matches of the rounds on screen only. It does not reach a hidden match, and may stop one group beside the one you asked for, as may a script that changes the address. A link to the match always brings it in sight (§ 6), and so does the Tab key when the match can take the focus.
 - **The look of a round's title** is the same for a `<legend>`, a heading, or a heading in a `<legend>`: bold, a little larger than the text around. Your CSS changes it.
 - **The titles stay in sight** above the scroll, on the background of the tag, which is that of the color scheme by default. If your page has a background of its own, give it to the tag too.
 - Whoever asks their device for less motion sees each change at once.
-- The view goes from left to right whatever the direction of the page; names keep the direction of the page.
+- Names keep the direction of the page.
 
 ### The buttons and the arrows
 

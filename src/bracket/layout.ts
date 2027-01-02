@@ -18,7 +18,7 @@ export interface Layout {
     /** The matches and the titles; the others are hidden. */
     readonly places: ReadonlyMap<HTMLElement, Place>;
     readonly groupOf: GroupOf;
-    /** The left end of a match, halfway up; that of a round already passed stands at the end of its line. */
+    /** The end of a match towards the round before, halfway up; for a round already passed, the end of its line. Across, pixels count from the first round, whichever way the bracket goes. */
     readonly spot: (match: Match, pen: Pen) => Point | undefined;
 }
 

@@ -245,17 +245,29 @@ test.describe('B2: gestures and keys', () => {
         expect(await page.locator(`${TAG} .down`).evaluate((down) => down.scrollTop)).toBe(0);
     });
 
-    test('B2: the arrow keys back and forth', async ({ page }) => {
-        await open(page, write(rounds(32)));
-        await page.locator(`${TAG} .down`).focus();
-
-        for (const [key, round] of [
-            ['Right', '2'],
-            ['Left', '1'],
+    test('B2: the arrow keys back and forth, whichever way the bracket goes', async ({ page }) => {
+        for (const [back, next] of [
+            ['left', 'right'],
+            ['right', 'left'],
         ] as const) {
-            await page.keyboard.press(`Arrow${key}`);
+            await open(page, write(rounds(32), `direction="${next}"`));
+            await page.locator(`${TAG} .down`).focus();
+            const go = (way: string, options = {}): Promise<void> => page.keyboard.press(way === 'left' ? 'ArrowLeft' : 'ArrowRight', options);
+
+            await go(back);
+            await expect(page.locator(`${TAG} .frame`), 'nothing that way').toHaveAttribute('data-edge', back);
+            for (const [way, round] of [
+                [next, '2'],
+                [back, '1'],
+            ] as const) {
+                await go(way);
+                await rest(page);
+                expect(await first(page)).toBe(round);
+            }
+
+            for (let times = 0; times < 3; times++) await go(next, { delay: 150 });
             await rest(page);
-            expect(await first(page)).toBe(round);
+            expect(Number(await first(page)), 'pressed again before the round has landed').toBeGreaterThan(1);
         }
     });
 
@@ -2187,4 +2199,41 @@ test.describe('#57: links to another phase', () => {
         await page.keyboard.press('Enter');
         await page.waitForURL('**/elsewhere');
     });
+});
+
+test('#59: from right to left, a bracket is its own mirror image, except for its names', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 390, height: 800 });
+    const links = '<a data-place="previous" href="/pool">Pool</a><a data-place="next" href="/top">Top 8</a></li>';
+    for (const [tag, data, dir] of [
+        [TAG, rounds(16, { third: true }), 'ltr'],
+        [DOUBLE, double(16), 'rtl'],
+    ] as const) {
+        /** What shows, from the edge of the first round; for an arrow, also which way it points. */
+        const seen = async (direction: 'left' | 'right'): Promise<number[]> => {
+            await page.locator(tag).evaluate((host, direction) => host.setAttribute('direction', direction), direction);
+            await rest(page, tag);
+            const { matches, lines } = await measure(page, tag);
+            const arrows = await page
+                .locator(`${tag} :is(.back, .forward, .previous, .next)`)
+                .evaluateAll((all) => all.map((one) => ({ ...(one.getBoundingClientRect().toJSON() as Box), points: one.querySelector('path')?.getScreenCTM()?.a ?? 0 })));
+            return [...matches.filter(({ hidden }) => !hidden), ...lines, ...arrows].flatMap(({ left, right, top, points = 0 }: Box & { points?: number }) =>
+                direction === 'left' ? [390 - right, top, -points] : [left, top, points],
+            );
+        };
+
+        await open(page, `<div dir="${dir}">${write(data, 'direction="left"', tag).replace('</li>', links)}</div>`, tag);
+        for (const [way, round] of [
+            ['left', 2],
+            ['left', 3],
+            ['min', 1],
+        ] as const) {
+            await ask(page, way, tag);
+            expect((await look(page, tag)).lowest).toBe(round);
+            await expect(page.locator('li').first()).toHaveCSS('direction', dir);
+            const [straight, turned] = [await seen('right'), await seen('left')];
+            expect(turned).toHaveLength(straight.length);
+            expect(Math.max(...turned.map((edge, index) => Math.abs(edge - (straight[index] as number)))), `${tag}, ${way}`).toBeLessThan(1.5);
+        }
+    }
 });

@@ -4,5 +4,5 @@ export default {
     original: 'https://liquipedia.net/fighters/Evolution_Championship_Series/2014/USFIV/Bracket',
     css: 'liquipedia-bracket.css',
     tournament: 'evo-2014-top-32.html',
-    settings: ['min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
+    settings: ['direction="right"', 'min-zoom="0.1"', 'max-zoom="3"', 'hide-controls'],
 };
